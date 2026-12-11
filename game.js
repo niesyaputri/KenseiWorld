@@ -1952,7 +1952,8 @@ function renderStart() {
     <span class="lbl">${esc(X('Level soal', 'Question level'))}</span>
     <div class="grid3">${[[X('Level 1', 'Level 1'), X('Kelas 4–5', 'Grades 4–5')], [X('Level 2', 'Level 2'), X('Kelas 5–6', 'Grades 5–6')], [X('Level 3', 'Level 3'), X('Kelas 6 – SMP 1', 'Grades 6–7')]].map((l, i) => `<button class="lv ${S.level === i + 1 ? 'sel' : ''}" data-l="${i + 1}">${esc(l[0])}<small>${esc(l[1])}</small></button>`).join('')}</div>
     <button class="primary" id="goBtn">${esc(S.w.f.prologue ? X('Lanjutkan petualangan', 'Continue adventure') : X('Mulai petualangan', 'Start adventure'))}</button>
-    <p class="note">${esc(X('Soal diambil dari PintarKu dan diacak. Progres tersimpan di perangkat ini.', 'Questions come from PintarKu (mostly Indonesian), shuffled. Progress is saved on this device.'))}</p>`;
+    <p class="note">${esc(X('Soal diambil dari PintarKu dan diacak. Progres tersimpan di perangkat ini.', 'Questions come from PintarKu (mostly Indonesian), shuffled. Progress is saved on this device.'))}</p>
+    <p class="cfoot" style="text-align:center"><span class="cbrand" style="font-size:11px">${document.querySelector('.cfox').outerHTML}<span>by CreanovativeCo</span></span><br>© 2026 CreanovativeCo · Kensei Adventure v0.5</p>`;
   const sp = $('startPanel');
   sp.querySelector('#langStart').onclick = () => { DB.lang = DB.lang === 'id' ? 'en' : 'id'; save(); renderStart(); };
   sp.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { keepName(); startTab = b.dataset.t; renderStart(); });
@@ -2130,6 +2131,23 @@ function begin() {
   dailyEnsure(); checkBadges(); $('saved').textContent = X('Tersimpan ✓', 'Saved ✓');
   if (!F().prologue) setTimeout(prologue, 500);
 }
+
+/* ================= lock code (only the hash is stored, never the code) ================= */
+const LOCK_HASH = 'fb5b3c98c5d7360a928a1c571785b4450b11fa149d58524698fdafd79dd7e068', LOCK_KEY = 'kensei.unlock';
+async function lockHash(t) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kensei-lock-v1:' + t.trim().toLowerCase())); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+(function lockGate() {
+  let ok = false; try { ok = localStorage.getItem(LOCK_KEY) === LOCK_HASH; } catch (e) {}
+  if (ok) return;
+  const L = $('lock'), inp = $('lockIn'), msg = $('lockMsg'); L.classList.remove('hidden'); setTimeout(() => inp.focus(), 300);
+  let tries = 0;
+  const go = async () => {
+    if (!inp.value.trim()) return;
+    if ((await lockHash(inp.value)) === LOCK_HASH) { try { localStorage.setItem(LOCK_KEY, LOCK_HASH); } catch (e) {} L.classList.add('hidden'); inp.value = ''; return; }
+    tries++; inp.value = ''; msg.textContent = tries >= 3 ? 'Kode belum tepat. Tanya orang tuamu, ya. · Ask your parent for the code.' : 'Kode belum tepat. · Wrong code.';
+    const c = L.querySelector('.lockcard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+  };
+  $('lockBtn').onclick = go; inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') go(); };
+})();
 renderStart();
 (async () => {
   const setLoad = (p, t) => { $('loadbar').style.width = p + '%'; if (t) $('loadtext').textContent = t; };

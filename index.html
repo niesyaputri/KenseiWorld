@@ -31,6 +31,13 @@ button:disabled{cursor:default;opacity:.45}
 .atlasprog{margin-top:8px;font-size:13px;font-weight:800;color:#3d6a70}svg.atlas{width:100%;height:auto;margin-top:8px;border-radius:22px;display:block;box-shadow:0 6px 16px rgba(36,87,106,.18)}svg.atlas [data-a]{cursor:pointer}
 .atlasdet{margin-top:10px;background:#e9efdb;border-radius:16px;padding:12px 14px;font-size:14px;color:#254d4b;font-weight:700}
 .atlaslegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12px;font-weight:800;color:#3d6a70}.atlaslegend i{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid #264c55;margin-right:4px;vertical-align:-2px}.atlaslegend i.dia{border-radius:2px;transform:rotate(45deg);background:#4ee0bb;width:10px;height:10px}.atlaslegend i.bx{border-radius:4px;width:15px;height:15px;font-style:normal;font-size:10px;text-align:center;line-height:12px;background:#ffd36b;color:#254d4b}
+
+.lock{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 30% 20%,#ffe7b8,#8fd0c8 55%,#174b53)}
+.lock.hidden{display:none}.lockcard{width:min(100%,420px);background:var(--cream);border:3px solid #fff;border-radius:28px;padding:24px;box-shadow:0 18px 60px #0f2b4b55;text-align:center}
+.locksub{margin:10px 0 12px;font-weight:700;color:#3d6a70}.locksub small{color:#7a8f99}.lockmsg{min-height:20px;margin:8px 0;font-weight:800;color:#b5527a;font-size:14px}
+#lockIn{display:block;width:100%;box-sizing:border-box;text-align:center;font-size:18px;letter-spacing:.06em}.lockcard.shake{animation:lshake .35s}@keyframes lshake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.cbrand{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:13px;color:#c46a2a;letter-spacing:.04em}.cbrand.light{color:#fff;margin-top:10px;opacity:.9}.cfox{width:24px;height:24px}
+.cfoot{margin-top:14px;font-size:11px;font-weight:800;color:#8a9aa3}
 </style>
 </head>
 <body>
@@ -43,7 +50,15 @@ button:disabled{cursor:default;opacity:.45}
 .tag{font-size:13px;font-weight:800;color:#5d7385;letter-spacing:.2px}
 .bar{width:230px;height:12px;border-radius:9px;background:#fff;margin:14px auto 8px;overflow:hidden}.bar i{display:block;height:100%;width:8%;background:#2f9e6b;transition:width .3s}
 </style>
-<div id="loading" class="loading"><div><div class="tag">THE LOST KINGDOM</div><h1 class="brand">KENSEI<br><span>ADVENTURE.</span></h1><div class="bar"><i id="loadbar"></i></div><p id="loadtext" class="tag">Memuat dunia 3D…</p><button id="reload" class="hidden" style="min-height:52px;padding:0 22px;border-radius:14px;background:#2f9e6b;color:#fff;font-weight:900" onclick="location.reload()">Coba lagi</button></div></div>
+<div id="lock" class="lock hidden"><div class="lockcard">
+<div class="cbrand"><svg class="cfox" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 6l9 8h10l9-8-2 14c0 9-6 14-12 14S8 29 8 20z" fill="#f2994a"/><path d="M8 20c0 9 6 14 12 14s12-5 12-14l-12 6z" fill="#fff"/><circle cx="15" cy="20" r="2" fill="#14324a"/><circle cx="25" cy="20" r="2" fill="#14324a"/><path d="M18 26h4l-2 2z" fill="#14324a"/></svg><span>CreanovativeCo</span></div>
+<h1 class="brand" style="margin-top:6px">KENSEI<br><span>ADVENTURE.</span></h1>
+<p class="locksub">Masukkan kode kunci untuk membuka game.<br><small>Enter the lock code to open the game.</small></p>
+<input id="lockIn" class="txt" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kode kunci · Lock code" aria-label="Kode kunci">
+<p id="lockMsg" class="lockmsg" aria-live="polite"></p>
+<button id="lockBtn" class="primary">Buka · Unlock</button>
+<p class="cfoot">© 2026 CreanovativeCo · Kensei Adventure</p></div></div>
+<div id="loading" class="loading"><div><div class="tag">THE LOST KINGDOM</div><h1 class="brand">KENSEI<br><span>ADVENTURE.</span></h1><div class="bar"><i id="loadbar"></i></div><p id="loadtext" class="tag">Memuat dunia 3D…</p><div class="cbrand light"><svg class="cfox" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 6l9 8h10l9-8-2 14c0 9-6 14-12 14S8 29 8 20z" fill="#f2994a"/><path d="M8 20c0 9 6 14 12 14s12-5 12-14l-12 6z" fill="#fff"/><circle cx="15" cy="20" r="2" fill="#14324a"/><circle cx="25" cy="20" r="2" fill="#14324a"/><path d="M18 26h4l-2 2z" fill="#14324a"/></svg><span>by CreanovativeCo</span></div><button id="reload" class="hidden" style="min-height:52px;padding:0 22px;border-radius:14px;background:#2f9e6b;color:#fff;font-weight:900" onclick="location.reload()">Coba lagi</button></div></div>
 
 <style>
 .hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;z-index:5}
