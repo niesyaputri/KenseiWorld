@@ -36,7 +36,7 @@ button:disabled{cursor:default;opacity:.45}
 .lock.hidden{display:none}.lockcard{width:min(100%,420px);background:var(--cream);border:3px solid #fff;border-radius:28px;padding:24px;box-shadow:0 18px 60px #0f2b4b55;text-align:center}
 .locksub{margin:10px 0 12px;font-weight:700;color:#3d6a70}.locksub small{color:#7a8f99}.lockmsg{min-height:20px;margin:8px 0;font-weight:800;color:#b5527a;font-size:14px}
 #lockIn{display:block;width:100%;box-sizing:border-box;text-align:center;font-size:18px;letter-spacing:.06em}.lockcard.shake{animation:lshake .35s}@keyframes lshake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-.cbrand{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:13px;color:#c46a2a;letter-spacing:.04em}.cbrand.light{color:#fff;margin-top:10px;opacity:.9}.cfox{width:24px;height:24px}
+.cbrand{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:13px;color:#7b4fd6;letter-spacing:.04em}.cbrand.light{color:#7b4fd6;margin-top:10px}.cfox{width:24px;height:24px}
 .cfoot{margin-top:14px;font-size:11px;font-weight:800;color:#8a9aa3}
 </style>
 </head>
@@ -52,13 +52,13 @@ button:disabled{cursor:default;opacity:.45}
 </style>
 <div id="lock" class="lock hidden"><div class="lockcard">
 <div class="cbrand"><svg class="cfox" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 6l9 8h10l9-8-2 14c0 9-6 14-12 14S8 29 8 20z" fill="#f2994a"/><path d="M8 20c0 9 6 14 12 14s12-5 12-14l-12 6z" fill="#fff"/><circle cx="15" cy="20" r="2" fill="#14324a"/><circle cx="25" cy="20" r="2" fill="#14324a"/><path d="M18 26h4l-2 2z" fill="#14324a"/></svg><span>CreanovativeCo</span></div>
-<h1 class="brand" style="margin-top:6px">KENSEI<br><span>ADVENTURE.</span></h1>
+<h1 class="brand" style="margin-top:6px">KENSEI<br><span>ADVENTURE</span></h1>
 <p class="locksub">Masukkan kode kunci untuk membuka game.<br><small>Enter the lock code to open the game.</small></p>
 <input id="lockIn" class="txt" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kode kunci · Lock code" aria-label="Kode kunci">
 <p id="lockMsg" class="lockmsg" aria-live="polite"></p>
 <button id="lockBtn" class="primary">Buka · Unlock</button>
 <p class="cfoot">© 2026 CreanovativeCo · Kensei Adventure</p></div></div>
-<div id="loading" class="loading"><div><div class="tag">THE LOST KINGDOM</div><h1 class="brand">KENSEI<br><span>ADVENTURE.</span></h1><div class="bar"><i id="loadbar"></i></div><p id="loadtext" class="tag">Memuat dunia 3D…</p><div class="cbrand light"><svg class="cfox" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 6l9 8h10l9-8-2 14c0 9-6 14-12 14S8 29 8 20z" fill="#f2994a"/><path d="M8 20c0 9 6 14 12 14s12-5 12-14l-12 6z" fill="#fff"/><circle cx="15" cy="20" r="2" fill="#14324a"/><circle cx="25" cy="20" r="2" fill="#14324a"/><path d="M18 26h4l-2 2z" fill="#14324a"/></svg><span>by CreanovativeCo</span></div><button id="reload" class="hidden" style="min-height:52px;padding:0 22px;border-radius:14px;background:#2f9e6b;color:#fff;font-weight:900" onclick="location.reload()">Coba lagi</button></div></div>
+<div id="loading" class="loading"><div><div class="tag">THE LOST KINGDOM</div><h1 class="brand">KENSEI<br><span>ADVENTURE</span></h1><div class="bar"><i id="loadbar"></i></div><p id="loadtext" class="tag">Memuat dunia 3D…</p><div class="cbrand light"><svg class="cfox" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 6l9 8h10l9-8-2 14c0 9-6 14-12 14S8 29 8 20z" fill="#f2994a"/><path d="M8 20c0 9 6 14 12 14s12-5 12-14l-12 6z" fill="#fff"/><circle cx="15" cy="20" r="2" fill="#14324a"/><circle cx="25" cy="20" r="2" fill="#14324a"/><path d="M18 26h4l-2 2z" fill="#14324a"/></svg><span>by CreanovativeCo</span></div><button id="reload" class="hidden" style="min-height:52px;padding:0 22px;border-radius:14px;background:#2f9e6b;color:#fff;font-weight:900" onclick="location.reload()">Coba lagi</button></div></div>
 
 <style>
 .hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;z-index:5}
@@ -119,9 +119,21 @@ button:disabled{cursor:default;opacity:.45}
 </div>
 
 <style>
-.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#0f2b4060;backdrop-filter:blur(4px);overflow:auto}
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#0f2b4024;overflow:auto}
 .ov.low{align-items:flex-end;background:linear-gradient(#0f2b4000 0,#0f2b4000 30%,#0f2b4070 100%);backdrop-filter:none}
-.panel{width:min(100%,560px);max-height:100%;overflow:auto;border-radius:26px;background:var(--cream);padding:20px;box-shadow:0 18px 60px #0f2b4b55;border:3px solid #fff}
+.panel{width:min(100%,560px);max-height:100%;overflow:auto;border-radius:26px;background:rgba(255,253,245,.86);-webkit-backdrop-filter:blur(10px) saturate(1.15);backdrop-filter:blur(10px) saturate(1.15);padding:20px;box-shadow:0 18px 60px #0f2b4b40;border:3px solid #ffffffd9}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel{background:rgba(255,253,245,.95)}}
+.abar{display:flex;align-items:center;gap:7px;margin:8px 0 2px;padding:6px 10px;border-radius:12px;background:#f3eefe;border:2px solid #e1d6fb;font-size:12px;font-weight:900;color:#5a3fa8}
+.abar .aic{font-size:16px}.abar .an{flex:1}.abar .dots{display:flex;gap:4px}.abar .dots i{width:11px;height:11px;border-radius:50%;background:#d8cdf5;display:block}.abar .dots i.on{background:#7b4fd6}
+.abar.ready{background:#fff4d6;border-color:#f2c45a;color:#8a5a00}.abar.ready .dots i.on{background:#f2a91a}
+.abrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.abrow .abar{flex:1;min-width:180px}
+.abtn{border:0;border-radius:12px;padding:9px 12px;font-weight:900;font-size:13px;color:#fff;background:linear-gradient(135deg,#7b4fd6,#d66ba0);box-shadow:0 4px 0 #5a3fa8;animation:abpulse 1.4s ease-in-out infinite}
+@keyframes abpulse{50%{transform:scale(1.05)}}
+.speak{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;border:2px solid #cfe3ff;background:#eef5ff;color:#2a5a9a;border-radius:999px;padding:6px 12px;font-weight:900;font-size:13px}
+.gender{display:flex;gap:8px;margin-top:10px}.gender .pick{flex:1}
+.ch .chab{display:block;margin-top:3px;font-size:10px;font-weight:800;color:#6a4fb0;line-height:1.15}
+.abcard{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:14px;background:#f3eefe;border:2px solid #e1d6fb}.abcard .aic{font-size:24px;line-height:1}.abcard b{display:block;font-size:13px;color:#4a2f98}.abcard small{display:block;font-size:12px;font-weight:700;color:#5d5f7a;margin-top:2px}
+.panel.pemula .qt{font-size:24px;line-height:1.35}.panel.pemula .opt{font-size:18px;min-height:62px}
 .ov.low .panel{max-height:68%}
 .eyebrow{font-size:11px;font-weight:900;letter-spacing:1.1px;color:#5b7a86;text-transform:uppercase}
 .h2{margin:2px 0 0;font-size:24px;font-weight:900;letter-spacing:-.6px;color:#163d52}

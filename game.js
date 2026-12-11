@@ -1,4 +1,4 @@
-/* Kensei Adventure · The Lost Kingdom · v0.2
+/* Kensei Adventure · The Lost Kingdom · v0.7
    World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -21,9 +21,9 @@ const freshWorld3 = () => ({ stars: {}, f: { intro: false, coresQ: 0, cores: [],
 const freshWorld4 = () => ({ stars: {}, f: { intro: false, pengQ: 0, peng: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
 const freshWorld5 = () => ({ stars: {}, f: { intro: false, tabQ: 0, tabs: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
 const freshWorld = () => ({ stars: {}, f: { prologue: false, gemsQ: 0, gems: [], chicksQ: 0, chicks: [], bridge: false, path: false, code: false, boss: false, secrets: [], monsters: {} } });
-const newProfile = () => ({ id: 'p' + Date.now().toString(36), name: '', hero: 0, skin: null, hair: null, shirt: null, hat: 'default', pet: 'cat', level: 1, coins: 0, xp: 0, crystals: 0, best: 0,
+const newProfile = () => ({ id: 'p' + Date.now().toString(36), name: '', hero: 0, girl: false, charge: 0, skin: null, hair: null, shirt: null, hat: 'default', pet: 'cat', level: 1, coins: 0, xp: 0, crystals: 0, best: 0,
   inv: { hint: 2, f50: 1, shield: 1 }, owned: { hats: [], pets: ['cat'] }, mastery: { hitung: [0, 0], kata: [0, 0], alam: [0, 0], logika: [0, 0] }, review: [], w: freshWorld(), w2: freshWorld2(), w3: freshWorld3(), w4: freshWorld4(), w5: freshWorld5(), petXp: 0, daily: null, streak: { last: '', count: 0 }, badges: [], earned: 0 });
-function migrate(p) { const d = newProfile(); for (const k of Object.keys(d)) if (p[k] === undefined) p[k] = d[k]; if (!p.w2) p.w2 = freshWorld2(); if (!p.w3) p.w3 = freshWorld3(); if (!p.w4) p.w4 = freshWorld4(); if (!p.w5) p.w5 = freshWorld5(); return p; }
+function migrate(p) { if (p.girl === undefined && p.hero !== undefined) p.girl = p.hero === 1 || p.hero === 5; const d = newProfile(); for (const k of Object.keys(d)) if (p[k] === undefined) p[k] = d[k]; if (!p.w2) p.w2 = freshWorld2(); if (!p.w3) p.w3 = freshWorld3(); if (!p.w4) p.w4 = freshWorld4(); if (!p.w5) p.w5 = freshWorld5(); return p; }
 Object.values(DB.profiles).forEach(migrate);
 let S = (DB.cur && DB.profiles[DB.cur]) ? DB.profiles[DB.cur] : newProfile();
 const X = (a, b) => (DB.lang === 'en' ? b : a);
@@ -40,13 +40,25 @@ let combo = 0, shieldOn = false;
 
 /* ================= heroes ================= */
 const HEROES = [
-  { name: 'Kai', role: ['Penjelajah', 'Explorer'], skin: 0xe8b48a, hair: 0x5a3a28, shirt: 0x3caa6e, pants: 0x3d4f6b, acc: 0xc89b5a, hat: 'explorer' },
-  { name: 'Luna', role: ['Penyihir Bulan', 'Moon Mage'], skin: 0xf1c9a5, hair: 0xdfe2f7, shirt: 0x7b62d8, pants: 0x4b3f8a, acc: 0xffe08a, hat: 'mage' },
-  { name: 'Blaze', role: ['Ninja', 'Ninja'], skin: 0xc98d64, hair: 0x222630, shirt: 0x30364a, pants: 0x23262f, acc: 0xff9a4a, hat: 'ninja' },
-  { name: 'Nova', role: ['Pilot Bintang', 'Star Pilot'], skin: 0xa86b4c, hair: 0x2b2429, shirt: 0xf2f5fa, pants: 0x7fa8de, acc: 0x4fa3ff, hat: 'helmet' },
-  { name: 'Arka', role: ['Ksatria', 'Knight'], skin: 0xe6b287, hair: 0x8a5a34, shirt: 0xbdc8d9, pants: 0x5a6b85, acc: 0x3f6fd8, hat: 'knight' },
-  { name: 'Zara', role: ['Pemanah Hutan', 'Ranger'], skin: 0xd9a07a, hair: 0x3b2a20, shirt: 0x2f7f5a, pants: 0x6b4f36, acc: 0x9ad66b, hat: 'hood' }
+  { name: 'Kai', role: ['Penjelajah', 'Explorer'], skin: 0xe8b48a, hair: 0x5a3a28, shirt: 0x3caa6e, pants: 0x3d4f6b, acc: 0xc89b5a, hat: 'explorer', g: { skin: 0xf1c9a5, hair: 0x3b2a20, shirt: 0xf2994a, pants: 0x6b4f36, acc: 0xc89b5a } },
+  { name: 'Luna', role: ['Penyihir Bulan', 'Moon Mage'], skin: 0xc98d64, hair: 0x222630, shirt: 0x4f6bd8, pants: 0x2f3a7a, acc: 0xffe08a, hat: 'mage', g: { skin: 0xf1c9a5, hair: 0xdfe2f7, shirt: 0x7b62d8, pants: 0x4b3f8a, acc: 0xffe08a } },
+  { name: 'Blaze', role: ['Ninja', 'Ninja'], skin: 0xc98d64, hair: 0x222630, shirt: 0x30364a, pants: 0x23262f, acc: 0xff9a4a, hat: 'ninja', g: { skin: 0xf1c9a5, hair: 0x2b2429, shirt: 0x7a3a5e, pants: 0x2a2430, acc: 0xff8fb1 } },
+  { name: 'Nova', role: ['Pilot Bintang', 'Star Pilot'], skin: 0xa86b4c, hair: 0x2b2429, shirt: 0xf2f5fa, pants: 0x7fa8de, acc: 0x4fa3ff, hat: 'helmet', g: { skin: 0xe8b48a, hair: 0x5a3a28, shirt: 0xf2f5fa, pants: 0xd66ba0, acc: 0x4fa3ff } },
+  { name: 'Arka', role: ['Ksatria', 'Knight'], skin: 0xe6b287, hair: 0x8a5a34, shirt: 0xbdc8d9, pants: 0x5a6b85, acc: 0x3f6fd8, hat: 'knight', g: { skin: 0xf6d2b0, hair: 0xd9b46a, shirt: 0xbdc8d9, pants: 0x5a6b85, acc: 0xd66ba0 } },
+  { name: 'Zara', role: ['Pemanah Hutan', 'Ranger'], skin: 0xe6b287, hair: 0x5a3a28, shirt: 0x2f7f5a, pants: 0x6b4f36, acc: 0x9ad66b, hat: 'hood', g: { skin: 0xd9a07a, hair: 0x3b2a20, shirt: 0x2f7f5a, pants: 0x6b4f36, acc: 0x9ad66b } }
 ];
+/* one special ability per hero; charges with 3 first-try answers, used in duels */
+const ABIL = [
+  { k: 'compass', n: ['Kompas Ajaib', 'Magic Compass'], d: ['Menghapus 2 pilihan yang salah.', 'Removes 2 wrong options.'], ic: '🧭', needQ: true },
+  { k: 'moon', n: ['Sinar Bulan', 'Moonlight'], d: ['Memulihkan 2 energi.', 'Restores 2 energy.'], ic: '🌙' },
+  { k: 'shadow', n: ['Langkah Bayangan', 'Shadow Step'], d: ['Ganti soal dengan soal baru, combo tetap aman.', 'Swap for a new question; your combo stays safe.'], ic: '💨', needQ: true },
+  { k: 'rocket', n: ['Roket Bintang', 'Star Rocket'], d: ['Serangan berikutnya 3× lebih kuat.', 'Your next hit is 3× stronger.'], ic: '🚀' },
+  { k: 'shield', n: ['Perisai Cahaya', 'Light Shield'], d: ['2 jawaban salah berikutnya tidak mengurangi energi.', 'Your next 2 wrong answers cost no energy.'], ic: '🛡️' },
+  { k: 'twin', n: ['Panah Kembar', 'Twin Arrows'], d: ['2 soal berikutnya: serangan +1 dan koin 2×.', 'Next 2 questions: +1 damage and 2× coins.'], ic: '🏹' }
+];
+const CHARGE_MAX = 3;
+const abil = () => ABIL[S.hero] || ABIL[0];
+const chargeHTML = () => { const c = Math.min(CHARGE_MAX, S.charge || 0); const a = abil(); return `<div class="abar ${c >= CHARGE_MAX ? 'ready' : ''}" title="${esc(X(a.d[0], a.d[1]))}"><span class="aic">${a.ic}</span><span class="an">${esc(X(a.n[0], a.n[1]))}</span><span class="dots">${Array.from({ length: CHARGE_MAX }, (_, i) => `<i class="${i < c ? 'on' : ''}"></i>`).join('')}</span></div>`; };
 const SKINS = [0xf6d2b0, 0xe8b48a, 0xc98d64, 0x8d5a3b];
 const HAIRS = [0x2b2429, 0x5a3a28, 0x8a5a34, 0xd9b46a, 0xdfe2f7, 0xc0563a];
 const SHIRTS = [0x3caa6e, 0x4f86e8, 0xf2994a, 0xd66ba0, 0x7b62d8, 0x30364a, 0xf2f5fa];
@@ -60,7 +72,7 @@ const petLevel = () => ((S.petXp || 0) >= 900 ? 3 : (S.petXp || 0) >= 300 ? 2 : 
 const EVO = { cat: [['Kucing Oren', 'Orange Cat'], ['Singa Muda', 'Young Lion'], ['Singa Bintang', 'Star Lion']], dog: [['Anjing', 'Puppy'], ['Serigala Muda', 'Young Wolf'], ['Serigala Bulan', 'Moon Wolf']], bird: [['Burung', 'Bird'], ['Elang', 'Eagle'], ['Phoenix', 'Phoenix']], chick: [['Anak Ayam', 'Chick'], ['Ayam Jago', 'Rooster'], ['Ayam Emas', 'Golden Rooster']], rabbit: [['Kelinci', 'Bunny'], ['Kelinci Salju', 'Snow Bunny'], ['Kelinci Bulan', 'Moon Bunny']], fox: [['Rubah Kecil', 'Little Fox'], ['Rubah Api', 'Fire Fox'], ['Rubah Bintang', 'Star Fox']], panda: [['Panda', 'Panda'], ['Panda Kungfu', 'Kung Fu Panda'], ['Panda Emas', 'Golden Panda']], dragon: [['Naga Kecil', 'Baby Dragon'], ['Naga Muda', 'Young Dragon'], ['Naga Langit', 'Sky Dragon']] };
 const petName = () => nm((EVO[S.pet] || EVO.cat)[petLevel() - 1]);
 const ITEMS = { hint: [['Petunjuk', 'Hint'], 15, ['Hapus 1 pilihan salah', 'Remove 1 wrong option']], f50: [['50 : 50', '50 : 50'], 25, ['Hapus 2 pilihan salah', 'Remove 2 wrong options']], shield: [['Perisai', 'Shield'], 35, ['Combo aman saat salah sekali', 'Keeps your combo once']] };
-function heroSpec() { const h = HEROES[S.hero]; return { skin: S.skin ?? h.skin, hair: S.hair ?? h.hair, shirt: S.shirt ?? h.shirt, pants: h.pants, acc: h.acc, hat: S.hat === 'default' ? h.hat : S.hat }; }
+function heroSpec() { const h = HEROES[S.hero]; const b = S.girl && h.g ? h.g : h; return { skin: S.skin ?? b.skin, hair: S.hair ?? b.hair, shirt: S.shirt ?? b.shirt, pants: b.pants, acc: b.acc, hat: S.hat === 'default' ? h.hat : S.hat, girl: !!S.girl }; }
 
 /* ================= question engine (PintarKu) ================= */
 function loadScript(src) {
@@ -84,7 +96,7 @@ async function loadPintarKu() {
 }
 let PK = null;
 const used = new Set();
-const gradePair = () => ({ 1: [4, 5], 2: [5, 6], 3: [6, 7] }[S.level] || [4, 5]);
+const gradePair = () => ({ 0: [1, 2, 3], 1: [4, 5], 2: [5, 6], 3: [6, 7] }[S.level] || [4, 5]);
 const grade = () => pick(gradePair());
 const JURUS = {
   hitung: { n: ['Hitung', 'Count'], d: ['Matematika', 'Math'], c: '#ffd9a8' },
@@ -120,7 +132,55 @@ function normGen(r, cat) {
   return { cat, q, vis: r.visual || '', opts, ans, html: !!r.optHtml, hint: r.hint || '', exp: r.explain || '' };
 }
 function triple(cat, q, a, wrongs, exp, vis) { const opts = shuffle([a, ...wrongs.slice(0, 3)].map(String)); return { cat, q, vis: vis || '', opts, ans: opts.indexOf(String(a)), html: false, hint: '', exp: exp || '' }; }
+// Pemula (kelas 1-3) question pools, all from PintarKu grade 1-3 material
+function makersPemula(kind) {
+  const C = window.PK_CONTENT, G = window.PK_GAMES;
+  const topic = (id, cat, re) => () => { const s = C.SUBJECTS.find((x) => x.id === id); const g = pick([1, 2, 3]); let ts = s && s.grades[g]; if (ts && re) { const f = ts.filter((t) => !re.test(t.name || t.title || '')); if (f.length) ts = f; } return ts && ts.length ? normGen(pick(ts).gen(), cat) : null; };
+  const list = []; const add = (w, f) => { for (let i = 0; i < w; i++) list.push(f); };
+  const H = () => {
+    add(5, topic('mtk', 'mtk'));
+    if (C.quickMath) add(2, () => { const r = C.quickMath(pick([1, 2, 3])); if (!r) return null; const ans = Number(r.answer); let o = (r.options || []).map(Number).filter((v) => v >= 0); for (let d = 1; o.length < 4 && d < 9; d++) for (const v of [ans + d, ans - d]) if (v >= 0 && o.length < 4 && !o.includes(v)) o.push(v); if (!o.includes(ans)) o[0] = ans; return normGen({ q: `${r.q} = …`, answer: ans, options: shuffle(o), explain: r.explain || `${r.q} = ${ans}` }, 'mtk'); });
+  };
+  const K = () => {
+    add(2, topic('bindo', 'bindo')); add(2, topic('eng', 'eng'));
+    if (G.SPELL && G.SPELL.length) add(1, () => { const r = pick(G.SPELL); return triple('eng', 'Tulisan yang benar untuk gambar ini adalah …', r[1], r[2], `${r[0]} = ${r[1]}`, r[0]); });
+    if (G.EMOJI && G.EMOJI.length) add(1, () => { const r = pick(G.EMOJI); return triple('bindo', 'Tebak kata dari gambar ini:', r[1], r[2], `${r[0]} = ${r[1]}`, r[0]); });
+    if (G.ANTONYM && G.ANTONYM.id) add(1, () => { const arr = G.ANTONYM.id; const r = pick(arr); return triple('bindo', `Lawan kata "${r[0]}" adalah …`, r[1], shuffle(arr.filter((x) => x !== r && x[1] !== r[1])).slice(0, 3).map((x) => x[1]), `${r[0]} lawan katanya ${r[1]}.`); });
+  };
+  const tr1 = (cats) => (G.TRIVIA || []).filter((r) => (r[1] || 1) <= 1 && (!cats || cats.includes(r[0])));
+  const A = () => {
+    add(3, topic('ipas', 'ipas'));
+    const t = tr1(); if (t.length) add(2, () => { const r = pick(t); return triple('pu', r[2], r[3], r[4], r[5]); });
+    if (G.FACTS && G.FACTS.length) add(1, () => { const r = pick(G.FACTS); return { cat: 'pu', q: `Benar atau salah?\n${r[0]}`, vis: '', opts: ['Benar', 'Salah'], ans: r[1] ? 0 : 1, html: false, hint: '', exp: r[2] }; });
+    if (G.MORE && G.MORE.length) add(1, () => { const r = pick(G.MORE); return { cat: 'pu', q: r[0], vis: '', opts: [r[1], r[2]], ans: r[3], html: false, hint: '', exp: r[4] }; });
+  };
+  const pola = () => {
+    const step = pick([1, 2, 5, 10]); const down = Math.random() < 0.3; const n = 4;
+    const start = down ? step * (n + 2 + R(0, 5)) : R(0, 10);
+    const seq = []; for (let i = 0; i < n + 1; i++) seq.push(down ? start - i * step : start + i * step);
+    const ans = seq[n]; const w = new Set(); for (const d of [step, -step, 1, -1, 2 * step, 10]) { const v = ans + d; if (v >= 0 && v !== ans) w.add(v); }
+    return triple('tpa', `Lengkapi polanya:\n${seq.slice(0, n).join(', ')}, …`, ans, shuffle([...w]).slice(0, 3), `Setiap angka ${down ? 'dikurangi' : 'ditambah'} ${step}, jadi jawabannya ${ans}.`);
+  };
+  const Lg = () => {
+    if (G.ODD && G.ODD.length) add(3, () => { const r = pick(G.ODD); return { cat: 'tpa', q: 'Mana yang berbeda dari yang lain?', vis: '', opts: r[0].map(String), ans: r[1], html: false, hint: '', exp: r[2] }; });
+    if (G.KELOMPOK && G.KELOMPOK.length) add(1, () => { const r = pick(G.KELOMPOK); const it = pick(r[2]); const opts = r[1].map(String); return { cat: 'tpa', q: `${r[0]}\nMasuk kelompok mana: ${it[0]}?`, vis: '', opts, ans: it[1], html: false, hint: '', exp: `${it[0]} masuk kelompok ${opts[it[1]]}.` }; });
+    add(3, pola);
+  };
+  const Si = () => { if (G.WHO && G.WHO.length) add(4, () => { const r = pick(G.WHO); return triple('pu', `Siapakah aku?\n• ${r[3].join('\n• ')}`, r[1], r[4], `Jawabannya ${r[1]} ${r[2]}.`); }); };
+  const Sj = () => { const t = tr1(['indonesia', 'dunia']); if (t.length) add(4, () => { const r = pick(t); return triple('pu', r[2], r[3], r[4], r[5]); }); Si(); };
+  if (kind === 'hitung') H(); else if (kind === 'kata') K(); else if (kind === 'alam') A(); else if (kind === 'logika') Lg();
+  else if (kind === 'sejarah') { Sj(); A(); }
+  else if (kind === 'siapa') { Si(); A(); }
+  else if (kind === 'hard') { H(); Lg(); }
+  else {
+    const acc = (j) => { const [c, t] = S.mastery[j]; return t < 5 ? 0.6 : c / t; };
+    const reps = (j) => Math.round(1 + (1 - acc(j)) * 2);
+    for (let i = 0; i < reps('hitung'); i++) H(); for (let i = 0; i < reps('kata'); i++) K(); for (let i = 0; i < reps('alam'); i++) A(); for (let i = 0; i < reps('logika'); i++) Lg();
+  }
+  return list;
+}
 function makers(kind) {
+  if (S.level === 0) return makersPemula(kind);
   const LT = window.PK_LATIH, C = window.PK_CONTENT, G = window.PK_GAMES;
   const gc = Math.min(6, grade());
   const topic = (id, cat) => () => { const s = C.SUBJECTS.find((x) => x.id === id); const ts = s && s.grades[gc]; return ts && ts.length ? normGen(pick(ts).gen(), cat) : null; };
@@ -182,6 +242,12 @@ function getQ(kind = 'any') {
 }
 function readingSet() {
   if (!PK) return null;
+  if (S.level === 0) {
+    const C = window.PK_CONTENT; const s = C.SUBJECTS.find((x) => x.id === 'bindo'); const qs = [];
+    const ts = [1, 2, 3].flatMap((g) => (s && s.grades[g]) || []).filter((t) => /cerita|bacaan|dongeng|membaca/i.test(t.name || t.title || ''));
+    for (let i = 0; i < 20 && qs.length < 5 && ts.length; i++) { let r = null; try { r = normGen(pick(ts).gen(), 'bindo'); } catch (e) { r = null; } if (r && r.ans >= 0 && new Set(r.opts).size === r.opts.length && !qs.some((x) => x.q === r.q)) qs.push(r); }
+    return qs.length ? { title: X('Cerita Pendek', 'Short Stories'), text: '', qs } : null;
+  }
   const LT = window.PK_LATIH; const g = Math.min(6, grade());
   const pool = LT.TEKS.filter((t) => (t.lv || 4) <= g + 1); const tx = pick(pool.length ? pool : LT.TEKS);
   let qs = []; try { qs = LT.teksQs(tx).map((r) => normGen(r, 'bindo')).filter(Boolean); } catch (e) { qs = []; }
@@ -198,6 +264,7 @@ function gain(coins, xp) {
 }
 function noteAnswer(q, firstOk) {
   const j = CAT2J[q.cat] || 'alam'; const m = S.mastery[j]; m[1]++; if (firstOk) m[0]++;
+  if (firstOk && (S.charge || 0) < CHARGE_MAX) { S.charge = (S.charge || 0) + 1; if (S.charge === CHARGE_MAX) setTimeout(() => toast(X(`${abil().ic} ${abil().n[0]} siap dipakai saat duel!`, `${abil().ic} ${abil().n[1]} is ready for your next duel!`)), 300); }
   if (firstOk) { combo++; S.best = Math.max(S.best, combo); dailyHit('correct'); dailyMax('combo', combo); } else if (shieldOn) { shieldOn = false; toast(X('Perisai menjaga combo-mu!', 'Your shield kept the combo!')); } else combo = 0;
   if (firstOk) S.review = S.review.filter((r) => r.q !== q.q);
   else if (q.opts && q.opts.length && !S.review.some((r) => r.q === q.q)) { S.review.push(q); if (S.review.length > 60) S.review.shift(); }
@@ -279,6 +346,12 @@ function character(c, kind = 'hero') {
   box(g, 0, 2.42, -0.04, 1.08, 0.25, 0.9, c.hair); box(g, -0.45, 2.22, -0.26, 0.18, 0.36, 0.49, c.hair); box(g, 0.45, 2.22, -0.26, 0.18, 0.36, 0.49, c.hair);
   for (const x of [-0.22, 0.22]) { box(g, x, 2.08, 0.419, 0.1, 0.13, 0.025, 0x29394a, false); box(g, x, 2.11, 0.435, 0.03, 0.035, 0.012, 0xffffff, false); }
   box(g, 0, 1.86, 0.423, 0.2, 0.045, 0.03, 0x935a49, false);
+  if (c.girl) {
+    box(g, 0, 1.92, -0.4, 1.06, 1.05, 0.16, c.hair); for (const x of [-0.53, 0.53]) box(g, x, 1.98, -0.08, 0.12, 0.82, 0.62, c.hair);
+    box(g, 0, 0.62, 0, 1.15, 0.34, 0.74, c.pants);
+    for (const x of [-0.34, 0.34]) box(g, x, 1.96, 0.418, 0.16, 0.07, 0.02, 0xff9eb5, false);
+    box(g, 0.36, 2.5, 0.36, 0.2, 0.14, 0.12, 0xff8fb1, false);
+  }
   const h = c.hat;
   if (h === 'explorer') { box(g, 0, 2.58, 0, 1.5, 0.08, 1.4, c.acc); box(g, 0, 2.76, -0.05, 1.05, 0.32, 0.95, c.acc); box(g, 0, 2.63, 0, 1.07, 0.08, 0.97, 0x6b4a2a); box(g, 0, 1.2, -0.48, 0.8, 0.75, 0.32, 0xd9a85e); }
   if (h === 'mage' || h === 'wizard') { const col = h === 'mage' ? c.shirt : 0x5a49b0; box(g, 0, 2.6, 0, 1.3, 0.12, 1.2, col); box(g, 0, 2.85, 0, 0.85, 0.4, 0.8, col); box(g, 0, 3.15, -0.05, 0.45, 0.35, 0.45, col); box(g, 0, 3.4, -0.1, 0.2, 0.2, 0.2, 0xffd978); if (h === 'mage') { box(g, 0, 1.25, 0.34, 0.25, 0.25, 0.05, c.acc, false); box(g, 0, 1.1, -0.42, 1.1, 1.2, 0.1, 0x5a49b0); } }
@@ -539,7 +612,7 @@ function defineTargets() {
   const st = (id) => !W().stars[id];
   T({ id: 'kakek', x: -3, z: 16, mark: () => !F().prologue || F().gemsQ === 0 || (F().gemsQ === 1 && F().gems.length === 3), label: () => X('Elder Rowan · bicara', 'Elder Rowan · talk'), act: talkKakek });
   T({ id: 'lala', x: 5, z: 24.5, mark: () => F().chicksQ === 0 || (F().chicksQ === 1 && F().chicks.length === 4), label: () => X('Lily · bicara', 'Lily · talk'), act: talkLala });
-  T({ id: 'kilat', x: -9, z: 25, num: 1, mark: () => st('kilat'), label: () => X('Coach Max · Kali-Bagi Kilat', 'Coach Max · Speed Math'), act: talkLumut });
+  T({ id: 'kilat', x: -9, z: 25, num: 1, mark: () => st('kilat'), label: () => X(`Coach Max · ${kilatName()}`, 'Coach Max · Speed Math'), act: talkLumut });
   T({ id: 'market', x: 9, z: 19.4, num: 2, mark: () => st('market'), label: () => X('Mrs. Sally · Tantangan Pasar', 'Mrs. Sally · Market'), act: talkSari });
   T({ id: 'shop', x: 16, z: 20.4, label: () => X('Mr. Ben · Toko', 'Mr. Ben · Shop'), act: openShop });
   T({ id: 'c1', x: -21, z: 13.5, num: 3, mark: () => st('c1'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('c1') });
@@ -629,7 +702,12 @@ function flash() { const f = $('flash'); f.style.opacity = 0.6; setTimeout(() =>
 
 /* ================= sheet system ================= */
 let SH = null;
-function openSheet(handler, low = false) { SH = handler; modal = 'sheet'; resetInput(); $('sheet').classList.toggle('low', !!low); $('sheet').classList.remove('hidden'); renderSheet(); }
+function speakQ(q) {
+  try { const sy = window.speechSynthesis; if (!sy || !q) return; sy.cancel(); const txt = `${q.q}. ${q.html ? '' : q.opts.map((o, k) => `${'ABCD'[k]}, ${o}.`).join(' ')}`.replace(/[•…]/g, ' ').replace(/\n/g, '. ');
+    const u = new SpeechSynthesisUtterance(txt); u.lang = DB.lang === 'en' && /^[\x00-\x7F]*$/.test(txt) ? 'en-US' : 'id-ID'; u.rate = 0.9; sy.speak(u); } catch (e) { /* no speech */ }
+}
+const speakBtn = () => (S.level === 0 ? `<button class="speak" data-a="speak" aria-label="${esc(X('Bacakan soal', 'Read aloud'))}">🔊 ${esc(X('Bacakan', 'Read aloud'))}</button>` : '');
+function openSheet(handler, low = false) { $('sheetPanel').classList.toggle('pemula', S.level === 0); SH = handler; modal = 'sheet'; resetInput(); $('sheet').classList.toggle('low', !!low); $('sheet').classList.remove('hidden'); renderSheet(); }
 function renderSheet() { if (!SH) return; $('sheetPanel').innerHTML = SH.render(); if (SH.after) SH.after(); }
 function closeSheet() { if (SH && SH.close) SH.close(); SH = null; modal = null; $('sheet').classList.add('hidden'); refreshWorld(); updateHUD(); save(); }
 $('sheetPanel').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !SH) return; SH.on(b.dataset.a, b.dataset.v); });
@@ -666,13 +744,14 @@ function runQuiz(o) {
       let fb = '';
       if (st.solved) fb = `<div class="fb good"><b>${esc(st.res[st.i] ? X('Benar, hebat!', 'Correct, great!') : X('Nah, begitu!', 'There you go!'))}</b>${q.exp ? esc(X('Penjelasan: ', 'Why: ') + q.exp) : ''}</div>`;
       else if (st.wrong.size) fb = `<div class="fb retry"><b>${esc(X('Coba lagi ya!', 'Try again!'))}</b>${esc(X('Petunjuk: ', 'Hint: ') + (q.hint || (TIPS[q.cat] || TIPS.pu)[DB.lang === 'en' ? 1 : 0]))}</div>`;
-      return `${o.whoHtml || ''}<div class="qhead" style="margin-top:${o.whoHtml ? 10 : 0}px"><span class="pill">${esc(o.title)}</span><span class="pill b">${esc((CATNAME[q.cat] || [q.cat])[DB.lang === 'en' ? 1 : 0])}</span><div class="dots">${dots}</div></div>
-        ${o.reading ? `<div class="read"><b>${esc(o.reading.title)}</b>\n\n${esc(o.reading.text)}</div>` : ''}
-        <div class="qt">${esc(q.q)}</div>${q.vis ? `<div class="vis">${q.vis}</div>` : ''}<div class="opts grid2">${opts}</div>${pw}${fb}
+      return `${o.whoHtml || ''}<div class="qhead" style="margin-top:${o.whoHtml ? 10 : 0}px"><span class="pill">${esc(o.title)}</span><span class="pill b">${esc((CATNAME[q.cat] || [q.cat])[DB.lang === 'en' ? 1 : 0])}</span><div class="dots">${dots}</div></div>${chargeHTML()}
+        ${o.reading && o.reading.text ? `<div class="read"><b>${esc(o.reading.title)}</b>\n\n${esc(o.reading.text)}</div>` : ''}
+        <div class="qt">${esc(q.q)}</div>${speakBtn()}${q.vis ? `<div class="vis">${q.vis}</div>` : ''}<div class="opts grid2">${opts}</div>${pw}${fb}
         ${st.solved ? `<button class="primary" data-a="next">${esc(st.i < n - 1 ? X('Soal berikutnya', 'Next question') : X('Lihat hasil', 'See result'))}</button>` : ''}`;
     },
     on(a, v) {
       const q = st.qs[st.i];
+      if (a === 'speak') { speakQ(q); return; }
       if (a === 'opt') {
         const k = +v;
         if (k !== q.ans) { if (!st.wrong.size) { st.res[st.i] = false; noteAnswer(q, false); } st.wrong.add(k); renderSheet(); updateHUD(); return; }
@@ -722,8 +801,8 @@ function talkLala() {
   talk([P_(...L, X('Anak ayamku sehat semua. Kakak hebat!', 'My chicks are all fine. You are awesome!'))]);
 }
 function talkLumut() {
-  const tgt = [8, 12, 15][S.level - 1];
-  talk([P_('Coach Max', X('Juara hitung desa', 'Village maths champ'), '#6a9a5a', X(`Kabut membuatku lupa perkalian! Bantu aku: jawab sebanyak mungkin soal kali-bagi dalam 60 detik. Target: ${tgt} benar. Dapat ${tgt * 2} benar untuk 3 bintang!`, `The fog made me forget my times tables! Answer as many as you can in 60 seconds. Target: ${tgt}. Get ${tgt * 2} for 3 stars!`))],
+  const tgt = [6, 8, 12, 15][S.level];
+  talk([P_('Coach Max', X('Juara hitung desa', 'Village maths champ'), '#6a9a5a', X(`Kabut membuatku lupa ${S.level === 0 ? 'cara berhitung' : 'perkalian'}! Bantu aku: jawab sebanyak mungkin soal ${S.level === 0 ? 'tambah-kurang' : 'kali-bagi'} dalam 60 detik. Target: ${tgt} benar. Dapat ${tgt * 2} benar untuk 3 bintang!`, `The fog made me forget my times tables! Answer as many as you can in 60 seconds. Target: ${tgt}. Get ${tgt * 2} for 3 stars!`))],
     [{ label: X('Mulai!', 'Start!'), fn: () => runKilat(tgt) }, { label: X('Nanti dulu', 'Later') }]);
 }
 function talkSari() { talk([P_('Mrs. Sally', X('Pedagang pasar', 'Market seller'), '#d88a6a', X('Aduh, aku lupa cara menghitung belanjaan dan kembalian! Bantu aku melayani 3 pembeli, ya.', 'Oh no, I forgot how to count totals and change! Help me serve 3 customers.'))], [{ label: X('Ayo bantu', "Let's help"), fn: () => runMarket() }, { label: X('Nanti dulu', 'Later') }]); }
@@ -759,7 +838,9 @@ function useDoor(d) {
 }
 
 /* ================= speed challenge (Kali-Bagi Kilat) ================= */
+const kilatName = () => (S.level === 0 ? 'Hitung Kilat' : 'Kali-Bagi Kilat');
 function kilatQ() {
+  if (S.level === 0) { if (Math.random() < 0.5) { const a = R(1, 10), b = R(1, 10); return { t: `${a} + ${b}`, a: a + b }; } const a = R(5, 20), b = R(1, a); return { t: `${a} − ${b}`, a: a - b }; }
   const max = [9, 12, 20][S.level - 1];
   const a = R(2, max), b = R(2, Math.min(max, 10 + S.level * 2));
   return Math.random() < (S.level === 1 ? 0.3 : 0.5) ? { t: `${a * b} : ${a}`, a: b } : { t: `${a} × ${b}`, a: a * b };
@@ -769,8 +850,8 @@ function runKilat(tgt) {
   openSheet({
     render() {
       if (st.done) { const s = st.score >= tgt * 2 ? 3 : st.score >= Math.ceil(tgt * 1.5) ? 2 : st.score >= tgt ? 1 : 0;
-        return `<div class="center"><div class="eyebrow">Kali-Bagi Kilat</div><div class="big">${st.score}</div><div class="stars">${s ? starStr(s) : '☆☆☆'}</div><div class="fb ${s ? 'good' : 'retry'}"><b>${esc(s ? X('Coach Max ingat lagi!', 'Coach Max remembers!') : X('Hampir! Coba lagi', 'So close! Try again'))}</b>${esc(X(`Target ${tgt} benar.`, `Target ${tgt} correct.`))}</div></div>${s ? '' : `<button class="primary" data-a="again">${esc(X('Coba lagi', 'Try again'))}</button>`}<button class="${s ? 'primary' : 'secondary'}" data-a="close">${esc(X('Selesai', 'Done'))}</button>`; }
-      return `<div class="qhead"><span class="pill">Kali-Bagi Kilat</span><span class="pill o">${esc(X('Benar', 'Correct'))}: ${st.score}</span><span class="pill b" style="margin-left:auto">${st.left}s</span></div><div class="timer"><i style="width:${st.left / 60 * 100}%"></i></div>
+        return `<div class="center"><div class="eyebrow">${kilatName()}</div><div class="big">${st.score}</div><div class="stars">${s ? starStr(s) : '☆☆☆'}</div><div class="fb ${s ? 'good' : 'retry'}"><b>${esc(s ? X('Coach Max ingat lagi!', 'Coach Max remembers!') : X('Hampir! Coba lagi', 'So close! Try again'))}</b>${esc(X(`Target ${tgt} benar.`, `Target ${tgt} correct.`))}</div></div>${s ? '' : `<button class="primary" data-a="again">${esc(X('Coba lagi', 'Try again'))}</button>`}<button class="${s ? 'primary' : 'secondary'}" data-a="close">${esc(X('Selesai', 'Done'))}</button>`; }
+      return `<div class="qhead"><span class="pill">${kilatName()}</span><span class="pill o">${esc(X('Benar', 'Correct'))}: ${st.score}</span><span class="pill b" style="margin-left:auto">${st.left}s</span></div><div class="timer"><i style="width:${st.left / 60 * 100}%"></i></div>
         <div class="qt center" style="font-size:40px;margin:16px 0 4px">${esc(st.q.t)} = ?</div><div class="display">${esc(st.inp || ' ')}</div><div class="note" style="min-height:18px">${esc(st.fb)}</div>
         <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="k" data-v="${n}">${n}</button>`).join('')}<button data-a="del">⌫</button><button data-a="k" data-v="0">0</button><button class="ok" data-a="ok">OK</button></div>`;
     },
@@ -826,17 +907,19 @@ function runBridge() {
   const need = R(10, 14), have = R(3, need - 4);
   rounds.push({ q: X(`Jembatan butuh ${need} papan. Sudah ada ${have} papan. Berapa papan lagi yang harus dipasang?`, `The bridge needs ${need} planks. ${have} are already there. How many more?`), a: need - have, hint: X('Kurangi yang dibutuhkan dengan yang sudah ada.', 'Subtract what you have from what you need.'), exp: `${need} − ${have} = ${need - have}`,
     visual: `<div class="planks">${Array.from({ length: need }, (_, i) => `<i class="${i < have ? '' : 'miss'}"></i>`).join('')}</div>` });
-  if (L === 1) { const p = pick([2, 3, 4, 5]), k = R(4, 9); rounds.push({ q: X(`Setiap papan panjangnya ${p} jengkal. Sungai selebar ${p * k} jengkal. Berapa papan yang dibutuhkan?`, `Each plank is ${p} spans long. The river is ${p * k} spans wide. How many planks?`), a: k, hint: X('Bagi lebar sungai dengan panjang papan.', 'Divide the width by the plank length.'), exp: `${p * k} : ${p} = ${k}` }); }
+  if (L === 0) { const a = R(3, 9), b = R(2, 8); rounds.push({ q: X(`Bram punya ${a} papan panjang dan ${b} papan pendek. Berapa papan semuanya?`, `Bram has ${a} long planks and ${b} short planks. How many planks in all?`), a: a + b, hint: X('Jumlahkan kedua kelompok papan.', 'Add both groups of planks.'), exp: `${a} + ${b} = ${a + b}` }); }
+  else if (L === 1) { const p = pick([2, 3, 4, 5]), k = R(4, 9); rounds.push({ q: X(`Setiap papan panjangnya ${p} jengkal. Sungai selebar ${p * k} jengkal. Berapa papan yang dibutuhkan?`, `Each plank is ${p} spans long. The river is ${p * k} spans wide. How many planks?`), a: k, hint: X('Bagi lebar sungai dengan panjang papan.', 'Divide the width by the plank length.'), exp: `${p * k} : ${p} = ${k}` }); }
   else if (L === 2) { const cm = pick([20, 25, 40, 50]), k = R(8, 20); const m = cm * k / 100; rounds.push({ q: X(`Sungai selebar ${String(m).replace('.', ',')} meter. Setiap papan lebarnya ${cm} cm. Berapa papan yang dibutuhkan?`, `The river is ${m} m wide. Each plank is ${cm} cm. How many planks?`), a: k, hint: X('Ubah meter ke cm dulu (1 m = 100 cm), lalu bagi.', 'Convert m to cm first (1 m = 100 cm), then divide.'), exp: `${m * 100} cm : ${cm} cm = ${k}` }); }
   else { const fr = pick([[3, 4], [2, 3], [3, 5], [5, 4]]), k = R(3, 8) * fr[1]; const len = k * fr[0] / fr[1]; rounds.push({ q: X(`Setiap papan panjangnya ${fr[0]}/${fr[1]} meter. Celah jembatan ${len} meter. Berapa papan yang dibutuhkan?`, `Each plank is ${fr[0]}/${fr[1]} m. The gap is ${len} m. How many planks?`), a: k, hint: X('Membagi dengan pecahan = mengalikan dengan kebalikannya.', 'Dividing by a fraction = multiplying by its reciprocal.'), exp: `${len} : ${fr[0]}/${fr[1]} = ${len} × ${fr[1]}/${fr[0]} = ${k}` }); }
-  const nails = R(3, 6), pl = R(6, 12) + L * 2; rounds.push({ q: X(`Setiap papan butuh ${nails} paku. Ada ${pl} papan. Berapa paku seluruhnya?`, `Each plank needs ${nails} nails. There are ${pl} planks. How many nails?`), a: nails * pl, hint: X('Kalikan jumlah papan dengan paku per papan.', 'Multiply planks by nails per plank.'), exp: `${pl} × ${nails} = ${nails * pl}` });
+  const nails = L === 0 ? 2 : R(3, 6), pl = L === 0 ? R(2, 5) : R(6, 12) + L * 2; rounds.push({ q: X(`Setiap papan butuh ${nails} paku. Ada ${pl} papan. Berapa paku seluruhnya?`, `Each plank needs ${nails} nails. There are ${pl} planks. How many nails?`), a: nails * pl, hint: X('Kalikan jumlah papan dengan paku per papan.', 'Multiply planks by nails per plank.'), exp: `${pl} × ${nails} = ${nails * pl}` });
   keypadPuzzle({ title: X('Bangun Jembatan', 'Build the Bridge'), rounds, whoHtml: who('Builder Bram', X('Tukang kayu', 'Carpenter'), '#c89b5a'),
     winTitle: X('Jembatan berdiri lagi!', 'The bridge stands again!'), winText: X('Sekarang kamu bisa menyeberang sungai lewat jembatan.', 'You can now cross the river by bridge.'),
     onWin: (s) => { F().bridge = true; setStars('bridge', s); }, after: () => { flash(); toast(X('Jembatan diperbaiki!', 'Bridge repaired!')); } });
 }
 function seqRound() {
-  const L = S.level, kind = pick(L === 1 ? ['add', 'mul', 'alt'] : L === 2 ? ['add2', 'mul', 'sq', 'fib'] : ['add2', 'mul3', 'sq', 'fib', 'alt2']);
+  const L = S.level, kind = pick(L === 0 ? ['p'] : L === 1 ? ['add', 'mul', 'alt'] : L === 2 ? ['add2', 'mul', 'sq', 'fib'] : ['add2', 'mul3', 'sq', 'fib', 'alt2']);
   let s = [], nxt, hint;
+  if (kind === 'p') { const d = pick([1, 2, 5, 10]); const down = Math.random() < 0.3; const a = down ? d * R(6, 10) : d * R(0, 5); s = [0, 1, 2, 3].map((i) => a + (down ? -d : d) * i); nxt = a + (down ? -d : d) * 4; hint = down ? X(`Setiap angka berkurang ${d}.`, `Each number goes down by ${d}.`) : X(`Setiap angka bertambah ${d}.`, `Each number goes up by ${d}.`); }
   if (kind === 'add') { const a = R(2, 12), d = R(3, 9); s = [0, 1, 2, 3].map((i) => a + d * i); nxt = a + d * 4; hint = X('Lihat selisih antar-angka.', 'Look at the difference.'); }
   if (kind === 'mul') { const a = R(2, 4), r = pick([2, 3]); s = [0, 1, 2, 3].map((i) => a * r ** i); nxt = a * r ** 4; hint = X('Angkanya dikali angka yang sama.', 'Each is multiplied by the same number.'); }
   if (kind === 'alt') { const a = R(10, 20), u = R(3, 6), dn = R(1, 2); s = [a, a + u, a + u - dn, a + 2 * u - dn]; nxt = a + 2 * u - 2 * dn; hint = X(`Polanya +${u}, −${dn}, bergantian.`, `The pattern alternates +${u}, −${dn}.`); }
@@ -854,32 +937,39 @@ function runCode(sid = 'code') {
     onWin: (s) => { F().code = true; setStars('code', s); }, after: () => { flash(); toast(X('Gua terbuka!', 'Cave opened!')); } });
 }
 const GOODS = [['Apel', 'Apple'], ['Roti', 'Bread'], ['Susu', 'Milk'], ['Telur', 'Eggs'], ['Pisang', 'Bananas'], ['Jeruk', 'Oranges'], ['Keju', 'Cheese'], ['Madu', 'Honey']];
+const BUYERS = ['Tina', 'Bobby', 'Rani', 'Doni', 'Nadia', 'Raka', 'Ruby', 'Hugo', 'Daisy', 'Ollie', 'Mia', 'Leo'];
 function runMarket(whoHtml, sid = 'market', goodsList = GOODS) {
-  const L = S.level, unit = L === 1 ? 500 : L === 2 ? 250 : 100;
-  const price = () => R(L === 1 ? 2 : 3, L === 1 ? 10 : 30) * unit;
+  const L = S.level, unit = L === 0 ? 1000 : L === 1 ? 500 : L === 2 ? 250 : 100;
+  const price = () => R(L <= 1 ? 2 : 3, L === 0 ? 5 : L === 1 ? 10 : 30) * unit;
   const goods = shuffle(goodsList).slice(0, 6).map((g) => ({ n: g, p: price() }));
   const gname = (g) => X(g.n[0], g.n[1]);
-  const b1 = shuffle(goods).slice(0, L === 1 ? 2 : 3); const t1 = b1.reduce((a, g) => a + g.p, 0);
-  const b2 = shuffle(goods).slice(0, 2); const t2 = b2.reduce((a, g) => a + g.p, 0); const pay = Math.ceil((t2 + 1) / 5000) * 5000 + (L === 3 ? 5000 : 0);
-  const list = (b) => `<div class="items">${b.map((g) => `<div class="item">1 × ${esc(gname(g))}<small>${rp(g.p)}</small></div>`).join('')}</div>`;
-  const one = (g) => X(`1 ${gname(g)}`, `1 × ${gname(g)}`); const joinAnd = (arr, w) => arr.length < 2 ? arr.join('') : `${arr.slice(0, -1).join(', ')} ${w} ${arr[arr.length - 1]}`;
+  const who3 = shuffle(BUYERS).slice(0, 3);
+  const qty = () => R(1, L === 0 ? 2 : 3);
+  const b1 = shuffle(goods).slice(0, L <= 1 ? 2 : 3).map((g) => ({ ...g, q: qty() })); const t1 = b1.reduce((a, g) => a + g.p * g.q, 0);
+  const b2 = shuffle(goods).slice(0, 2).map((g) => ({ ...g, q: L === 0 ? 1 : qty() })); const t2 = b2.reduce((a, g) => a + g.p * g.q, 0);
+  const pay = Math.ceil((t2 + 1) / 5000) * 5000 + (L === 3 ? 5000 : 0);
+  const list = (b) => `<div class="items">${b.map((g) => `<div class="item">${g.q} × ${esc(gname(g))}<small>${rp(g.p)} ${esc(X('per buah', 'each'))}</small></div>`).join('')}</div>`;
+  const joinAnd = (arr, w) => arr.length < 2 ? arr.join('') : `${arr.slice(0, -1).join(', ')} ${w} ${arr[arr.length - 1]}`;
+  const buys = (b, w) => joinAnd(b.map((g) => `${g.q} ${gname(g)}`), w);
+  const prices = (b, w) => joinAnd(b.map((g) => X(`${gname(g)} ${rp(g.p)} per buah`, `${gname(g)} costs ${rp(g.p)} each`)), w);
+  const line = (b) => b.map((g) => (g.q > 1 ? `${g.q} × ${rp(g.p)}` : rp(g.p))).join(' + ');
   const rounds = [
-    { q: X(`Pembeli 1 membeli masing-masing satu: ${joinAnd(b1.map(one), 'dan')}. Berapa total harganya? (tulis angkanya saja)`, `Customer 1 buys ${joinAnd(b1.map(one), 'and')}. What is the total? (numbers only)`), a: t1, hint: X('Jumlahkan semua harganya satu per satu.', 'Add the prices one by one.'), exp: `${b1.map((g) => rp(g.p)).join(' + ')} = ${rp(t1)}`, visual: list(b1) },
-    { q: X(`Pembeli 2 membeli ${joinAnd(b2.map(one), 'dan')} (total ${rp(t2)}), lalu membayar ${rp(pay)}. Berapa kembaliannya?`, `Customer 2 buys ${joinAnd(b2.map(one), 'and')} (total ${rp(t2)}) and pays ${rp(pay)}. How much change?`), a: pay - t2, hint: X('Uang yang dibayar dikurangi total belanja.', 'Money paid minus the total.'), exp: `${rp(pay)} − ${rp(t2)} = ${rp(pay - t2)}`, visual: list(b2) }
+    { q: X(`${who3[0]} membeli ${buys(b1, 'dan')}. Harga ${prices(b1, 'dan')}. Berapa total harganya? (tulis angkanya saja)`, `${who3[0]} buys ${buys(b1, 'and')}. ${prices(b1, 'and')}. What is the total? (numbers only)`), a: t1, hint: X('Kalikan dulu jumlah barang dengan harganya, lalu jumlahkan.', 'Multiply each quantity by its price, then add.'), exp: `${line(b1)} = ${rp(t1)}`, visual: list(b1) },
+    { q: X(`${who3[1]} membeli ${buys(b2, 'dan')} (total ${rp(t2)}), lalu membayar ${rp(pay)}. Berapa kembaliannya?`, `${who3[1]} buys ${buys(b2, 'and')} (total ${rp(t2)}) and pays ${rp(pay)}. How much change?`), a: pay - t2, hint: X('Uang yang dibayar dikurangi total belanja.', 'Money paid minus the total.'), exp: `${rp(pay)} − ${rp(t2)} = ${rp(pay - t2)}`, visual: list(b2) }
   ];
-  const g3 = pick(goods), n3 = R(3, 6) + L; rounds.push({ q: X(`Pembeli 3 ingin membeli ${n3} buah ${gname(g3)} seharga ${rp(g3.p)} per buah. Berapa yang harus dibayar?`, `Customer 3 wants ${n3} × ${gname(g3)} at ${rp(g3.p)} each. How much to pay?`), a: n3 * g3.p, hint: X('Kalikan jumlah barang dengan harga satuannya.', 'Multiply the quantity by the unit price.'), exp: `${n3} × ${rp(g3.p)} = ${rp(n3 * g3.p)}` });
+  const g3 = pick(goods), n3 = L === 0 ? R(2, 4) : R(3, 6) + L; rounds.push({ q: X(`${who3[2]} ingin membeli ${n3} ${gname(g3)} seharga ${rp(g3.p)} per buah. Berapa yang harus dibayar?`, `${who3[2]} wants ${n3} × ${gname(g3)} at ${rp(g3.p)} each. How much to pay?`), a: n3 * g3.p, hint: L === 0 ? X(`Tambahkan ${rp(g3.p)} sebanyak ${n3} kali.`, `Add ${rp(g3.p)} ${n3} times.`) : X('Kalikan jumlah barang dengan harga satuannya.', 'Multiply the quantity by the unit price.'), exp: `${n3} × ${rp(g3.p)} = ${rp(n3 * g3.p)}`, visual: list([{ ...g3, q: n3 }]) });
   keypadPuzzle({ title: X('Tantangan Pasar', 'Market Challenge'), rounds, whoHtml: whoHtml || who('Mrs. Sally', X('Pedagang pasar', 'Market seller'), '#d88a6a'),
-    winTitle: X('Semua pembeli puas!', 'Every customer is happy!'), winText: X('Pedagang ingat lagi cara berhitung uang.', 'The seller remembers how to count money.'), onWin: (s) => setStars(sid, s) });
+    winTitle: X('Semua pembeli puas!', 'Every customer is happy!'), winText: X(`${who3.join(', ')} pulang dengan senang.`, `${who3.join(', ')} go home happy.`), onWin: (s) => setStars(sid, s) });
 }
 
 /* ================= number path (in-world) ================= */
 let pathRun = null, quietSplash = false, lastLava = false;
 function startPath() {
-  const k = [3, 4, 6, 7, 8, 9][R(0, 2) + S.level - 1] || 7;
+  const k = S.level === 0 ? pick([2, 5, 10]) : [3, 4, 6, 7, 8, 9][R(0, 2) + S.level - 1] || 7;
   const rows = 7, cols = 3; let c = R(0, 2); const good = new Set();
   for (let r = 0; r < rows; r++) { good.add(r * 3 + c); if (Math.random() < 0.35 && r < rows - 1) { const c2 = Math.max(0, Math.min(2, c + pick([-1, 1]))); good.add(r * 3 + c2); c = c2; } else c = Math.max(0, Math.min(2, c + pick([-1, 0, 1]))); }
   pathRun = { k, mistakes: 0 };
-  const mult = () => k * R(2, 12); const non = () => { let v; do { v = R(k + 1, k * 12); } while (v % k === 0); return v; };
+  const top = S.level === 0 ? 10 : 12; const mult = () => k * R(2, top); const non = () => { let v; do { v = R(k + 1, k * top); } while (v % k === 0); return v; };
   stones.forEach((s, i) => { s.bad = !good.has(i); s.on = true; s.sunk = false; s.mesh.position.y = 0; s.val = s.bad ? non() : mult(); if (s.label) s.mesh.remove(s.label); s.label = sprite(String(s.val), s.bad ? '#ffffff' : '#ffffff', '#14324a', 0.9); s.label.position.set(0, 1.1, 0); s.mesh.add(s.label); });
   talk([P_('Fisher Finn', X('Penjaga batu sungai', 'River stone keeper'), '#3f8fd8', X(`Batu-batu sungai sudah muncul! Injak HANYA batu yang angkanya kelipatan ${k}. Batu yang salah akan tenggelam, tapi tenang, kamu kembali ke tepi. Sampai ke seberang untuk menang!`, `The river stones are up! Step ONLY on multiples of ${k}. Wrong stones sink, but you just return to the bank. Reach the far side to win!`))]);
   Object.assign(P, { x: 12, z: 11, y: 0, vy: 0, rot: Math.PI }); P.safe = { x: 12, z: 11 };
@@ -926,7 +1016,8 @@ const MON = {
 let duel = null;
 function startDuel(id) {
   const m = MON[id]; const isBoss = /boss$/.test(id);
-  duel = { id, m, hp: m.hp, max: m.hp, en: 5, weak: m.weak, q: null, jur: null, wrong: new Set(), solved: false, hitFirst: false, log: '', done: false, lost: false };
+  const mhp = S.level === 0 ? Math.max(3, Math.round(m.hp * 0.6)) : m.hp;
+  duel = { id, m, hp: mhp, max: mhp, en: 5, weak: m.weak, q: null, jur: null, wrong: new Set(), gone: new Set(), solved: false, hitFirst: false, log: '', done: false, lost: false, rocket: false, shieldN: 0, twinN: 0 };
   const g = NPC[id]; g.visible = true; cam.focus = { x: (P.x + g.position.x) / 2, z: (P.z + g.position.z) / 2 };
   P.rot = Math.atan2(g.position.x - P.x, g.position.z - P.z);
   openSheet({
@@ -934,33 +1025,47 @@ function startDuel(id) {
       const d = duel, name = X(d.m.n[0], d.m.n[1]);
       const hp = `<div class="hp"><span style="width:92px">${esc(name)}</span><div class="track"><i style="width:${d.hp / d.max * 100}%;background:#b080ff"></i></div><span>${d.hp}/${d.max}</span></div>
         <div class="hp" style="margin-top:6px"><span style="width:92px">${esc(S.name)}</span><div class="track"><i style="width:${d.en / 5 * 100}%;background:#3fae66"></i></div><span>${d.en}/5</span></div>`;
+      const ab = abil(), ready = (S.charge || 0) >= CHARGE_MAX && !d.done && (!ab.needQ || (d.q && !d.solved));
+      const abilRow = `<div class="abrow">${chargeHTML()}${ready ? `<button class="abtn" data-a="abil">${ab.ic} ${esc(X('Pakai ', 'Use ') + X(ab.n[0], ab.n[1]))}</button>` : ''}</div>${d.rocket || d.shieldN || d.twinN ? `<div class="note" style="margin:2px 0 0">${esc([d.rocket ? X('Roket siap: serangan 3×', 'Rocket ready: 3× hit') : '', d.shieldN ? X(`Perisai: ${d.shieldN}×`, `Shield: ${d.shieldN}×`) : '', d.twinN ? X(`Panah Kembar: ${d.twinN} soal`, `Twin Arrows: ${d.twinN} questions`) : ''].filter(Boolean).join(' · '))}</div>` : ''}`;
       if (d.done) {
         const s = d.lost ? 0 : d.en >= 4 ? 3 : d.en >= 2 ? 2 : 1;
         return `${hp}<div class="fb ${d.lost ? 'retry' : 'good'}"><b>${esc(d.lost ? X('Mundur dulu, kumpulkan tenaga!', 'Retreat and recover!') : isBoss ? X(`${name} bebas dari kabut!`, `${name} is free of the fog!`) : X(`${name} lenyap jadi bunga!`, `${name} turns into flowers!`))}</b>${esc(d.lost ? X('Tidak apa-apa. Coba lagi kapan saja, pilih jurus yang tepat.', 'No problem. Try again any time and pick the right move.') : X(`Energi tersisa ${d.en}/5. `, `Energy left ${d.en}/5. `) + starStr(s))}</div>${d.lost ? `<button class="primary" data-a="again">${esc(X('Coba lagi', 'Try again'))}</button><button class="secondary" data-a="leave">${esc(X('Kembali ke pulau', 'Back to the island'))}</button>` : `<button class="primary" data-a="leave">${esc(X('Lanjutkan', 'Continue'))}</button>`}`;
       }
       if (!d.q) {
-        return `${hp}<p class="say" style="margin-top:10px">${esc(d.log || X(`${name} menghalangi jalan! Pilih jurus. Jurus yang cocok dengan kelemahannya memberi 2× serangan.`, `${name} blocks the way! Pick a move. Its weakness deals 2× damage.`))}</p>
+        return `${hp}${abilRow}<p class="say" style="margin-top:10px">${esc(d.log || X(`${name} menghalangi jalan! Pilih jurus. Jurus yang cocok dengan kelemahannya memberi 2× serangan.`, `${name} blocks the way! Pick a move. Its weakness deals 2× damage.`))}</p>
           <div class="jurus">${Object.entries(JURUS).map(([k, j]) => `<button data-a="jur" data-v="${k}" class="${k === d.weak ? 'weak' : ''}" style="background:${j.c}">${esc(X(j.n[0], j.n[1]))}<small>${esc(X(j.d[0], j.d[1]))}${k === d.weak ? ' · 2×' : ''}</small></button>`).join('')}</div>
           <button class="secondary" data-a="leave">${esc(X('Kabur dulu', 'Run away'))}</button>`;
       }
       const q = d.q;
-      const opts = q.opts.map((t, k) => `<button class="opt ${d.wrong.has(k) ? 'wrong' : ''} ${d.solved && k === q.ans ? 'right' : ''}" data-a="opt" data-v="${k}" ${d.solved || d.wrong.has(k) ? 'disabled' : ''}><span class="k">${'ABCD'[k]}</span><span>${q.html ? t : esc(cap(t))}</span></button>`).join('');
+      const opts = q.opts.map((t, k) => `<button class="opt ${d.wrong.has(k) ? 'wrong' : ''} ${d.solved && k === q.ans ? 'right' : ''} ${d.gone.has(k) ? 'gone' : ''}" data-a="opt" data-v="${k}" ${d.solved || d.wrong.has(k) || d.gone.has(k) ? 'disabled' : ''}><span class="k">${'ABCD'[k]}</span><span>${q.html ? t : esc(cap(t))}</span></button>`).join('');
       let fb = '';
       if (d.solved) fb = `<div class="fb ${d.hitFirst ? 'good' : 'info'}"><b>${esc(d.log)}</b>${q.exp ? esc(X('Penjelasan: ', 'Why: ') + q.exp) : ''}</div><button class="primary" data-a="cont">${esc(X('Lanjut', 'Continue'))}</button>`;
       else if (d.wrong.size) fb = `<div class="fb retry"><b>${esc(d.log)}</b>${esc(X('Petunjuk: ', 'Hint: ') + (q.hint || (TIPS[q.cat] || TIPS.pu)[DB.lang === 'en' ? 1 : 0]))}</div>`;
-      return `${hp}<div class="qhead" style="margin-top:10px"><span class="pill">${esc(X('Jurus ', 'Move: ') + X(JURUS[d.jur].n[0], JURUS[d.jur].n[1]))}</span><span class="pill b">${esc((CATNAME[q.cat] || [q.cat])[DB.lang === 'en' ? 1 : 0])}</span></div><div class="qt">${esc(q.q)}</div>${q.vis ? `<div class="vis">${q.vis}</div>` : ''}<div class="opts grid2">${opts}</div>${fb}`;
+      return `${hp}${abilRow}<div class="qhead" style="margin-top:10px"><span class="pill">${esc(X('Jurus ', 'Move: ') + X(JURUS[d.jur].n[0], JURUS[d.jur].n[1]))}</span><span class="pill b">${esc((CATNAME[q.cat] || [q.cat])[DB.lang === 'en' ? 1 : 0])}</span></div><div class="qt">${esc(q.q)}</div>${speakBtn()}${q.vis ? `<div class="vis">${q.vis}</div>` : ''}<div class="opts grid2">${opts}</div>${fb}`;
     },
     on(a, v) {
       const d = duel, name = X(d.m.n[0], d.m.n[1]);
-      if (a === 'jur') { d.jur = v; d.q = getQ(isBoss && Math.random() < 0.3 ? 'hard' : v); d.wrong = new Set(); d.solved = false; d.log = ''; }
+      if (a === 'speak') { speakQ(d.q); return; }
+      if (a === 'abil' && (S.charge || 0) >= CHARGE_MAX) {
+        const ab = abil(); const an = X(ab.n[0], ab.n[1]); let used = true;
+        if (ab.k === 'compass') { const wr = d.q && !d.solved ? d.q.opts.map((_, k) => k).filter((k) => k !== d.q.ans && !d.wrong.has(k) && !d.gone.has(k)) : []; if (wr.length) shuffle(wr).slice(0, 2).forEach((k) => d.gone.add(k)); else used = false; }
+        else if (ab.k === 'moon') d.en = Math.min(5, d.en + 2);
+        else if (ab.k === 'shadow') { if (d.q && !d.solved) { d.q = getQ(d.jur); d.wrong = new Set(); d.gone = new Set(); } else used = false; }
+        else if (ab.k === 'rocket') d.rocket = true;
+        else if (ab.k === 'shield') d.shieldN = 2;
+        else if (ab.k === 'twin') d.twinN = 2;
+        if (used) { S.charge = 0; d.log = X(`${ab.ic} ${an} aktif!`, `${ab.ic} ${an} activated!`); toast(d.log); flash(); save(); }
+      }
+      if (a === 'jur') { d.jur = v; d.q = getQ(isBoss && Math.random() < 0.3 ? 'hard' : v); d.wrong = new Set(); d.gone = new Set(); d.solved = false; d.log = ''; }
       if (a === 'opt') {
         const k = +v, q = d.q;
         if (k !== q.ans) {
-          if (!d.wrong.size) { noteAnswer(q, false); d.en--; d.log = X(`${name} menyerang! Energi −1.`, `${name} strikes! Energy −1.`); shake(player); if (d.en <= 0) { d.done = true; d.lost = true; } }
+          if (!d.wrong.size) { noteAnswer(q, false); if (d.shieldN > 0) { d.shieldN--; d.log = X(`🛡️ Perisai Cahaya menahan serangan ${name}!`, `🛡️ Light Shield blocks ${name}!`); } else { d.en--; d.log = X(`${name} menyerang! Energi −1.`, `${name} strikes! Energy −1.`); shake(player); if (d.en <= 0) { d.done = true; d.lost = true; } } }
           d.wrong.add(k);
         } else {
           d.solved = true; d.hitFirst = !d.wrong.size;
-          if (d.hitFirst) { noteAnswer(q, true); const dmg = (d.jur === d.weak ? 2 : 1) + (combo >= 4 ? 1 : 0); d.hp = Math.max(0, d.hp - dmg); d.log = X(`Jurus kena! ${name} −${dmg}${d.jur === d.weak ? ' (kelemahan!)' : ''}`, `Hit! ${name} −${dmg}${d.jur === d.weak ? ' (weakness!)' : ''}`); gain(4, 10); shake(NPC[d.id]); flash(); }
+          const twin = d.twinN > 0; if (twin) d.twinN--;
+          if (d.hitFirst) { noteAnswer(q, true); let dmg = (d.jur === d.weak ? 2 : 1) + (combo >= 4 ? 1 : 0) + (twin ? 1 : 0); const rk = d.rocket; if (rk) { dmg *= 3; d.rocket = false; } d.hp = Math.max(0, d.hp - dmg); d.log = X(`${rk ? '🚀 ' : twin ? '🏹 ' : ''}Jurus kena! ${name} −${dmg}${d.jur === d.weak ? ' (kelemahan!)' : ''}`, `${rk ? '🚀 ' : twin ? '🏹 ' : ''}Hit! ${name} −${dmg}${d.jur === d.weak ? ' (weakness!)' : ''}`); gain(twin ? 8 : 4, 10); shake(NPC[d.id]); flash(); }
           else { d.log = X('Kamu menemukan jawabannya, tapi serangannya terlambat.', 'You found it, but the attack came too late.'); gain(1, 3); }
         }
       }
@@ -1172,8 +1277,8 @@ function coordRound() {
   const n = 6, L = S.level, keys = L === 3 ? ['U', 'S', 'T', 'B', 'TL', 'BL', 'TG', 'BD'] : ['U', 'S', 'T', 'B'];
   for (let tries = 0; tries < 200; tries++) {
     const sx = R(0, n - 1), sy = R(0, n - 1); let x = sx, y = sy; const steps = [];
-    const count = L === 1 ? 2 : 3; let ok = true;
-    for (let i = 0; i < count; i++) { const k = pick(keys), d = R(1, L === 1 ? 3 : 2); x += DIRS[k][0] * d; y += DIRS[k][1] * d; if (x < 0 || y < 0 || x >= n || y >= n) { ok = false; break; } steps.push([k, d]); }
+    const count = L <= 1 ? 2 : 3; let ok = true;
+    for (let i = 0; i < count; i++) { const k = pick(keys), d = R(1, L <= 1 ? 3 : 2); x += DIRS[k][0] * d; y += DIRS[k][1] * d; if (x < 0 || y < 0 || x >= n || y >= n) { ok = false; break; } steps.push([k, d]); }
     if (!ok || (x === sx && y === sy)) continue;
     const txt = steps.map(([k, d]) => X(`${d} langkah ke ${DIRN[k][0]}`, `${d} step${d > 1 ? 's' : ''} ${DIRN[k][1]}`)).join(', ');
     return { q: X(`Dari jangkar ⚓: ${txt}. Di kotak mana hartanya?`, `From the anchor ⚓: ${txt}. Which square hides the treasure?`), grid: { n, start: [sx, sy], target: [x, y] }, a: 0,
@@ -1185,6 +1290,13 @@ function runCoord() { keypadPuzzle({ title: X('Peta Harta Karun', 'Treasure Map'
 function fracBar(a, b) { return `<div class="planks">${Array.from({ length: b }, (_, i) => `<i style="width:${Math.max(12, Math.min(26, 240 / b))}px;height:30px;${i < a ? 'background:#ffcb59;border-color:#c98a1a' : ''}" class="${i < a ? '' : 'miss'}"></i>`).join('')}</div>`; }
 function runCargo() {
   const L = S.level, rounds = [];
+  if (L === 0) {
+    const N = R(2, 10) * 2; rounds.push({ q: X(`Ada ${N} karung beras. Setengahnya (1/2) untuk dapur kapal. Berapa karung untuk dapur?`, `There are ${N} sacks of rice. Half (1/2) goes to the galley. How many sacks?`), a: N / 2, hint: X('Setengah artinya dibagi 2 sama banyak.', 'Half means split into 2 equal parts.'), exp: `1/2 × ${N} = ${N / 2}`, visual: fracBar(1, 2) });
+    const b = pick([2, 3, 4]); const right = `1/${b}`; const sh = shuffle(['1/2', '1/3', '1/4', `${b}/1`].filter((v, i, a) => a.indexOf(v) === i)).slice(0, 4); if (!sh.includes(right)) sh[0] = right;
+    rounds.push({ q: X(`Roti dipotong ${b} sama besar. Martha makan 1 potong. Bagian yang dimakan Martha adalah …`, `A loaf is cut into ${b} equal pieces. Martha eats 1. What part did she eat?`), opts: sh, a: sh.indexOf(right), hint: X(`1 potong dari ${b} potong ditulis 1/${b}.`, `1 piece out of ${b} is written 1/${b}.`), exp: X(`1 dari ${b} potong = 1/${b}`, `1 of ${b} pieces = 1/${b}`), visual: fracBar(1, b) });
+    const k = R(2, 5) * 4; rounds.push({ q: X(`Ada ${k} apel dibagi 4 pelaut sama banyak (1/4 bagian). Berapa apel untuk setiap pelaut?`, `${k} apples are shared equally by 4 sailors (1/4 each). How many apples each?`), a: k / 4, hint: X('Bagi apelnya menjadi 4 kelompok sama banyak.', 'Split the apples into 4 equal groups.'), exp: `${k} : 4 = ${k / 4}`, visual: fracBar(1, 4) });
+    return keypadPuzzle({ title: X('Bagi Muatan', 'Share the Cargo'), rounds, whoHtml: who('Cook Martha', X('Juru masak kapal', 'Ship cook'), '#e9a070'), winTitle: X('Muatan terbagi adil!', 'Cargo shared fairly!'), winText: X('Martha ingat lagi cara menghitung pecahan.', 'Martha remembers her fractions.'), onWin: (sv) => setStars('p_cargo', sv) });
+  }
   const b1 = pick([3, 4, 5, 6, 8]), a1 = R(1, b1 - 1), k1 = R(2, L === 1 ? 4 : 8), N = b1 * k1;
   rounds.push({ q: X(`Ada ${N} karung beras. ${a1}/${b1} bagian untuk dapur kapal. Berapa karung untuk dapur?`, `There are ${N} sacks of rice. ${a1}/${b1} goes to the galley. How many sacks?`), a: a1 * k1, hint: X(`Bagi dulu ${N} menjadi ${b1} bagian, lalu ambil ${a1} bagian.`, `Split ${N} into ${b1} parts, then take ${a1}.`), exp: `${N} : ${b1} = ${k1}, ${k1} × ${a1} = ${a1 * k1}`, visual: fracBar(a1, b1) });
   if (L === 1) { const opts = ['1/2', '1/3', '1/4', '1/6']; const sh = shuffle(opts); rounds.push({ q: X('Peti mana yang isinya PALING BANYAK jika semua peti sama besar?', 'Which crate holds the MOST if all crates are the same size?'), opts: sh, a: sh.indexOf('1/2'), hint: X('Penyebut makin kecil, bagiannya makin besar.', 'The smaller the denominator, the bigger the part.'), exp: X('1/2 adalah bagian terbesar.', '1/2 is the biggest part.') }); }
@@ -1201,13 +1313,13 @@ function compassSVG(dirKey) {
 }
 function runSail() {
   const L = S.level, rounds = [];
-  const keys = L === 1 ? ['U', 'S', 'T', 'B'] : ['U', 'S', 'T', 'B', 'TL', 'BL', 'TG', 'BD'];
+  const keys = L <= 1 ? ['U', 'S', 'T', 'B'] : ['U', 'S', 'T', 'B', 'TL', 'BL', 'TG', 'BD'];
   const k = pick(keys); const opts = shuffle([k, ...shuffle(keys.filter((x) => x !== k)).slice(0, 3)]);
   rounds.push({ q: X('Pulau Tengkorak ada di arah mana dari kapal?', 'In which direction is Skull Isle from the ship?'), opts: opts.map((o) => X(cap(DIRN[o][0]), cap(DIRN[o][1]))), a: opts.indexOf(k), visual: compassSVG(k), hint: X('Lihat panah U (utara) di atas peta.', 'Look at the N (north) arrow at the top.'), exp: X(`Pulau ada di ${DIRN[k][0]}.`, `The island is to the ${DIRN[k][1]}.`) });
-  if (L === 1) { const per = pick([2, 3, 5]), n = R(3, 9); rounds.push({ q: X(`Di peta, 1 kotak = ${per} km. Pulau berjarak ${n} kotak. Berapa km jaraknya?`, `On the chart 1 square = ${per} km. The island is ${n} squares away. How many km?`), a: per * n, hint: X('Kalikan jumlah kotak dengan km per kotak.', 'Multiply squares by km per square.'), exp: `${n} × ${per} = ${per * n} km` }); }
+  if (L <= 1) { const per = L === 0 ? pick([2, 5, 10]) : pick([2, 3, 5]), n = L === 0 ? R(2, 5) : R(3, 9); rounds.push({ q: X(`Di peta, 1 kotak = ${per} km. Pulau berjarak ${n} kotak. Berapa km jaraknya?`, `On the chart 1 square = ${per} km. The island is ${n} squares away. How many km?`), a: per * n, hint: X('Kalikan jumlah kotak dengan km per kotak.', 'Multiply squares by km per square.'), exp: `${n} × ${per} = ${per * n} km` }); }
   else if (L === 2) { const per = pick([2, 5, 10]), cm = R(3, 9); rounds.push({ q: X(`Skala peta 1 cm : ${per} km. Jarak di peta ${cm} cm. Berapa km jarak sebenarnya?`, `Map scale 1 cm : ${per} km. The chart distance is ${cm} cm. Real distance in km?`), a: per * cm, hint: X('Kalikan jarak di peta dengan skalanya.', 'Multiply the chart distance by the scale.'), exp: `${cm} × ${per} = ${per * cm} km` }); }
   else { const sc = pick([100000, 200000, 500000]), cm = R(2, 8); rounds.push({ q: X(`Skala peta 1 : ${sc.toLocaleString('id-ID')}. Jarak di peta ${cm} cm. Berapa km jarak sebenarnya?`, `Scale 1 : ${sc.toLocaleString('en-US')}. Chart distance ${cm} cm. Real distance in km?`), a: cm * sc / 100000, hint: X('1 km = 100.000 cm. Kalikan dulu, lalu ubah ke km.', '1 km = 100,000 cm. Multiply, then convert to km.'), exp: `${cm} × ${sc.toLocaleString('id-ID')} cm = ${(cm * sc).toLocaleString('id-ID')} cm = ${cm * sc / 100000} km` }); }
-  if (L === 1) { const sp = R(4, 9), h = R(2, 5); rounds.push({ q: X(`Kapal melaju ${sp} km setiap jam selama ${h} jam. Berapa km yang ditempuh?`, `The ship sails ${sp} km every hour for ${h} hours. How far?`), a: sp * h, hint: X('Kecepatan × waktu.', 'Speed × time.'), exp: `${sp} × ${h} = ${sp * h} km` }); }
+  if (L <= 1) { const sp = L === 0 ? pick([2, 5, 10]) : R(4, 9), h = L === 0 ? R(2, 4) : R(2, 5); rounds.push({ q: X(`Kapal melaju ${sp} km setiap jam selama ${h} jam. Berapa km yang ditempuh?`, `The ship sails ${sp} km every hour for ${h} hours. How far?`), a: sp * h, hint: X('Kecepatan × waktu.', 'Speed × time.'), exp: `${sp} × ${h} = ${sp * h} km` }); }
   else { const sp = pick([10, 12, 15, 20]), h = R(2, 6); rounds.push({ q: X(`Kapal melaju ${sp} km/jam. Jaraknya ${sp * h} km. Berapa jam perjalanannya?`, `The ship sails at ${sp} km/h. The distance is ${sp * h} km. How many hours?`), a: h, hint: X('Waktu = jarak : kecepatan.', 'Time = distance : speed.'), exp: `${sp * h} : ${sp} = ${h} ${X('jam', 'hours')}` }); }
   keypadPuzzle({ title: X('Berlayar', 'Set Sail'), rounds, whoHtml: who('Sailor Jack', X('Pelaut', 'Sailor'), '#3f8fd8'), winTitle: X('Jembatan tali terpasang!', 'Rope bridge rigged!'), winText: X('Sekarang kamu bisa menyeberang ke Pulau Tengkorak.', 'You can now cross to Skull Isle.'), onWin: (s) => { F2().sail = true; setStars('p_sail', s); }, after: () => { flash(); toast(X('Jembatan ke Pulau Tengkorak terbuka!', 'The bridge to Skull Isle is open!')); } });
 }
@@ -1328,7 +1440,7 @@ const COLS = [['#ff8a8a', 'merah', 'red'], ['#6ec6f2', 'biru', 'blue'], ['#8ee08
 const gemIcon = (c, n = 1) => `<span style="display:inline-flex;gap:2px;vertical-align:middle">${Array.from({ length: n }, () => `<svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path d="M9 1 L17 9 L9 23 L1 9 Z" fill="${c}" stroke="#14324a" stroke-width="1.5"/></svg>`).join('')}</span>`;
 function patternRound() {
   const L = S.level, cs = shuffle(COLS).slice(0, 3);
-  const motifs = L === 1 ? [[0, 1], [0, 1, 2]] : L === 2 ? [[0, 0, 1], [0, 1, 1, 2], [0, 1, 2, 1]] : [[0, 1], [0, 0, 1], [0, 1, 2]];
+  const motifs = L <= 1 ? [[0, 1], [0, 1, 2]] : L === 2 ? [[0, 0, 1], [0, 1, 1, 2], [0, 1, 2, 1]] : [[0, 1], [0, 0, 1], [0, 1, 2]];
   const m = pick(motifs), len = m.length * 2 + 1, seq = Array.from({ length: len + 1 }, (_, i) => m[i % m.length]);
   const counts = L === 3 ? Array.from({ length: len + 1 }, (_, i) => (i % 3) + 1) : null;
   const icon = (i) => gemIcon(cs[seq[i]][0], counts ? counts[i] : 1);
@@ -1341,7 +1453,7 @@ function patternRound() {
 function talkOpal() { talk([P_('Gemologist Opal', X('Ahli batu mulia', 'Gem expert'), '#7b62d8', X('Kristal-kristal di gua ini menyala berpola. Bantu aku menebak kristal berikutnya!', 'The crystals here glow in patterns. Help me guess the next one!'))], [{ label: X('Ayo tebak', "Let's guess"), fn: () => keypadPuzzle({ title: X('Pola Kristal', 'Crystal Patterns'), rounds: [patternRound(), patternRound(), patternRound()], whoHtml: who('Gemologist Opal', X('Ahli batu mulia', 'Gem expert'), '#7b62d8'), winTitle: X('Kristal menyala!', 'Crystals glowing!'), winText: X('Polanya terpecahkan.', 'Patterns solved.'), onWin: (sv) => setStars('c_pattern', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
 function cartRound() {
   const L = S.level;
-  const mk = () => { if (L === 1) { const a = R(2, 12), b = R(2, 12), c = R(2, 12); return [`${a} + ${b} + ${c}`, a + b + c]; } if (L === 2) { const a = R(2, 9), b = R(2, 9), c = R(1, 15); return [`${a} × ${b} + ${c}`, a * b + c]; } const a = R(2, 20), b = R(2, 9), c = R(2, 9); return [`${a} + ${b} × ${c}`, a + b * c]; };
+  const mk = () => { if (L === 0) { const a = R(1, 10), b = R(1, 10); return Math.random() < 0.7 ? [`${a} + ${b}`, a + b] : [`${a + b} − ${b}`, a]; } if (L === 1) { const a = R(2, 12), b = R(2, 12), c = R(2, 12); return [`${a} + ${b} + ${c}`, a + b + c]; } if (L === 2) { const a = R(2, 9), b = R(2, 9), c = R(1, 15); return [`${a} × ${b} + ${c}`, a * b + c]; } const a = R(2, 20), b = R(2, 9), c = R(2, 9); return [`${a} + ${b} × ${c}`, a + b * c]; };
   const right = mk(); const opts = [right]; let guard = 0; while (opts.length < 4 && guard++ < 50) { const o = mk(); if (o[1] !== right[1] && !opts.some((q) => q[0] === o[0])) opts.push(o); }
   const sh = shuffle(opts);
   return { q: X(`Gerobak harus membawa tepat ${right[1]} kg batu kristal. Rute mana yang benar?`, `The cart must carry exactly ${right[1]} kg of crystal ore. Which route is right?`), opts: sh.map((o, i) => X(`Rute ${'ABCD'[i]}: ${o[0]}`, `Route ${'ABCD'[i]}: ${o[0]}`)), a: sh.indexOf(right),
@@ -1351,7 +1463,7 @@ function talkLena() { talk([P_('Miner Lena', X('Masinis gerobak', 'Cart driver')
 function scaleSVG(left, right) { return `<svg viewBox="0 0 240 120" style="width:100%;max-width:300px;display:block;margin:6px auto" role="img" aria-label="${esc(X('Timbangan', 'Scale'))}"><rect x="116" y="30" width="8" height="70" fill="#6c6784"/><rect x="80" y="100" width="80" height="10" rx="4" fill="#5a5574"/><rect x="20" y="28" width="200" height="6" rx="3" fill="#8e89a6"/><rect x="20" y="60" width="80" height="8" rx="3" fill="#b6b3c4"/><rect x="140" y="60" width="80" height="8" rx="3" fill="#b6b3c4"/><line x1="30" y1="34" x2="30" y2="60" stroke="#8e89a6" stroke-width="2"/><line x1="90" y1="34" x2="90" y2="60" stroke="#8e89a6" stroke-width="2"/><line x1="150" y1="34" x2="150" y2="60" stroke="#8e89a6" stroke-width="2"/><line x1="210" y1="34" x2="210" y2="60" stroke="#8e89a6" stroke-width="2"/><text x="60" y="54" text-anchor="middle" font-size="15" font-weight="900" fill="#14324a">${esc(left)}</text><text x="180" y="54" text-anchor="middle" font-size="15" font-weight="900" fill="#14324a">${esc(right)}</text></svg>`; }
 function scaleRound() {
   const L = S.level; let q, a, l, r, exp, hint;
-  if (L === 1) { const x = R(2, 15), b = R(2, 15); l = `◆ + ${b}`; r = `${x + b}`; a = x; q = X(`Timbangan seimbang: ◆ + ${b} = ${x + b}. Berapa berat ◆?`, `The scale balances: ◆ + ${b} = ${x + b}. What does ◆ weigh?`); hint = X('Kurangi kedua sisi dengan angka yang sama.', 'Subtract the same number from both sides.'); exp = `◆ = ${x + b} − ${b} = ${x}`; }
+  if (L <= 1) { const x = L === 0 ? R(1, 10) : R(2, 15), b = L === 0 ? R(1, 9) : R(2, 15); l = `◆ + ${b}`; r = `${x + b}`; a = x; q = X(`Timbangan seimbang: ◆ + ${b} = ${x + b}. Berapa berat ◆?`, `The scale balances: ◆ + ${b} = ${x + b}. What does ◆ weigh?`); hint = X('Kurangi kedua sisi dengan angka yang sama.', 'Subtract the same number from both sides.'); exp = `◆ = ${x + b} − ${b} = ${x}`; }
   else if (L === 2) { const x = R(2, 12), k = R(2, 5), b = R(1, 12); l = `${k}◆ + ${b}`; r = `${k * x + b}`; a = x; q = X(`${k} kristal ◆ ditambah ${b} = ${k * x + b}. Berapa berat satu ◆?`, `${k} crystals ◆ plus ${b} = ${k * x + b}. What does one ◆ weigh?`); hint = X(`Kurangi ${b} dulu, lalu bagi ${k}.`, `Subtract ${b}, then divide by ${k}.`); exp = `(${k * x + b} − ${b}) : ${k} = ${x}`; }
   else { const o = R(2, 9), x = R(2, 12), k = R(2, 4); l = `${k}◆ + ●`; r = `${k * x + o}`; a = x; q = X(`${k}◆ + ● = ${k * x + o}, dan ● = ${o}. Berapa nilai ◆?`, `${k}◆ + ● = ${k * x + o}, and ● = ${o}. What is ◆?`); hint = X('Ganti ● dengan nilainya, lalu selesaikan.', 'Replace ● with its value, then solve.'); exp = `${k}◆ = ${k * x + o} − ${o} = ${k * x}, ◆ = ${x}`; }
   return { q, a, hint, exp, visual: scaleSVG(l, r) };
@@ -1364,13 +1476,23 @@ function talkDoor() {
 }
 function runDoor() { keypadPuzzle({ title: X('Pintu Lorong', 'Tunnel Door'), rounds: [seqRound(), seqRound(), seqRound()], whoHtml: who(X('Pintu Lorong', 'Tunnel Door'), X('Lorong rahasia', 'Secret tunnel'), '#7a7090'), winTitle: X('Pintu terbuka!', 'The door opens!'), winText: X('Masuklah ke lorong rahasia di sebelah barat.', 'Step into the secret tunnel to the west.'), onWin: (sv) => { F3().door = true; setStars('c_door', sv); }, after: () => { flash(); toast(X('Lorong rahasia terbuka!', 'Secret tunnel opened!')); } }); }
 function talkIris() { runQuiz({ title: X('Kasus Tambang', 'Mine Case'), kind: 'logika', whoHtml: who('Detective Iris', X('Detektif tambang', 'Mine detective'), '#30364a'), onWin: (sv) => setStars('c_logic', sv) }); }
+const SHAPES = [[3, ['segitiga', 'triangle']], [4, ['persegi', 'square']], [5, ['segi lima', 'pentagon']], [6, ['segi enam', 'hexagon']]];
+function shapeSVG(n) { const pts = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n + (n === 4 ? Math.PI / 4 : 0); return `${(60 + 44 * Math.cos(a)).toFixed(1)},${(58 + 44 * Math.sin(a)).toFixed(1)}`; }).join(' '); return `<svg viewBox="0 0 120 116" style="width:120px;display:block;margin:6px auto" aria-hidden="true"><polygon points="${pts}" fill="#b6a0ff" stroke="#14324a" stroke-width="3"/></svg>`; }
+function shapeRound(i) {
+  const sh = pick(SHAPES);
+  if (i === 0) { const opts = shuffle(SHAPES.map((x) => X(cap(x[1][0]), cap(x[1][1])))); const right = X(cap(sh[1][0]), cap(sh[1][1])); return { q: X('Kristal ini berbentuk apa?', 'What shape is this crystal?'), opts, a: opts.indexOf(right), visual: shapeSVG(sh[0]), hint: X('Hitung sisinya dulu.', 'Count the sides first.'), exp: X(`Bangun dengan ${sh[0]} sisi disebut ${sh[1][0]}.`, `A shape with ${sh[0]} sides is a ${sh[1][1]}.`) }; }
+  if (i === 1) return { q: X(`Berapa banyak sisi ${sh[1][0]}?`, `How many sides does a ${sh[1][1]} have?`), a: sh[0], visual: shapeSVG(sh[0]), hint: X('Hitung garis lurus di tepinya.', 'Count the straight edges.'), exp: X(`${cap(sh[1][0])} punya ${sh[0]} sisi.`, `A ${sh[1][1]} has ${sh[0]} sides.`) };
+  const sides = Array.from({ length: 3 }, () => R(2, 9)); const tot = sides.reduce((a, b) => a + b, 0);
+  return { q: X(`Bingkai cermin berbentuk segitiga dengan sisi ${sides.join(' cm, ')} cm. Berapa cm jumlah panjang sisinya?`, `A triangle mirror frame has sides of ${sides.join(' cm, ')} cm. What is the total length of its sides?`), a: tot, visual: shapeSVG(3), hint: X('Jumlahkan ketiga sisinya.', 'Add all three sides.'), exp: `${sides.join(' + ')} = ${tot} cm` };
+}
 function mirrorRound(i) {
   const L = S.level;
+  if (L === 0) return shapeRound(i);
   if (i === 0) { const ang = pick([20, 30, 35, 40, 45, 50, 60]); return { q: X(`Sinar cahaya mengenai cermin dengan sudut datang ${ang}°. Berapa sudut pantulnya?`, `A light ray hits a mirror at an angle of incidence of ${ang}°. What is the angle of reflection?`), a: ang, hint: X('Sudut datang sama dengan sudut pantul.', 'The angle of incidence equals the angle of reflection.'), exp: X(`Sudut pantul = sudut datang = ${ang}°.`, `Reflection = incidence = ${ang}°.`), visual: `<svg viewBox="0 0 220 110" style="width:100%;max-width:280px;display:block;margin:6px auto"><rect x="20" y="92" width="180" height="8" fill="#8de1ef"/><line x1="110" y1="92" x2="110" y2="20" stroke="#5d7385" stroke-dasharray="4 4"/><line x1="50" y1="30" x2="110" y2="92" stroke="#ffcb59" stroke-width="4"/><line x1="110" y1="92" x2="170" y2="30" stroke="#ffcb59" stroke-width="4" stroke-dasharray="6 4"/><text x="88" y="60" font-size="12" font-weight="900" fill="#14324a">${ang}°</text><text x="122" y="60" font-size="12" font-weight="900" fill="#14324a">?</text></svg>` }; }
   if (i === 1) { const ang = pick([25, 40, 60, 90, 110, 135, 150]); const kinds = [X('Lancip', 'Acute'), X('Siku-siku', 'Right'), X('Tumpul', 'Obtuse'), X('Lurus', 'Straight')]; const a = ang < 90 ? 0 : ang === 90 ? 1 : 2; return { q: X(`Sudut ${ang}° termasuk sudut …`, `A ${ang}° angle is …`), opts: kinds, a, hint: X('Lancip < 90°, siku-siku = 90°, tumpul antara 90° dan 180°.', 'Acute < 90°, right = 90°, obtuse between 90° and 180°.'), exp: X(`${ang}° adalah sudut ${kinds[a].toLowerCase()}.`, `${ang}° is ${kinds[a].toLowerCase()}.`) }; }
   const tot = L === 1 ? 90 : pick([90, 180]); const a1 = R(15, tot - 15); return { q: X(`Dua sudut cermin jumlahnya ${tot}°. Sudut pertama ${a1}°. Berapa sudut kedua?`, `Two mirror angles add up to ${tot}°. The first is ${a1}°. What is the second?`), a: tot - a1, hint: X(`Kurangi ${tot}° dengan ${a1}°.`, `Subtract ${a1}° from ${tot}°.`), exp: `${tot}° − ${a1}° = ${tot - a1}°` };
 }
-function talkQuartz() { talk([P_('Professor Quartz', X('Ilmuwan cahaya', 'Light scientist'), '#3f8fd8', X('Cermin-cermin kristal harus diarahkan agar cahaya sampai ke Mesin Kristal. Bantu aku menghitung sudutnya!', 'The crystal mirrors must guide light to the Crystal Engine. Help me with the angles!'))], [{ label: X('Atur cermin', 'Aim the mirrors'), fn: () => keypadPuzzle({ title: X('Cermin Cahaya', 'Light Mirrors'), rounds: [mirrorRound(0), mirrorRound(1), mirrorRound(2)], whoHtml: who('Professor Quartz', X('Ilmuwan cahaya', 'Light scientist'), '#3f8fd8'), winTitle: X('Cahaya sampai!', 'The light gets through!'), winText: X('Cahaya memantul menuju Mesin Kristal.', 'Light bounces toward the Crystal Engine.'), onWin: (sv) => setStars('c_mirror', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkQuartz() { talk([P_('Professor Quartz', X('Ilmuwan cahaya', 'Light scientist'), '#3f8fd8', (S.level === 0 ? X('Cermin-cermin kristal punya bentuk yang berbeda-beda. Bantu aku mengenali bentuknya!', 'The crystal mirrors come in different shapes. Help me name them!') : X('Cermin-cermin kristal harus diarahkan agar cahaya sampai ke Mesin Kristal. Bantu aku menghitung sudutnya!', 'The crystal mirrors must guide light to the Crystal Engine. Help me with the angles!')))], [{ label: X('Atur cermin', 'Aim the mirrors'), fn: () => keypadPuzzle({ title: X('Cermin Cahaya', 'Light Mirrors'), rounds: [mirrorRound(0), mirrorRound(1), mirrorRound(2)], whoHtml: who('Professor Quartz', X('Ilmuwan cahaya', 'Light scientist'), '#3f8fd8'), winTitle: X('Cahaya sampai!', 'The light gets through!'), winText: X('Cahaya memantul menuju Mesin Kristal.', 'Light bounces toward the Crystal Engine.'), onWin: (sv) => setStars('c_mirror', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
 function talkPearl() { const mk = () => { const set = readingSet(); return set ? { title: X('Jurnal Tambang', "Miner's Journal"), qs: set.qs, reading: set, whoHtml: who('Grandma Pearl', X('Penulis jurnal', 'Journal keeper'), '#d66ba0'), onWin: (sv) => setStars('c_read', sv), regen: mk } : { title: X('Jurnal Tambang', "Miner's Journal"), kind: 'kata', onWin: (sv) => setStars('c_read', sv) }; }; runQuiz(mk()); }
 function talkVex() {
   const V = ['Gemlord Vex', X('Panglima Lord Nebula', "Lord Nebula's general"), '#5a3f8a'];
@@ -1394,7 +1516,7 @@ function talkSam() {
 }
 function startPath3() {
   const L = S.level; const isPrime = (n) => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
-  const rule = L === 1 ? { ok: (n) => n % 2 === 0, name: X('bilangan genap', 'even numbers'), gen: () => R(1, 40) * 2, bad: () => R(0, 39) * 2 + 1 } : L === 2 ? { ok: (n) => n % 6 === 0, name: X('kelipatan 6', 'multiples of 6'), gen: () => R(2, 15) * 6, bad: () => { let v; do { v = R(7, 90); } while (v % 6 === 0); return v; } } : { ok: isPrime, name: X('bilangan prima', 'prime numbers'), gen: () => pick([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]), bad: () => pick([4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 22, 25, 27, 33, 35, 39, 49, 51]) };
+  const rule = L <= 1 ? { ok: (n) => n % 2 === 0, name: X('bilangan genap', 'even numbers'), gen: () => R(1, L === 0 ? 10 : 40) * 2, bad: () => R(0, L === 0 ? 9 : 39) * 2 + 1 } : L === 2 ? { ok: (n) => n % 6 === 0, name: X('kelipatan 6', 'multiples of 6'), gen: () => R(2, 15) * 6, bad: () => { let v; do { v = R(7, 90); } while (v % 6 === 0); return v; } } : { ok: isPrime, name: X('bilangan prima', 'prime numbers'), gen: () => pick([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]), bad: () => pick([4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 22, 25, 27, 33, 35, 39, 49, 51]) };
   const rows = 6; let c = R(0, 2); const good = new Set();
   for (let r = 0; r < rows; r++) { good.add(r * 3 + c); c = Math.max(0, Math.min(2, c + pick([-1, 0, 1]))); }
   path3Run = { rule, mistakes: 0 };
@@ -1545,20 +1667,25 @@ function talkPenny() {
 function thermoSVG(t, lo = -10, hi = 40) { const h = 150, y0 = 20, frac = (t - lo) / (hi - lo); const fy = y0 + h - frac * h; let ticks = ''; for (let v = lo; v <= hi; v += 10) { const y = y0 + h - (v - lo) / (hi - lo) * h; ticks += `<line x1="64" y1="${y}" x2="76" y2="${y}" stroke="#14324a" stroke-width="2"/><text x="82" y="${y + 4}" font-size="11" font-weight="800" fill="#14324a">${v}°</text>`; } for (let v = lo; v <= hi; v += 2) { const y = y0 + h - (v - lo) / (hi - lo) * h; ticks += `<line x1="64" y1="${y}" x2="70" y2="${y}" stroke="#14324a" stroke-width="1"/>`; } return `<svg viewBox="0 0 140 210" style="width:120px;display:block;margin:4px auto" role="img" aria-label="${esc(X('Termometer', 'Thermometer'))}"><rect x="44" y="${y0 - 6}" width="18" height="${h + 12}" rx="9" fill="#fff" stroke="#14324a" stroke-width="2"/><rect x="49" y="${fy}" width="8" height="${y0 + h - fy + 6}" fill="#e8584a"/><circle cx="53" cy="${y0 + h + 18}" r="14" fill="#e8584a" stroke="#14324a" stroke-width="2"/>${ticks}</svg>`; }
 function thermoRound(i) {
   const L = S.level;
-  if (i === 0) { const t = L === 1 ? R(0, 18) * 2 : R(-4, 18) * 2; const rr = { q: X('Berapa derajat suhu yang ditunjukkan termometer ini?', 'What temperature does this thermometer show?'), ...(t < 0 ? { opts: (() => { const o = shuffle([`${t}°C`, `${-t}°C`, `${t + 2}°C`, `${t - 2}°C`]); return o; })() } : { a: t }), visual: thermoSVG(t), hint: X('Setiap garis kecil bernilai 2 derajat.', 'Each small line is 2 degrees.'), exp: X(`Termometer menunjukkan ${t}°C.`, `It shows ${t}°C.`) }; if (rr.opts) rr.a = rr.opts.indexOf(`${t}°C`); return rr; }
-  if (i === 1) { if (L === 1) { const a = R(20, 34), b = R(2, 15); return { q: X(`Siang ini ${a}°C. Malam suhunya turun ${b}°C. Berapa suhu malam ini?`, `It is ${a}°C this afternoon. Tonight it drops ${b}°C. What is tonight's temperature?`), a: a - b, hint: X('Turun berarti dikurangi.', 'Drop means subtract.'), exp: `${a} − ${b} = ${a - b}°C` }; } const d = R(2, 9), n = -R(2, 9); return { q: X(`Siang di puncak ${d}°C, malam ${n}°C. Berapa selisih suhunya?`, `On the peak it is ${d}°C by day and ${n}°C at night. What is the difference?`), a: d - n, hint: X('Dari suhu minus ke 0, lalu dari 0 ke suhu siang. Jumlahkan.', 'Count from the minus value up to 0, then from 0 up. Add them.'), exp: `${d} − (${n}) = ${d - n}°C` }; }
-  const st = L === 3 ? -R(3, 12) : R(1, 10), ch = R(4, 14); const res = st + ch; const opts = shuffle([res, st - ch, ch - st, res + 2].map((v) => `${v}°C`)).filter((v, k, arr) => arr.indexOf(v) === k);
+  if (i === 0) { const t = L === 0 ? R(0, 15) * 2 : L === 1 ? R(0, 18) * 2 : R(-4, 18) * 2; const rr = { q: X('Berapa derajat suhu yang ditunjukkan termometer ini?', 'What temperature does this thermometer show?'), ...(t < 0 ? { opts: (() => { const o = shuffle([`${t}°C`, `${-t}°C`, `${t + 2}°C`, `${t - 2}°C`]); return o; })() } : { a: t }), visual: thermoSVG(t), hint: X('Setiap garis kecil bernilai 2 derajat.', 'Each small line is 2 degrees.'), exp: X(`Termometer menunjukkan ${t}°C.`, `It shows ${t}°C.`) }; if (rr.opts) rr.a = rr.opts.indexOf(`${t}°C`); return rr; }
+  if (i === 1) { if (L <= 1) { const a = L === 0 ? R(20, 30) : R(20, 34), b = L === 0 ? R(1, 9) : R(2, 15); return { q: X(`Siang ini ${a}°C. Malam suhunya turun ${b}°C. Berapa suhu malam ini?`, `It is ${a}°C this afternoon. Tonight it drops ${b}°C. What is tonight's temperature?`), a: a - b, hint: X('Turun berarti dikurangi.', 'Drop means subtract.'), exp: `${a} − ${b} = ${a - b}°C` }; } const d = R(2, 9), n = -R(2, 9); return { q: X(`Siang di puncak ${d}°C, malam ${n}°C. Berapa selisih suhunya?`, `On the peak it is ${d}°C by day and ${n}°C at night. What is the difference?`), a: d - n, hint: X('Dari suhu minus ke 0, lalu dari 0 ke suhu siang. Jumlahkan.', 'Count from the minus value up to 0, then from 0 up. Add them.'), exp: `${d} − (${n}) = ${d - n}°C` }; }
+  const st = L === 3 ? -R(3, 12) : R(1, 10), ch = L === 0 ? R(2, 9) : R(4, 14); const res = st + ch; const opts = shuffle((L === 0 ? [res, res + 1, res - 1, res + 2] : [res, st - ch, ch - st, res + 2]).map((v) => `${v}°C`)).filter((v, k, arr) => arr.indexOf(v) === k);
   return { q: X(`Suhu awal ${st}°C, lalu naik ${ch}°C. Berapa suhu sekarang?`, `It starts at ${st}°C and rises ${ch}°C. What is it now?`), opts, a: opts.indexOf(`${res}°C`), hint: X('Naik berarti bergerak ke atas pada termometer.', 'Rising means moving up the thermometer.'), exp: `${st} + ${ch} = ${res}°C` };
 }
 function talkCelsius() { talk([P_('Dr. Celsius', X('Ilmuwan cuaca', 'Weather scientist'), '#6ec6f2', X('Stasiun cuacaku butuh pembacaan suhu yang tepat. Bantu aku membaca termometer!', 'My weather station needs exact readings. Help me read the thermometer!'))], [{ label: X('Baca suhu', 'Read temperatures'), fn: () => keypadPuzzle({ title: X('Termometer', 'Thermometer'), rounds: [thermoRound(0), thermoRound(1), thermoRound(2)], whoHtml: who('Dr. Celsius', X('Ilmuwan cuaca', 'Weather scientist'), '#6ec6f2'), winTitle: X('Pembacaan tepat!', 'Spot-on readings!'), winText: X('Stasiun cuaca bekerja lagi.', 'The weather station works again.'), onWin: (sv) => setStars('f_thermo', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
 const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`;
 function timeRound(i) {
   const L = S.level;
-  if (i < 2) { const start = R(6, 15) * 60 + pick([0, 15, 30, 45]) + (L > 1 ? pick([0, 5, 10, 20]) : 0); const dur = L === 1 ? pick([30, 60, 90, 120]) : R(2, 10) * 5 + (L === 3 ? 60 : 0); const end = start + dur; const opts = shuffle([end, end + 10, end - 10, end + 60].map(hhmm)).filter((v, k, arr) => arr.indexOf(v) === k); return { q: X(`Kereta gantung berangkat pukul ${hhmm(start)} dan perjalanannya ${dur} menit. Pukul berapa tiba di puncak?`, `The cable car leaves at ${hhmm(start)} and the ride takes ${dur} minutes. When does it reach the top?`), opts, a: opts.indexOf(hhmm(end)), hint: X('Tambahkan menitnya. 60 menit = 1 jam.', 'Add the minutes. 60 minutes = 1 hour.'), exp: `${hhmm(start)} + ${dur} ${X('menit', 'min')} = ${hhmm(end)}` }; }
-  const a = R(7, 14) * 60 + pick([0, 10, 20, 40, 50]), d = L === 1 ? pick([60, 90, 120]) : R(5, 20) * 5 + 30; return { q: X(`Otto mulai bekerja pukul ${hhmm(a)} dan istirahat pukul ${hhmm(a + d)}. Berapa menit ia bekerja?`, `Otto starts work at ${hhmm(a)} and takes a break at ${hhmm(a + d)}. How many minutes did he work?`), a: d, hint: X('Hitung jam penuh dulu, lalu sisa menitnya.', 'Count the whole hours first, then the minutes left.'), exp: `${hhmm(a + d)} − ${hhmm(a)} = ${d} ${X('menit', 'minutes')}` };
+  if (i < 2) { const start = R(6, 15) * 60 + (L === 0 ? pick([0, 30]) : pick([0, 15, 30, 45])) + (L > 1 ? pick([0, 5, 10, 20]) : 0); const dur = L === 0 ? pick([30, 60]) : L === 1 ? pick([30, 60, 90, 120]) : R(2, 10) * 5 + (L === 3 ? 60 : 0); const end = start + dur; const opts = shuffle([end, end + 10, end - 10, end + 60].map(hhmm)).filter((v, k, arr) => arr.indexOf(v) === k); return { q: X(`Kereta gantung berangkat pukul ${hhmm(start)} dan perjalanannya ${dur} menit. Pukul berapa tiba di puncak?`, `The cable car leaves at ${hhmm(start)} and the ride takes ${dur} minutes. When does it reach the top?`), opts, a: opts.indexOf(hhmm(end)), hint: X('Tambahkan menitnya. 60 menit = 1 jam.', 'Add the minutes. 60 minutes = 1 hour.'), exp: `${hhmm(start)} + ${dur} ${X('menit', 'min')} = ${hhmm(end)}` }; }
+  const a = R(7, 14) * 60 + (L === 0 ? 0 : pick([0, 10, 20, 40, 50])), d = L === 0 ? pick([30, 60]) : L === 1 ? pick([60, 90, 120]) : R(5, 20) * 5 + 30; return { q: X(`Otto mulai bekerja pukul ${hhmm(a)} dan istirahat pukul ${hhmm(a + d)}. Berapa menit ia bekerja?`, `Otto starts work at ${hhmm(a)} and takes a break at ${hhmm(a + d)}. How many minutes did he work?`), a: d, hint: X('Hitung jam penuh dulu, lalu sisa menitnya.', 'Count the whole hours first, then the minutes left.'), exp: `${hhmm(a + d)} − ${hhmm(a)} = ${d} ${X('menit', 'minutes')}` };
 }
 function talkOtto() { talk([P_('Conductor Otto', X('Masinis kereta gantung', 'Cable car conductor'), '#d96b6b', X('Jadwal kereta gantung kacau karena kabut! Bantu aku menghitung waktunya.', 'The fog scrambled the cable car timetable! Help me work out the times.'))], [{ label: X('Atur jadwal', 'Fix the timetable'), fn: () => keypadPuzzle({ title: X('Jadwal Kereta Gantung', 'Cable Car Times'), rounds: [timeRound(0), timeRound(1), timeRound(2)], whoHtml: who('Conductor Otto', X('Masinis kereta gantung', 'Cable car conductor'), '#d96b6b'), winTitle: X('Tepat waktu!', 'Right on time!'), winText: X('Kereta gantung berjalan sesuai jadwal.', 'The cable car runs on schedule.'), onWin: (sv) => setStars('f_time', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
 function measureRound(i) {
+  if (S.level === 0) {
+    if (i === 0) { const a = R(10, 40), b = R(5, 30); return { q: X(`Papan pertama ${a} cm, papan kedua ${b} cm. Berapa cm panjang keduanya?`, `One plank is ${a} cm, the other ${b} cm. How many cm altogether?`), a: a + b, hint: X('Jumlahkan kedua panjangnya.', 'Add both lengths.'), exp: `${a} + ${b} = ${a + b} cm` }; }
+    if (i === 1) { const v = R(1, 5); return { q: X(`${v} m = … cm`, `${v} m = … cm`), a: v * 100, hint: X('1 m = 100 cm.', '1 m = 100 cm.'), exp: `${v} × 100 = ${v * 100} cm` }; }
+    const a = R(25, 60), b = R(5, 20); return { q: X(`Tali Inga ${a} cm. Ia memotong ${b} cm. Berapa cm sisa talinya?`, `Inga's rope is ${a} cm. She cuts off ${b} cm. How many cm are left?`), a: a - b, hint: X('Dikurangi bagian yang dipotong.', 'Subtract the part that was cut.'), exp: `${a} − ${b} = ${a - b} cm` };
+  }
   const L = S.level, pairs = L === 1 ? [['m', 'cm', 100], ['kg', 'g', 1000], ['l', 'ml', 1000]] : L === 2 ? [['m', 'cm', 100], ['kg', 'g', 1000], ['km', 'm', 1000]] : [['km', 'm', 1000], ['l', 'ml', 1000], ['ton', 'kg', 1000]];
   const [u1, u2, f] = pairs[i % pairs.length]; const fmt = (v) => String(v).replace('.', ',');
   const v = L === 1 ? R(2, 9) : L === 2 ? R(5, 95) / 10 : R(105, 975) / 100;
@@ -1598,7 +1725,7 @@ function startPath4() {
   const L = S.level; const target = L === 1 ? 12 : L === 2 ? 36 : 60;
   const factors = []; for (let i = 1; i <= target; i++) if (target % i === 0) factors.push(i);
   const nonf = []; for (let i = 2; i <= target + 10; i++) if (target % i !== 0) nonf.push(i);
-  const rule = { name: X(`faktor dari ${target}`, `factors of ${target}`), gen: () => pick(factors), bad: () => pick(nonf) };
+  const rule = L === 0 ? { name: X('bilangan ganjil', 'odd numbers'), gen: () => R(0, 9) * 2 + 1, bad: () => R(1, 10) * 2 } : { name: X(`faktor dari ${target}`, `factors of ${target}`), gen: () => pick(factors), bad: () => pick(nonf) };
   let r = R(0, 2); const good = new Set();
   for (let c = 0; c < 6; c++) { good.add(c * 3 + r); r = Math.max(0, Math.min(2, r + pick([-1, 0, 1]))); }
   path4Run = { rule, mistakes: 0 };
@@ -1751,16 +1878,16 @@ const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [9
 const roman = (n) => { let s = ''; for (const [v, r] of ROMAN) while (n >= v) { s += r; n -= v; } return s; };
 const tabletVis = (t) => `<div class="display" style="background:#e9d3a0;color:#5a3a1a;font-size:30px;letter-spacing:4px;font-family:Georgia,serif;border:3px solid #b08a50">${esc(t)}</div>`;
 function romanRound(i) {
-  const L = S.level, max = L === 1 ? 39 : L === 2 ? 399 : 3999;
+  const L = S.level, max = L === 0 ? 10 : L === 1 ? 39 : L === 2 ? 399 : 3999;
   const hint = X('I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. Huruf kecil di depan huruf besar berarti dikurangi (IV = 4).', 'I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. A smaller letter before a bigger one is subtracted (IV = 4).');
-  if (i === 0) { const n = R(L === 1 ? 4 : 14, max); return { q: X(`Prasasti ini bertuliskan angka Romawi. Berapa nilainya?`, `This tablet shows a Roman numeral. What number is it?`), a: n, hint, exp: `${roman(n)} = ${n}`, visual: tabletVis(roman(n)) }; }
+  if (i === 0) { const n = R(L === 0 ? 1 : L === 1 ? 4 : 14, max); return { q: X(`Prasasti ini bertuliskan angka Romawi. Berapa nilainya?`, `This tablet shows a Roman numeral. What number is it?`), a: n, hint, exp: `${roman(n)} = ${n}`, visual: tabletVis(roman(n)) }; }
   if (i === 1) {
-    const n = R(L === 1 ? 4 : 19, max); const cand = [n, n + 1, n - 1, n + 10, n - 10, n + 5].filter((v) => v > 0 && v <= 3999);
+    const n = R(L === 0 ? 2 : L === 1 ? 4 : 19, max); const cand = (L === 0 ? [n, n + 1, n - 1, n + 2, n - 2] : [n, n + 1, n - 1, n + 10, n - 10, n + 5]).filter((v) => v > 0 && v <= 3999);
     const opts = [...new Set(cand.map(roman))].slice(0, 4); const sh = shuffle(opts);
     return { q: X(`Tulisan angka Romawi untuk ${n} adalah …`, `The Roman numeral for ${n} is …`), opts: sh, a: sh.indexOf(roman(n)), hint, exp: `${n} = ${roman(n)}` };
   }
   if (L === 3) { const y = R(1500, 2026); return { q: X('Tahun pembangunan candi ini ditulis dengan angka Romawi. Tahun berapa?', 'The year this temple was built is written in Roman numerals. Which year?'), a: y, hint, exp: `${roman(y)} = ${y}`, visual: tabletVis(roman(y)) }; }
-  const a = R(2, L === 1 ? 15 : 60), b = R(2, L === 1 ? 15 : 60);
+  const a = L === 0 ? R(1, 5) : R(2, L === 1 ? 15 : 60), b = L === 0 ? R(1, 5) : R(2, L === 1 ? 15 : 60);
   return { q: X(`Juru tulis menjumlahkan ${roman(a)} + ${roman(b)}. Berapa hasilnya? (tulis dengan angka biasa)`, `The scribe adds ${roman(a)} + ${roman(b)}. What is the answer? (use normal digits)`), a: a + b, hint: X('Ubah dulu kedua angka Romawi ke angka biasa, lalu jumlahkan.', 'Turn both Roman numerals into normal numbers first, then add.'), exp: `${roman(a)} + ${roman(b)} = ${a} + ${b} = ${a + b}`, visual: tabletVis(`${roman(a)} + ${roman(b)}`) };
 }
 function talkAmon() { talk([P_('Juru Tulis Amon', X('Penulis prasasti', 'Tablet writer'), '#d9b46a', X('Angka Romawi di prasastiku pudar dan aku lupa cara membacanya! Bantu aku 3 kali, ya.', 'The Roman numerals on my tablets faded and I forgot how to read them! Help me 3 times.'))], [{ label: X('Baca prasasti', 'Read the tablets'), fn: () => keypadPuzzle({ title: X('Angka Romawi', 'Roman Numerals'), rounds: [romanRound(0), romanRound(1), romanRound(2)], whoHtml: who('Juru Tulis Amon', X('Penulis prasasti', 'Tablet writer'), '#d9b46a'), winTitle: X('Prasasti terbaca!', 'Tablets decoded!'), winText: X('Amon bisa menulis sejarah lagi.', 'Amon can write history again.'), onWin: (sv) => setStars('r_roman', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
@@ -1772,6 +1899,11 @@ const blockSVG = (w, h, lw, lh) => `<svg viewBox="0 0 220 140" style="width:200p
 const triSVG = (lb, lt) => `<svg viewBox="0 0 220 150" style="width:200px;display:block;margin:4px auto" role="img" aria-label="${esc(X('Segitiga', 'Triangle'))}"><path d="M30 130L110 20L190 130Z" fill="#e2c27e" stroke="#5a3a1a" stroke-width="3"/><path d="M110 20V130" stroke="#5a3a1a" stroke-width="2" stroke-dasharray="5 4"/><text x="110" y="146" text-anchor="middle" font-size="14" font-weight="800" fill="#5a3a1a">${esc(lb)}</text><text x="116" y="86" font-size="14" font-weight="800" fill="#5a3a1a">${esc(lt)}</text></svg>`;
 function geoRound(i) {
   const L = S.level;
+  if (L === 0) {
+    if (i === 0) { const p = R(3, 9), l = R(2, 6); return { q: X(`Halaman kuil berbentuk persegi panjang, panjang ${p} m dan lebar ${l} m. Berapa m jumlah panjang keempat sisinya?`, `The temple yard is a rectangle ${p} m long and ${l} m wide. What is the total length of its four sides?`), a: 2 * (p + l), hint: X('Jumlahkan keempat sisinya: panjang + lebar + panjang + lebar.', 'Add all four sides: length + width + length + width.'), exp: `${p} + ${l} + ${p} + ${l} = ${2 * (p + l)} m`, visual: blockSVG(150, 80, `${p} m`, `${l} m`) }; }
+    if (i === 1) { const s = R(2, 6); return { q: X(`Ubin kuil berbentuk persegi dengan sisi ${s} m. Berapa m jumlah panjang keempat sisinya?`, `A temple tile is a square with ${s} m sides. What is the total length of its four sides?`), a: 4 * s, hint: X('Keempat sisi persegi sama panjang. Jumlahkan.', 'All four sides of a square are equal. Add them.'), exp: `${s} + ${s} + ${s} + ${s} = ${4 * s} m`, visual: blockSVG(100, 100, `${s} m`, `${s} m`) }; }
+    const a = R(4, 9), b = R(2, a), c = R(1, b); return { q: X(`Tumpukan batu kuil: lapis bawah ${a} balok, lapis tengah ${b} balok, dan lapis atas ${c} balok. Berapa balok seluruhnya?`, `A stack of temple stones: ${a} blocks at the bottom, ${b} in the middle and ${c} on top. How many blocks in all?`), a: a + b + c, hint: X('Jumlahkan ketiga lapis.', 'Add the three layers.'), exp: `${a} + ${b} + ${c} = ${a + b + c}` };
+  }
   if (i === 0) {
     if (L === 1) { const p = R(3, 9), l = R(2, 8); return { q: X(`Lantai kuil berbentuk persegi panjang, panjang ${p} m dan lebar ${l} m. Berapa m² luasnya?`, `The temple floor is a rectangle ${p} m long and ${l} m wide. What is its area in m²?`), a: p * l, hint: X('Luas = panjang × lebar.', 'Area = length × width.'), exp: `${p} × ${l} = ${p * l} m²`, visual: blockSVG(150, 90, `${p} m`, `${l} m`) }; }
     const b = R(L === 2 ? 3 : 6, L === 2 ? 12 : 20) * 2, t = R(L === 2 ? 3 : 8, L === 2 ? 12 : 25);
@@ -1816,7 +1948,8 @@ function talkRafi() {
 }
 function startPath5() {
   const L = S.level; let rule;
-  if (L === 1) { const good = [], bad = []; for (let i = 5; i <= 60; i++) (i % 5 === 0 ? good : bad).push(i); rule = { name: X('kelipatan 5', 'multiples of 5'), gen: () => pick(good), bad: () => pick(bad) }; }
+  if (L === 0) { const good = [], bad = []; for (let i = 10; i <= 100; i++) (i % 10 === 0 ? good : bad).push(i); rule = { name: X('kelipatan 10', 'multiples of 10'), gen: () => pick(good), bad: () => pick(bad) }; }
+  else if (L === 1) { const good = [], bad = []; for (let i = 5; i <= 60; i++) (i % 5 === 0 ? good : bad).push(i); rule = { name: X('kelipatan 5', 'multiples of 5'), gen: () => pick(good), bad: () => pick(bad) }; }
   else if (L === 2) { const isP = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; }; const good = [], bad = []; for (let i = 2; i <= 50; i++) (isP(i) ? good : bad).push(i); rule = { name: X('bilangan prima', 'prime numbers'), gen: () => pick(good), bad: () => pick(bad) }; }
   else { const good = [], bad = []; for (let i = 1; i <= 150; i++) (Number.isInteger(Math.sqrt(i)) ? good : bad).push(i); rule = { name: X('bilangan kuadrat', 'square numbers'), gen: () => pick(good), bad: () => pick(bad) }; }
   let r = R(0, 2); const good = new Set();
@@ -2136,7 +2269,7 @@ function openProfile(startTab = 'card') {
       if (tab === 'badges') {
         return `${head}<p class="sub">${esc(X(`${S.badges.length} dari ${BADGES.length} lencana`, `${S.badges.length} of ${BADGES.length} badges`))}</p><div class="badges">${BADGES.map(([id, n, d]) => { const got = S.badges.includes(id); return `<div class="badge ${got ? 'got' : ''}"><div class="medal">${got ? '★' : '?'}</div><b>${esc(nm(n))}</b><small>${esc(nm(d))}</small></div>`; }).join('')}</div>`;
       }
-      return `${head}<p class="sub">${esc(HEROES[S.hero].role[DB.lang === 'en' ? 1 : 0])} · ${esc(X('Level soal', 'Question level'))} ${S.level} · XP ${S.xp}</p>
+      return `${head}<p class="sub">${esc(HEROES[S.hero].role[DB.lang === 'en' ? 1 : 0])} · ${esc(X('Level soal', 'Question level'))} ${S.level === 0 ? esc(X('Pemula', 'Beginner')) : S.level} · XP ${S.xp}</p>
         <span class="lbl">${esc(X('Kekuatan ilmu (benar di percobaan pertama)', 'Knowledge power (first-try correct)'))}</span>
         <div class="list">${Object.entries(JURUS).map(([k, j]) => { const [c, t] = S.mastery[k]; const p = t ? Math.round(c / t * 100) : 0; return `<div class="li" style="gap:12px"><span style="width:70px">${esc(X(j.n[0], j.n[1]))}</span><div class="meter"><i style="width:${p}%;background:${p >= 70 ? '#3fae66' : p >= 40 ? '#f2b33d' : '#e8916a'}"></i></div><span class="n">${p}% · ${t}</span></div>`; }).join('')}</div>
         <div class="sumgrid"><div><b>${starsTotal() + stars2Total() + stars3Total() + stars4Total() + stars5Total()}</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div><div><b>${S.best}</b>${esc(X('combo terbaik', 'best combo'))}</div></div>
@@ -2190,7 +2323,8 @@ $('profileBtn').onclick = () => { if (active && !modal) openProfile(); };
 /* ================= start screen ================= */
 function miniHTML(c) {
   const p = (l, t, w, h, col, extra = '') => `<i style="left:${l}px;top:${t}px;width:${w}px;height:${h}px;background:${col};${extra}"></i>`;
-  let s = p(13, 6, 20, 19, hex(c.skin)) + p(11, 3, 24, 8, hex(c.hair)) + p(17, 14, 3, 4, '#24303c') + p(26, 14, 3, 4, '#24303c') + p(13, 26, 20, 17, hex(c.shirt)) + p(5, 27, 7, 16, hex(c.shirt)) + p(34, 27, 7, 16, hex(c.shirt)) + p(14, 43, 8, 16, hex(c.pants)) + p(24, 43, 8, 16, hex(c.pants));
+  let s = (c.girl ? p(9, 5, 28, 24, hex(c.hair)) : '') + p(13, 6, 20, 19, hex(c.skin)) + p(11, 3, 24, 8, hex(c.hair)) + p(17, 14, 3, 4, '#24303c') + p(26, 14, 3, 4, '#24303c') + p(13, 26, 20, 17, hex(c.shirt)) + p(5, 27, 7, 16, hex(c.shirt)) + p(34, 27, 7, 16, hex(c.shirt)) + p(14, 43, 8, 16, hex(c.pants)) + p(24, 43, 8, 16, hex(c.pants));
+  if (c.girl) s += p(11, 40, 24, 8, hex(c.pants)) + p(14, 19, 4, 2, '#ff9eb5') + p(28, 19, 4, 2, '#ff9eb5') + p(29, 3, 5, 4, '#ff8fb1');
   const h = c.hat;
   if (h === 'explorer') s += p(7, 1, 32, 5, hex(c.acc)) + p(12, -6, 22, 8, hex(c.acc));
   if (h === 'mage' || h === 'wizard') s += p(10, 0, 26, 6, '#5a49b0') + p(15, -8, 16, 9, '#5a49b0');
@@ -2212,11 +2346,13 @@ function renderStart() {
   const h = heroSpec();
   const sw = (arr, key, cur) => `<div class="swrow">${arr.map((c) => `<button class="sw ${cur === c ? 'sel' : ''}" data-s="${key}" data-c="${c}" aria-label="${hex(c)}"><i style="background:${hex(c)}"></i></button>`).join('')}</div>`;
   $('startPanel').innerHTML = `
-    <div class="toprow"><div><div class="eyebrow">The Lost Kingdom · v0.6</div><h1 class="brand">KENSEI<br><span>ADVENTURE.</span></h1></div><button class="lang" id="langStart">${DB.lang === 'id' ? 'EN' : 'ID'}</button></div>
+    <div class="toprow"><div><div class="eyebrow">The Lost Kingdom · v0.7</div><h1 class="brand">KENSEI<br><span>ADVENTURE</span></h1></div><button class="lang" id="langStart">${DB.lang === 'id' ? 'EN' : 'ID'}</button></div>
     <p class="sub">${esc(X('Tujuh Kristal Pengetahuan dicuri Lord Nebula. Pulihkan Emerald Forest dengan ilmu, keberanian, dan kecerdikanmu!', 'Lord Nebula stole the seven Knowledge Crystals. Restore Emerald Forest with knowledge, courage and wit!'))}</p>
     ${profs.length ? `<span class="lbl">${esc(X('Petualang tersimpan', 'Saved heroes'))}</span><div class="profiles">${profs.map((p) => `<button class="prof ${p.id === S.id ? 'sel' : ''}" data-p="${p.id}">${esc(p.name)} · Lv ${levelOf(p.xp)}</button>`).join('')}<button class="prof" data-p="new">+ ${esc(X('Baru', 'New'))}</button></div>` : ''}
     <div class="tabs"><button class="tab ${startTab === 'hero' ? 'sel' : ''}" data-t="hero">${esc(X('Petualang', 'Hero'))}</button><button class="tab ${startTab === 'look' ? 'sel' : ''}" data-t="look">${esc(X('Penampilan', 'Look'))}</button></div>
-    ${startTab === 'hero' ? `<div class="grid3" style="margin-top:10px">${HEROES.map((c, i) => `<button class="ch ${i === S.hero ? 'sel' : ''}" data-h="${i}">${miniHTML(i === S.hero ? h : c)}${esc(c.role[DB.lang === 'en' ? 1 : 0])}</button>`).join('')}</div>`
+    ${startTab === 'hero' ? `<div class="gender" role="group" aria-label="${esc(X('Versi petualang', 'Hero version'))}"><button class="pick ${S.girl ? '' : 'sel'}" data-g="0">${esc(X('Laki-laki', 'Boy'))}</button><button class="pick ${S.girl ? 'sel' : ''}" data-g="1">${esc(X('Perempuan', 'Girl'))}</button></div>
+      <div class="grid3" style="margin-top:8px">${HEROES.map((c, i) => `<button class="ch ${i === S.hero ? 'sel' : ''}" data-h="${i}">${miniHTML(i === S.hero ? h : (S.girl ? { ...c, ...c.g, girl: true } : c))}${esc(c.role[DB.lang === 'en' ? 1 : 0])}<small class="chab">${ABIL[i].ic} ${esc(X(ABIL[i].n[0], ABIL[i].n[1]))}</small></button>`).join('')}</div>
+      <div class="abcard"><span class="aic">${abil().ic}</span><div><b>${esc(X('Kemampuan khusus: ', 'Special ability: ') + X(abil().n[0], abil().n[1]))}</b><small>${esc(X(abil().d[0], abil().d[1]) + ' ' + X('Isi daya dengan 3 jawaban benar di percobaan pertama, lalu pakai saat duel.', 'Charge it with 3 first-try answers, then use it in a duel.'))}</small></div></div>`
       : `<div style="display:flex;gap:14px;align-items:flex-start;margin-top:10px"><div class="ch sel" style="width:92px;flex:none">${miniHTML(h)}${esc(HEROES[S.hero].role[DB.lang === 'en' ? 1 : 0])}</div><div style="flex:1">
         <span class="lbl" style="margin-top:0">${esc(X('Warna kulit', 'Skin'))}</span>${sw(SKINS, 'skin', h.skin)}<span class="lbl">${esc(X('Rambut', 'Hair'))}</span>${sw(HAIRS, 'hair', h.hair)}<span class="lbl">${esc(X('Baju', 'Shirt'))}</span>${sw(SHIRTS, 'shirt', h.shirt)}
         <span class="lbl">${esc(X('Peliharaan pertama', 'First pet'))}</span><div class="swrow">${STARTER.map((k) => `<button class="pick ${S.pet === k ? 'sel' : ''}" data-pet="${k}">${esc(nm(PETS[k][0]))}</button>`).join('')}</div>
@@ -2224,13 +2360,14 @@ function renderStart() {
     <label class="lbl" for="nameIn">${esc(X('Nama petualang', 'Hero name'))}</label>
     <div class="namerow"><input class="txt" id="nameIn" maxlength="16" autocomplete="off" value="${esc(S.name)}" placeholder="${esc(X('Tulis namamu', 'Type your name'))}"><button class="small-btn" id="dice">${esc(X('Acak', 'Random'))}</button></div>
     <span class="lbl">${esc(X('Level soal', 'Question level'))}</span>
-    <div class="grid3">${[[X('Level 1', 'Level 1'), X('Kelas 4–5', 'Grades 4–5')], [X('Level 2', 'Level 2'), X('Kelas 5–6', 'Grades 5–6')], [X('Level 3', 'Level 3'), X('Kelas 6 – SMP 1', 'Grades 6–7')]].map((l, i) => `<button class="lv ${S.level === i + 1 ? 'sel' : ''}" data-l="${i + 1}">${esc(l[0])}<small>${esc(l[1])}</small></button>`).join('')}</div>
+    <div class="grid2">${[[X('Pemula', 'Beginner'), X('Kelas 1–3', 'Grades 1–3')], [X('Level 1', 'Level 1'), X('Kelas 4–5', 'Grades 4–5')], [X('Level 2', 'Level 2'), X('Kelas 5–6', 'Grades 5–6')], [X('Level 3', 'Level 3'), X('Kelas 6 – SMP 1', 'Grades 6–7')]].map((l, i) => `<button class="lv ${S.level === i ? 'sel' : ''}" data-l="${i}">${esc(l[0])}<small>${esc(l[1])}</small></button>`).join('')}</div>
     <button class="primary" id="goBtn">${esc(S.w.f.prologue ? X('Lanjutkan petualangan', 'Continue adventure') : X('Mulai petualangan', 'Start adventure'))}</button>
     <p class="note">${esc(X('Soal diambil dari PintarKu dan diacak. Progres tersimpan di perangkat ini.', 'Questions come from PintarKu (mostly Indonesian), shuffled. Progress is saved on this device.'))}</p>
-    <p class="cfoot" style="text-align:center"><span class="cbrand" style="font-size:11px">${document.querySelector('.cfox').outerHTML}<span>by CreanovativeCo</span></span><br>© 2026 CreanovativeCo · Kensei Adventure v0.6</p>`;
+    <p class="cfoot" style="text-align:center"><span class="cbrand" style="font-size:11px">${document.querySelector('.cfox').outerHTML}<span>by CreanovativeCo</span></span><br>© 2026 CreanovativeCo · Kensei Adventure v0.7</p>`;
   const sp = $('startPanel');
   sp.querySelector('#langStart').onclick = () => { DB.lang = DB.lang === 'id' ? 'en' : 'id'; save(); renderStart(); };
   sp.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { keepName(); startTab = b.dataset.t; renderStart(); });
+  sp.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { keepName(); S.girl = b.dataset.g === '1'; S.skin = S.hair = S.shirt = null; renderStart(); if (world) makePlayer(); });
   sp.querySelectorAll('[data-h]').forEach((b) => b.onclick = () => { keepName(); S.hero = +b.dataset.h; S.skin = S.hair = S.shirt = null; renderStart(); if (world) makePlayer(); });
   sp.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { keepName(); S[b.dataset.s] = +b.dataset.c; renderStart(); if (world) makePlayer(); });
   sp.querySelectorAll('[data-pet]').forEach((b) => b.onclick = () => { keepName(); S.pet = b.dataset.pet; if (!S.owned.pets.includes(S.pet)) S.owned.pets.push(S.pet); renderStart(); if (world) makePet(); });
