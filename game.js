@@ -19,10 +19,11 @@ try { const v = JSON.parse(localStorage.getItem(STORE) || 'null'); if (v && v.pr
 const freshWorld2 = () => ({ stars: {}, f: { intro: false, shellsQ: 0, shells: [], sail: false, code: false, boss: false, secrets: [], monsters: {} } });
 const freshWorld3 = () => ({ stars: {}, f: { intro: false, coresQ: 0, cores: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
 const freshWorld4 = () => ({ stars: {}, f: { intro: false, pengQ: 0, peng: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
+const freshWorld5 = () => ({ stars: {}, f: { intro: false, tabQ: 0, tabs: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
 const freshWorld = () => ({ stars: {}, f: { prologue: false, gemsQ: 0, gems: [], chicksQ: 0, chicks: [], bridge: false, path: false, code: false, boss: false, secrets: [], monsters: {} } });
 const newProfile = () => ({ id: 'p' + Date.now().toString(36), name: '', hero: 0, skin: null, hair: null, shirt: null, hat: 'default', pet: 'cat', level: 1, coins: 0, xp: 0, crystals: 0, best: 0,
-  inv: { hint: 2, f50: 1, shield: 1 }, owned: { hats: [], pets: ['cat'] }, mastery: { hitung: [0, 0], kata: [0, 0], alam: [0, 0], logika: [0, 0] }, review: [], w: freshWorld(), w2: freshWorld2(), w3: freshWorld3(), w4: freshWorld4(), petXp: 0, daily: null, streak: { last: '', count: 0 }, badges: [], earned: 0 });
-function migrate(p) { const d = newProfile(); for (const k of Object.keys(d)) if (p[k] === undefined) p[k] = d[k]; if (!p.w2) p.w2 = freshWorld2(); if (!p.w3) p.w3 = freshWorld3(); if (!p.w4) p.w4 = freshWorld4(); return p; }
+  inv: { hint: 2, f50: 1, shield: 1 }, owned: { hats: [], pets: ['cat'] }, mastery: { hitung: [0, 0], kata: [0, 0], alam: [0, 0], logika: [0, 0] }, review: [], w: freshWorld(), w2: freshWorld2(), w3: freshWorld3(), w4: freshWorld4(), w5: freshWorld5(), petXp: 0, daily: null, streak: { last: '', count: 0 }, badges: [], earned: 0 });
+function migrate(p) { const d = newProfile(); for (const k of Object.keys(d)) if (p[k] === undefined) p[k] = d[k]; if (!p.w2) p.w2 = freshWorld2(); if (!p.w3) p.w3 = freshWorld3(); if (!p.w4) p.w4 = freshWorld4(); if (!p.w5) p.w5 = freshWorld5(); return p; }
 Object.values(DB.profiles).forEach(migrate);
 let S = (DB.cur && DB.profiles[DB.cur]) ? DB.profiles[DB.cur] : newProfile();
 const X = (a, b) => (DB.lang === 'en' ? b : a);
@@ -32,8 +33,8 @@ function save() {
   try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch (e) { /* storage off */ }
   if (typeof active !== 'undefined' && active && Date.now() - savedT > 4000) { savedT = Date.now(); const el = document.getElementById('saved'); if (el) { el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1300); } }
 }
-const W = () => S.w, F = () => S.w.f, W2 = () => S.w2, F2 = () => S.w2.f, W3 = () => S.w3, F3 = () => S.w3.f, W4 = () => S.w4, F4 = () => S.w4.f;
-const WORLD = () => (P.z > 200 ? 4 : P.x < -150 ? 2 : P.x > 250 ? 3 : 1);
+const W = () => S.w, F = () => S.w.f, W2 = () => S.w2, F2 = () => S.w2.f, W3 = () => S.w3, F3 = () => S.w3.f, W4 = () => S.w4, F4 = () => S.w4.f, W5 = () => S.w5, F5 = () => S.w5.f;
+const WORLD = () => (P.z < -200 ? 5 : P.z > 200 ? 4 : P.x < -150 ? 2 : P.x > 250 ? 3 : 1);
 const IN = (x) => x > 150 && x < 250;
 let combo = 0, shieldOn = false;
 
@@ -50,6 +51,8 @@ const SKINS = [0xf6d2b0, 0xe8b48a, 0xc98d64, 0x8d5a3b];
 const HAIRS = [0x2b2429, 0x5a3a28, 0x8a5a34, 0xd9b46a, 0xdfe2f7, 0xc0563a];
 const SHIRTS = [0x3caa6e, 0x4f86e8, 0xf2994a, 0xd66ba0, 0x7b62d8, 0x30364a, 0xf2f5fa];
 const HATS = { cap: [['Topi Bisbol', 'Baseball Cap'], 60], flower: [['Mahkota Bunga', 'Flower Crown'], 90], wizard: [['Topi Penyihir', 'Wizard Hat'], 120], phones: [['Headphone', 'Headphones'], 150], crown: [['Mahkota Raja', 'Royal Crown'], 300] };
+const HAT_SPECIAL = { sun: [['Mahkota Matahari', 'Sun Crown'], 0] };
+const hatName = (k) => nm((HATS[k] || HAT_SPECIAL[k] || [['?', '?']])[0]);
 const nm = (a) => X(a[0], a[1]);
 const PETS = { cat: [['Kucing Oren', 'Orange Cat'], 0], dog: [['Anjing', 'Puppy'], 0], bird: [['Burung', 'Bird'], 0], chick: [['Anak Ayam', 'Chick'], 100], rabbit: [['Kelinci', 'Bunny'], 150], fox: [['Rubah Kecil', 'Little Fox'], 250], panda: [['Panda', 'Panda'], 300], dragon: [['Naga Kecil', 'Baby Dragon'], 400] };
 const STARTER = ['cat', 'dog', 'bird'];
@@ -138,7 +141,19 @@ function makers(kind) {
     add(1, () => { const r = pick(G.PETA); const nm = G.ISLANDS; return triple('pu', r[0], nm[r[1]], shuffle(Object.keys(nm).filter((k) => k !== r[1])).slice(0, 3).map((k) => nm[k]), r[2]); });
   };
   const Lg = () => { add(5, () => normGen(pick(LT.AO).gen(gc), 'tpa')); add(1, () => { const r = pick(G.ODD); return { cat: 'tpa', q: 'Mana yang berbeda dari yang lain?', vis: '', opts: r[0].map(String), ans: r[1], html: false, hint: '', exp: r[2] }; }); };
+  // Ancient Ruins: history & geography, and "who am I" riddles, read from PintarKu by category (no fixed counts)
+  const Sj = () => {
+    const lv = Math.min(2, S.level); const cats = ['indonesia', 'dunia'];
+    const tr = G.TRIVIA.filter((r) => cats.includes(r[0])); const trL = tr.filter((r) => (r[1] || 1) <= lv);
+    if (tr.length) add(5, () => { const r = pick(trL.length ? trL : tr); return triple('pu', r[2], r[3], r[4], r[5]); });
+    const wh = G.WHO.filter((r) => ['tempat', 'indonesia'].includes(r[0]));
+    if (wh.length) add(2, () => { const r = pick(wh); return triple('pu', `Siapakah aku?\n• ${r[3].join('\n• ')}`, r[1], r[4], `Jawabannya ${r[1]} ${r[2]}.`); });
+    if (G.PETA && G.PETA.length) add(2, () => { const r = pick(G.PETA); const nm2 = G.ISLANDS; return triple('pu', r[0], nm2[r[1]], shuffle(Object.keys(nm2).filter((k) => k !== r[1])).slice(0, 3).map((k) => nm2[k]), r[2]); });
+  };
+  const Si = () => { if (G.WHO && G.WHO.length) add(6, () => { const r = pick(G.WHO); return triple('pu', `Siapakah aku?\n• ${r[3].join('\n• ')}`, r[1], r[4], `Jawabannya ${r[1]} ${r[2]}.`); }); };
   if (kind === 'hitung') H(); else if (kind === 'kata') K(); else if (kind === 'alam') A(); else if (kind === 'logika') Lg();
+  else if (kind === 'sejarah') { Sj(); if (!list.length) A(); }
+  else if (kind === 'siapa') { Si(); if (!list.length) A(); }
   else if (kind === 'hard') { add(3, () => normGen(pick(LT.AO).gen(gc), 'tpa')); add(3, () => normGen(pick(LT.MAT).gen(gc), 'tka')); add(1, topic('mtk', 'mtk')); }
   else {
     // adaptive: weaker skills appear more often
@@ -200,8 +215,11 @@ const stages3Done = () => STAR3.filter((k) => W3().stars[k]).length;
 const STAR4 = ['f_c1', 'f_c2', 'f_m1', 'f_m2', 'f_m3', 'f_thermo', 'f_time', 'f_measure', 'f_market', 'f_read', 'f_science', 'f_path', 'f_code'];
 const stars4Total = () => STAR4.reduce((a, k) => a + (W4().stars[k] || 0), 0);
 const stages4Done = () => STAR4.filter((k) => W4().stars[k]).length;
-const curStars = () => (WORLD() === 2 ? stars2Total() : WORLD() === 3 ? stars3Total() : WORLD() === 4 ? stars4Total() : starsTotal());
-function setStars(id, st) { const w = id.startsWith('p_') ? S.w2 : id.startsWith('c_') ? S.w3 : id.startsWith('f_') ? S.w4 : S.w; const first = !w.stars[id]; w.stars[id] = Math.max(w.stars[id] || 0, st); dailyHit('stage'); save(); checkBadges(); }
+const STAR5 = ['r_c1', 'r_c2', 'r_m1', 'r_m2', 'r_m3', 'r_market', 'r_roman', 'r_read', 'r_trivia', 'r_who', 'r_geo', 'r_path', 'r_code'];
+const stars5Total = () => STAR5.reduce((a, k) => a + (W5().stars[k] || 0), 0);
+const stages5Done = () => STAR5.filter((k) => W5().stars[k]).length;
+const curStars = () => (WORLD() === 5 ? stars5Total() : WORLD() === 2 ? stars2Total() : WORLD() === 3 ? stars3Total() : WORLD() === 4 ? stars4Total() : starsTotal());
+function setStars(id, st) { const w = id.startsWith('p_') ? S.w2 : id.startsWith('c_') ? S.w3 : id.startsWith('f_') ? S.w4 : id.startsWith('r_') ? S.w5 : S.w; const first = !w.stars[id]; w.stars[id] = Math.max(w.stars[id] || 0, st); dailyHit('stage'); save(); checkBadges(); }
 const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const ratioStars = (ok, n) => { const r = ok / n; return r >= 0.999 ? 3 : r >= 0.79 ? 2 : r >= 0.59 ? 1 : 0; };
 
@@ -271,6 +289,7 @@ function character(c, kind = 'hero') {
   if (h === 'cap') { box(g, 0, 2.58, -0.02, 1.1, 0.28, 0.94, 0x3f7fe0); box(g, 0, 2.48, 0.6, 0.9, 0.08, 0.5, 0x3f7fe0); }
   if (h === 'flower') { box(g, 0, 2.56, 0, 1.12, 0.12, 0.94, 0x52b878); for (const [x, z, col] of [[-0.4, 0.4, 0xffb3c7], [0, 0.45, 0xffffff], [0.4, 0.4, 0xffe08a], [-0.5, 0, 0xffe08a], [0.5, 0, 0xffb3c7]]) box(g, x, 2.66, z, 0.2, 0.18, 0.2, col); }
   if (h === 'phones') { box(g, 0, 2.6, 0, 1.2, 0.12, 0.2, 0x30364a); for (const x of [-0.58, 0.58]) box(g, x, 2.1, 0, 0.18, 0.45, 0.45, 0xff9a4a); }
+  if (h === 'sun') { box(g, 0, 2.62, 0, 1.08, 0.18, 0.87, 0xffb020); for (const [x, z] of [[-0.42, 0.32], [0, 0.32], [0.42, 0.32], [-0.42, -0.32], [0.42, -0.32]]) box(g, x, 2.86, z, 0.16, 0.36, 0.16, 0xffd84a, false, { emissive: 0xffa000, emissiveIntensity: 0.5 }, true); box(g, 0, 2.7, 0.48, 0.3, 0.3, 0.1, 0xff6a2a, false, { emissive: 0xff5000, emissiveIntensity: 0.6 }, true); }
   if (h === 'crown') { box(g, 0, 2.62, 0, 1.08, 0.18, 0.87, 0xffc850); for (const x of [-0.42, 0, 0.42]) box(g, x, 2.82, 0.32, 0.18, 0.28, 0.18, 0xffc850); box(g, 0, 2.66, 0.48, 0.17, 0.16, 0.1, 0x8261d8); }
   if (kind === 'elder') { box(g, 0, 1.72, 0.43, 0.7, 0.32, 0.1, 0xf2f2f2, false); box(g, 0, 2.52, 0, 1.12, 0.12, 0.95, 0xe8e3d8); box(g, 0.95, 1.2, 0.2, 0.14, 2.4, 0.14, 0x8c6348); }
   if (kind === 'king') { box(g, 0, 2.62, 0, 1.08, 0.18, 0.87, 0xffc850); for (const x of [-0.42, 0, 0.42]) box(g, x, 2.8, 0.32, 0.18, 0.28, 0.18, 0xffc850); box(g, 0, 1.1, -0.43, 1.14, 1.35, 0.13, 0x7b62d8); box(g, 0, 1.72, 0.43, 0.6, 0.3, 0.1, 0xf2f2f2, false); }
@@ -328,8 +347,12 @@ function monsterModel(kind) {
   if (kind === 'yeti') { box(g, 0, 1.6, 0, 2, 2.2, 1.4, 0xf2f6fa); box(g, 0, 3.1, 0, 1.4, 1.1, 1.2, 0xf2f6fa); box(g, 0, 3.0, 0.61, 0.9, 0.7, 0.05, 0x8fb8e8, false); for (const x of [-1.3, 1.3]) box(g, x, 1.6, 0.1, 0.6, 2.0, 0.6, 0xe8eef6); for (const x of [-0.5, 0.5]) box(g, x, 0.4, 0, 0.7, 0.8, 0.8, 0xe8eef6); }
   if (kind === 'lavagolem') { box(g, 0, 1.6, 0, 1.9, 1.8, 1.3, 0x3a3038); box(g, 0, 3, 0, 1.3, 1, 1.1, 0x4a3e46); for (const x of [-1.25, 1.25]) box(g, x, 1.5, 0, 0.65, 1.8, 0.65, 0x3a3038); for (const x of [-0.45, 0.45]) box(g, x, 0.4, 0, 0.6, 0.8, 0.7, 0x3a3038); for (const [x, y] of [[-0.4, 1.9], [0.5, 1.3], [0.1, 2.3], [-0.6, 1.0]]) box(g, x, y, 0.66, 0.35, 0.12, 0.04, 0xff8a3a, false, { emissive: 0xff6a1a, emissiveIntensity: 1 }, true); }
   if (kind === 'wyrm') { box(g, 0, 1.6, 0, 1.6, 1.3, 3.2, 0x8fd0f0); box(g, 0, 2.6, 2.0, 1.2, 1.1, 1.3, 0xa9ddf5); box(g, 0, 2.35, 2.8, 0.8, 0.5, 0.6, 0x8fd0f0); for (const x of [-0.35, 0.35]) box(g, x, 3.35, 1.8, 0.2, 0.5, 0.2, 0xffffff); box(g, 0, 1.3, -2.1, 0.6, 0.6, 1.4, 0x8fd0f0); box(g, 0, 1.1, -3.0, 0.4, 0.4, 0.8, 0x6ec6f2); for (const x of [-0.6, 0.6]) box(g, x, 0.5, 0.8, 0.4, 1, 0.4, 0x6ec6f2); for (const x of [-0.6, 0.6]) box(g, x, 0.5, -0.8, 0.4, 1, 0.4, 0x6ec6f2); const wl = grp(-0.8, 2.3, 0.2, g), wr = grp(0.8, 2.3, 0.2, g); box(wl, -1.2, 0, 0, 2.4, 0.1, 1.8, 0xd9f3ff); box(wr, 1.2, 0, 0, 2.4, 0.1, 1.8, 0xd9f3ff); g.userData.wings = [wl, wr]; for (const z of [-1, 0, 1]) gem(g, 0, 2.45, z, 0.25, 0xffffff); }
-  const eyeY = { jamur: 0.8, serigala: 1.5, golem: 3.05, akar: 3.2, kepiting: 1.6, pirate: 2.08, gurita: 2.0, captain: 3.34, bat: 2.3, spider: 1.1, cgolem: 3.05, vex: 3.55, snowwolf: 1.5, yeti: 3.15, lavagolem: 3.05, wyrm: 2.75 }[kind], eyeZ = { jamur: 0.46, serigala: 1.36, golem: 0.51, akar: 0.81, kepiting: 0.5, pirate: 0.43, gurita: 0.76, captain: 0.68, bat: 0.42, spider: 1.36, cgolem: 0.51, vex: 0.72, snowwolf: 1.36, yeti: 0.62, lavagolem: 0.56, wyrm: 2.66 }[kind];
-  const ex = kind === 'captain' || kind === 'vex' ? 0.36 : 0.22; for (const x of [-ex, ex]) box(g, x, eyeY, eyeZ, 0.16, 0.16, 0.04, 0xd0a0ff, false, { emissive: 0xb080ff, emissiveIntensity: 0.9 }, true);
+  if (kind === 'scorpion') { box(g, 0, 0.55, 0, 1.6, 0.6, 1.8, 0xc9934a); box(g, 0, 0.75, 0.95, 1.1, 0.5, 0.6, 0xd9a35a); for (const x of [-0.95, 0.95]) { box(g, x, 0.6, 1.3, 0.35, 0.3, 0.8, 0xc9934a); box(g, x * 1.05, 0.65, 1.85, 0.55, 0.35, 0.4, 0xb07a38); } for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) box(g, sd * 1.0, 0.3, -0.5 + i * 0.5, 0.6, 0.14, 0.14, 0xa06a30); for (let i = 0; i < 4; i++) box(g, 0, 0.9 + i * 0.45, -1.0 - Math.sin(i * 0.6) * 0.5, 0.4, 0.4, 0.4, i === 3 ? 0x6a3f1a : 0xc9934a); }
+  if (kind === 'mummy') { const c = character({ skin: 0xe8dcc0, hair: 0xe8dcc0, shirt: 0xe2d4b4, pants: 0xd4c4a0, acc: 0, hat: '' }); g.add(c); for (let i = 0; i < 6; i++) box(g, 0, 0.5 + i * 0.36, 0.3, 0.98, 0.06, 0.06, 0xb8a888, false); for (const x of [-0.75, 0.75]) box(g, x, 1.55, 0.45, 0.3, 0.3, 0.7, 0xe2d4b4); }
+  if (kind === 'statue') { box(g, 0, 1.6, 0, 1.8, 1.8, 1.2, 0xd9b26a); box(g, 0, 3, 0, 1.2, 1, 1, 0xe2c27e); box(g, 0, 3.65, 0, 1.4, 0.3, 1.2, 0x3f6fd8); for (const x of [-1.2, 1.2]) box(g, x, 1.5, 0, 0.6, 1.8, 0.6, 0xc49a5e); for (const x of [-0.45, 0.45]) box(g, x, 0.4, 0, 0.6, 0.8, 0.7, 0xc49a5e); for (let i = 0; i < 3; i++) box(g, -0.4 + i * 0.4, 1.8, 0.61, 0.2, 0.5, 0.03, 0x3f6fd8, false); }
+  if (kind === 'sphinx') { box(g, 0, 1.0, -0.4, 2.6, 1.8, 4.4, 0xd9b26a); for (const x of [-0.8, 0.8]) box(g, x, 0.45, 2.1, 0.7, 0.9, 1.6, 0xd9b26a); box(g, 0, 2.6, 1.3, 1.6, 1.8, 1.2, 0xe2c27e); box(g, 0, 2.6, 1.15, 2.4, 2.2, 0.9, 0x3f6fd8); for (let i = 0; i < 4; i++) box(g, 0, 1.7 + i * 0.5, 1.62, 2.42, 0.12, 0.92, 0xffc850, false); box(g, 0, 2.55, 1.9, 1.3, 1.4, 0.05, 0xe2c27e, false); box(g, 0, 1.9, 2.0, 0.4, 0.6, 0.2, 0x3f6fd8); box(g, 0, 0.9, -2.8, 0.3, 0.3, 1.2, 0xc49a5e); }
+  const eyeY = { jamur: 0.8, serigala: 1.5, golem: 3.05, akar: 3.2, kepiting: 1.6, pirate: 2.08, gurita: 2.0, captain: 3.34, bat: 2.3, spider: 1.1, cgolem: 3.05, vex: 3.55, snowwolf: 1.5, yeti: 3.15, lavagolem: 3.05, wyrm: 2.75, scorpion: 1.0, mummy: 2.08, statue: 3.05, sphinx: 2.95 }[kind], eyeZ = { jamur: 0.46, serigala: 1.36, golem: 0.51, akar: 0.81, kepiting: 0.5, pirate: 0.43, gurita: 0.76, captain: 0.68, bat: 0.42, spider: 1.36, cgolem: 0.51, vex: 0.72, snowwolf: 1.36, yeti: 0.62, lavagolem: 0.56, wyrm: 2.66, scorpion: 1.26, mummy: 0.43, statue: 0.51, sphinx: 1.94 }[kind];
+  const ex = kind === 'captain' || kind === 'vex' ? 0.36 : kind === 'sphinx' ? 0.32 : 0.22; for (const x of [-ex, ex]) box(g, x, eyeY, eyeZ, 0.16, 0.16, 0.04, 0xd0a0ff, false, { emissive: 0xb080ff, emissiveIntensity: 0.9 }, true);
   const fog = []; for (let i = 0; i < 6; i++) { const f = box(g, (rnd() - 0.5) * 3, 0.5 + rnd() * 2.5, (rnd() - 0.5) * 3, 0.6, 0.6, 0.6, K, false, { transparent: true, opacity: 0.35, emissive: 0x6b4b9a, emissiveIntensity: 0.3 }, true); fog.push(f); }
   g.userData.fog = fog; return g;
 }
@@ -487,8 +510,8 @@ function buildWorld() {
   NPC.gems = [[-27, -21, 5.2], [-4.6, -20.6, 5.6], [195, 30, 1.2]].map(([x, z, y], k) => { const g = grp(x, y, z); const m = gem(g, 0, 0, 0, 0.42, 0x3fe08a); return { k, g, m, x, z, y }; });
   NPC.chicks = [[14, 28.5], [-22.5, 27.5], [25, 11.5], [-25, 12]].map(([x, z], k) => { const g = petModel('chick'); g.position.set(x, 0, z); g.scale.setScalar(0.8); scene.add(g); return { k, g, x, z }; });
 
-  buildPirate(); buildCavern(); buildFrozen();
-  defineTargets(); defineTargets2(); defineTargets3(); defineTargets4();
+  buildPirate(); buildCavern(); buildFrozen(); buildRuins();
+  defineTargets(); defineTargets2(); defineTargets3(); defineTargets4(); defineTargets5();
   pet = petModel(S.pet); scene.add(pet); makeArrow();
   makePlayer(); refreshWorld();
   world = true; addEventListener('resize', resize); resize();
@@ -500,11 +523,12 @@ function resize() { if (!renderer) return; renderer.setSize(innerWidth, innerHei
 /* fog of forgetting: the world loses colour until knowledge returns */
 let greyNow = -1;
 function applyGrey() {
-  const g = WORLD() === 4 ? (F4().boss ? 0 : 0.5 * (1 - stages4Done() / STAR4.length * 0.85)) : WORLD() === 3 ? (F3().boss ? 0 : 0.45 * (1 - stages3Done() / STAR3.length * 0.85)) : WORLD() === 2 ? (F2().boss ? 0 : 0.55 * (1 - stages2Done() / STAR2.length * 0.85)) : (F().boss ? 0 : 0.55 * (1 - stagesDone() / STAR_STAGES.length * 0.85));
+  const g = WORLD() === 5 ? (F5().boss ? 0 : 0.5 * (1 - stages5Done() / STAR5.length * 0.85)) : WORLD() === 4 ? (F4().boss ? 0 : 0.5 * (1 - stages4Done() / STAR4.length * 0.85)) : WORLD() === 3 ? (F3().boss ? 0 : 0.45 * (1 - stages3Done() / STAR3.length * 0.85)) : WORLD() === 2 ? (F2().boss ? 0 : 0.55 * (1 - stages2Done() / STAR2.length * 0.85)) : (F().boss ? 0 : 0.55 * (1 - stagesDone() / STAR_STAGES.length * 0.85));
   if (Math.abs(g - greyNow) < 0.005) return; greyNow = g;
   const tmp = new THREE.Color();
   mats.forEach((m) => { if (m.userData.keep) return; const b = m.userData.base; const l = b.r * 0.3 + b.g * 0.59 + b.b * 0.11; tmp.setRGB(l * 0.95 + 0.04, l * 0.95 + 0.03, l + 0.06); m.color.copy(b).lerp(tmp, g); });
-  if (WORLD() === 4) { scene.fog.color.set(0xe4f0f8); scene.fog.near = 40; scene.fog.far = 120; scene.background.set(0xcfe8f7).lerp(new THREE.Color(0xc4c8d0), g); }
+  if (WORLD() === 5) { scene.fog.color.set(0xf3e2bf); scene.fog.near = 45; scene.fog.far = 130; scene.background.set(0xf7d9a0).lerp(new THREE.Color(0xcfc8bc), g); }
+  else if (WORLD() === 4) { scene.fog.color.set(0xe4f0f8); scene.fog.near = 40; scene.fog.far = 120; scene.background.set(0xcfe8f7).lerp(new THREE.Color(0xc4c8d0), g); }
   else if (WORLD() === 3) { scene.fog.color.set(0x2e2a48); scene.fog.near = 26; scene.fog.far = 80; scene.background.set(0x2b2745).lerp(new THREE.Color(0x3a3a48), g); }
   else { scene.fog.near = 50; scene.fog.far = 140; scene.fog.color.setRGB(0.72 + 0.1 * (1 - g), 0.78 + 0.08 * (1 - g), 0.86); scene.background.copy(new THREE.Color(0xa3ddf6)).lerp(new THREE.Color(0xb9bfd0), g); }
 }
@@ -562,6 +586,7 @@ function refreshWorld() {
   if (PB.ship) refreshWorld2();
   if (CV.ship) refreshWorld3();
   if (FP.ship) refreshWorld4();
+  if (RU.ship) refreshWorld5();
   applyGrey();
 }
 
@@ -572,6 +597,7 @@ function objective() {
   if (!guide && WORLD() === 2) return objective2();
   if (!guide && WORLD() === 3) return objective3();
   if (!guide && WORLD() === 4) return objective4();
+  if (!guide && WORLD() === 5) return objective5();
   if (guide) { const g = guidePoint(); const d = g ? Math.round(Math.hypot(g.x - P.x, g.z - P.z)) : 0; return [X('Tujuan: ', 'Goal: ') + stageName(guide), g && g !== guide ? X(`Lewat pintu dulu · ${d} m`, `Go through the door first · ${d} m`) : `${d} m · ${X('ikuti panah emas', 'follow the golden arrow')}`]; }
   if (!f.prologue) return [X('Temui Elder Rowan', 'Meet Elder Rowan'), X('Ia menunggu di dekat sumur desa.', 'He waits by the village well.')];
   if (f.boss) return [X('Kristal Alam kembali!', 'Nature Crystal restored!'), X('Naik kapal di gerbang utara menuju Pirate Bay.', 'Take the ship at the north gate to Pirate Bay.')];
@@ -580,7 +606,8 @@ function objective() {
   if (!f.path && !f.bridge) return [X('Seberangi sungai', 'Cross the river'), X('Bantu Fisher Finn (5) atau Builder Bram (4).', 'Help Fisher Finn (5) or Builder Bram (4).')];
   return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Penjaga`, `Collect ${BOSS_STARS}★ to face the Guardian`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
 }
-function areaName() { if (WORLD() === 4) return P.x > 8 ? X('Thunder Volcano', 'Thunder Volcano') : P.z < 290 ? X('Puncak Salju', 'Snow Peaks') : X('Desa Salju', 'Snow Village');
+function areaName() { if (WORLD() === 5) return P.x > 8 ? X('Lembah Raja', 'Valley of Kings') : P.z < RZ - 23.6 ? X('Makam Rahasia', 'Secret Tomb') : P.z < RZ - 10 ? X('Kuil Piramida', 'Pyramid Temple') : X('Pasar Oasis', 'Oasis Bazaar');
+  if (WORLD() === 4) return P.x > 8 ? X('Thunder Volcano', 'Thunder Volcano') : P.z < 290 ? X('Puncak Salju', 'Snow Peaks') : X('Desa Salju', 'Snow Village');
   if (WORLD() === 3) return P.x < 272 ? X('Lorong Rahasia', 'Secret Tunnel') : P.z < -16 ? X('Mesin Kristal', 'Crystal Engine') : P.z > 10 ? X('Kemah Tambang', 'Mining Camp') : X('Gua Utama', 'Main Cavern');
   if (WORLD() === 2) return P.x > -262 ? X('Pulau Tengkorak', 'Skull Isle') : P.z > 10 ? X('Pelabuhan', 'Harbour') : X('Pantai Karang', 'Coral Beach');
  return IN(P.x) ? (P.z > 20 ? X('Gua Kristal', 'Crystal Grotto') : X('Sekolah Desa', 'Village School')) : P.z > 0 ? X('Desa Zamrud', 'Emerald Village') : X('Hutan Utara', 'North Woods'); }
@@ -666,7 +693,7 @@ function runQuiz(o) {
   });
 }
 function chestStage(id) { runQuiz({ title: X('Peti Harta', 'Treasure Chest'), kind: 'any', onWin: (s) => { dailyHit('chest'); setStars(id, s); }, after: () => toast(X('Peti terbuka! Isinya koin.', 'Chest opened! Coins inside.')) }); }
-function secretChest(id) { runQuiz({ title: X('Peti Rahasia', 'Secret Chest'), kind: 'hard', n: 3, pass: 2, bonus: 40, onWin: () => { (id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : F()).secrets.push(id); S.inv.hint++; dailyHit('chest'); save(); checkBadges(); }, after: () => toast(X('Peti rahasia: +40 koin dan 1 Petunjuk!', 'Secret chest: +40 coins and 1 Hint!')) }); }
+function secretChest(id) { runQuiz({ title: X('Peti Rahasia', 'Secret Chest'), kind: 'hard', n: 3, pass: 2, bonus: 40, onWin: () => { (id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : id.startsWith('r_') ? F5() : F()).secrets.push(id); S.inv.hint++; dailyHit('chest'); save(); checkBadges(); }, after: () => toast(X('Peti rahasia: +40 koin dan 1 Petunjuk!', 'Secret chest: +40 coins and 1 Hint!')) }); }
 
 /* ================= story & NPC talks ================= */
 function prologue() {
@@ -834,12 +861,13 @@ function runMarket(whoHtml, sid = 'market', goodsList = GOODS) {
   const gname = (g) => X(g.n[0], g.n[1]);
   const b1 = shuffle(goods).slice(0, L === 1 ? 2 : 3); const t1 = b1.reduce((a, g) => a + g.p, 0);
   const b2 = shuffle(goods).slice(0, 2); const t2 = b2.reduce((a, g) => a + g.p, 0); const pay = Math.ceil((t2 + 1) / 5000) * 5000 + (L === 3 ? 5000 : 0);
-  const list = (b) => `<div class="items">${b.map((g) => `<div class="item">${esc(gname(g))}<small>${rp(g.p)}</small></div>`).join('')}</div>`;
+  const list = (b) => `<div class="items">${b.map((g) => `<div class="item">1 × ${esc(gname(g))}<small>${rp(g.p)}</small></div>`).join('')}</div>`;
+  const one = (g) => X(`1 ${gname(g)}`, `1 × ${gname(g)}`); const joinAnd = (arr, w) => arr.length < 2 ? arr.join('') : `${arr.slice(0, -1).join(', ')} ${w} ${arr[arr.length - 1]}`;
   const rounds = [
-    { q: X(`Pembeli 1 membeli ${b1.map(gname).join(', ')}. Berapa total harganya? (tulis angkanya saja)`, `Customer 1 buys ${b1.map(gname).join(', ')}. What is the total? (numbers only)`), a: t1, hint: X('Jumlahkan semua harganya satu per satu.', 'Add the prices one by one.'), exp: `${b1.map((g) => rp(g.p)).join(' + ')} = ${rp(t1)}`, visual: list(b1) },
-    { q: X(`Pembeli 2 membeli ${b2.map(gname).join(' dan ')} (total ${rp(t2)}), lalu membayar ${rp(pay)}. Berapa kembaliannya?`, `Customer 2 buys ${b2.map(gname).join(' and ')} (total ${rp(t2)}) and pays ${rp(pay)}. How much change?`), a: pay - t2, hint: X('Uang yang dibayar dikurangi total belanja.', 'Money paid minus the total.'), exp: `${rp(pay)} − ${rp(t2)} = ${rp(pay - t2)}`, visual: list(b2) }
+    { q: X(`Pembeli 1 membeli masing-masing satu: ${joinAnd(b1.map(one), 'dan')}. Berapa total harganya? (tulis angkanya saja)`, `Customer 1 buys ${joinAnd(b1.map(one), 'and')}. What is the total? (numbers only)`), a: t1, hint: X('Jumlahkan semua harganya satu per satu.', 'Add the prices one by one.'), exp: `${b1.map((g) => rp(g.p)).join(' + ')} = ${rp(t1)}`, visual: list(b1) },
+    { q: X(`Pembeli 2 membeli ${joinAnd(b2.map(one), 'dan')} (total ${rp(t2)}), lalu membayar ${rp(pay)}. Berapa kembaliannya?`, `Customer 2 buys ${joinAnd(b2.map(one), 'and')} (total ${rp(t2)}) and pays ${rp(pay)}. How much change?`), a: pay - t2, hint: X('Uang yang dibayar dikurangi total belanja.', 'Money paid minus the total.'), exp: `${rp(pay)} − ${rp(t2)} = ${rp(pay - t2)}`, visual: list(b2) }
   ];
-  const g3 = pick(goods), n3 = R(3, 6) + L; rounds.push({ q: X(`Pembeli 3 ingin membeli ${n3} ${gname(g3)} seharga ${rp(g3.p)} per buah. Berapa yang harus dibayar?`, `Customer 3 wants ${n3} × ${gname(g3)} at ${rp(g3.p)} each. How much to pay?`), a: n3 * g3.p, hint: X('Kalikan jumlah barang dengan harga satuannya.', 'Multiply the quantity by the unit price.'), exp: `${n3} × ${rp(g3.p)} = ${rp(n3 * g3.p)}` });
+  const g3 = pick(goods), n3 = R(3, 6) + L; rounds.push({ q: X(`Pembeli 3 ingin membeli ${n3} buah ${gname(g3)} seharga ${rp(g3.p)} per buah. Berapa yang harus dibayar?`, `Customer 3 wants ${n3} × ${gname(g3)} at ${rp(g3.p)} each. How much to pay?`), a: n3 * g3.p, hint: X('Kalikan jumlah barang dengan harga satuannya.', 'Multiply the quantity by the unit price.'), exp: `${n3} × ${rp(g3.p)} = ${rp(n3 * g3.p)}` });
   keypadPuzzle({ title: X('Tantangan Pasar', 'Market Challenge'), rounds, whoHtml: whoHtml || who('Mrs. Sally', X('Pedagang pasar', 'Market seller'), '#d88a6a'),
     winTitle: X('Semua pembeli puas!', 'Every customer is happy!'), winText: X('Pedagang ingat lagi cara berhitung uang.', 'The seller remembers how to count money.'), onWin: (s) => setStars(sid, s) });
 }
@@ -889,7 +917,11 @@ const MON = {
   f_m1: { n: ['Serigala Salju', 'Snow Wolf'], hp: 8, weak: 'alam', c: '#c9d6e6' },
   f_m2: { n: ['Yeti Kabut', 'Fog Yeti'], hp: 9, weak: 'kata', c: '#dfe8f2' },
   f_m3: { n: ['Golem Lava', 'Lava Golem'], hp: 10, weak: 'hitung', c: '#e0703a' },
-  f_boss: { n: ['Blizzard Wyrm', 'Blizzard Wyrm'], hp: 15, weak: 'alam', c: '#6ec6f2', phases: ['alam', 'hitung', 'logika', 'kata', 'alam'] }
+  f_boss: { n: ['Blizzard Wyrm', 'Blizzard Wyrm'], hp: 15, weak: 'alam', c: '#6ec6f2', phases: ['alam', 'hitung', 'logika', 'kata', 'alam'] },
+  r_m1: { n: ['Kalajengking Pasir', 'Sand Scorpion'], hp: 9, weak: 'hitung', c: '#c9934a' },
+  r_m2: { n: ['Mumi Kabut', 'Fog Mummy'], hp: 10, weak: 'kata', c: '#e2d4b4' },
+  r_m3: { n: ['Patung Penjaga', 'Guardian Statue'], hp: 11, weak: 'logika', c: '#d9b26a' },
+  r_boss: { n: ['Sphinx Bayangan', 'Shadow Sphinx'], hp: 16, weak: 'logika', c: '#3f6fd8', phases: ['logika', 'alam', 'hitung', 'kata', 'logika'] }
 };
 let duel = null;
 function startDuel(id) {
@@ -904,7 +936,7 @@ function startDuel(id) {
         <div class="hp" style="margin-top:6px"><span style="width:92px">${esc(S.name)}</span><div class="track"><i style="width:${d.en / 5 * 100}%;background:#3fae66"></i></div><span>${d.en}/5</span></div>`;
       if (d.done) {
         const s = d.lost ? 0 : d.en >= 4 ? 3 : d.en >= 2 ? 2 : 1;
-        return `${hp}<div class="fb ${d.lost ? 'retry' : 'good'}"><b>${esc(d.lost ? X('Mundur dulu, kumpulkan tenaga!', 'Retreat and recover!') : isBoss ? X('Old Root bebas dari kabut!', 'Old Root is free of the fog!') : X(`${name} lenyap jadi bunga!`, `${name} turns into flowers!`))}</b>${esc(d.lost ? X('Tidak apa-apa. Coba lagi kapan saja, pilih jurus yang tepat.', 'No problem. Try again any time and pick the right move.') : X(`Energi tersisa ${d.en}/5. `, `Energy left ${d.en}/5. `) + starStr(s))}</div>${d.lost ? `<button class="primary" data-a="again">${esc(X('Coba lagi', 'Try again'))}</button><button class="secondary" data-a="leave">${esc(X('Kembali ke pulau', 'Back to the island'))}</button>` : `<button class="primary" data-a="leave">${esc(X('Lanjutkan', 'Continue'))}</button>`}`;
+        return `${hp}<div class="fb ${d.lost ? 'retry' : 'good'}"><b>${esc(d.lost ? X('Mundur dulu, kumpulkan tenaga!', 'Retreat and recover!') : isBoss ? X(`${name} bebas dari kabut!`, `${name} is free of the fog!`) : X(`${name} lenyap jadi bunga!`, `${name} turns into flowers!`))}</b>${esc(d.lost ? X('Tidak apa-apa. Coba lagi kapan saja, pilih jurus yang tepat.', 'No problem. Try again any time and pick the right move.') : X(`Energi tersisa ${d.en}/5. `, `Energy left ${d.en}/5. `) + starStr(s))}</div>${d.lost ? `<button class="primary" data-a="again">${esc(X('Coba lagi', 'Try again'))}</button><button class="secondary" data-a="leave">${esc(X('Kembali ke pulau', 'Back to the island'))}</button>` : `<button class="primary" data-a="leave">${esc(X('Lanjutkan', 'Continue'))}</button>`}`;
       }
       if (!d.q) {
         return `${hp}<p class="say" style="margin-top:10px">${esc(d.log || X(`${name} menghalangi jalan! Pilih jurus. Jurus yang cocok dengan kelemahannya memberi 2× serangan.`, `${name} blocks the way! Pick a move. Its weakness deals 2× damage.`))}</p>
@@ -937,7 +969,7 @@ function startDuel(id) {
         else { d.q = null; if (d.m.phases) { const hit = d.max - d.hp; d.weak = d.m.phases[Math.min(d.m.phases.length - 1, Math.floor(hit / 3))]; } }
       }
       if (a === 'again') { closeSheet(); setTimeout(() => startDuel(d.id), 50); return; }
-      if (a === 'leave') { const won = d.done && !d.lost; closeSheet(); duel = null; cam.focus = null; if (won && isBoss) (id === 'boss' ? bossWin() : id === 'p_boss' ? bossWin2() : id === 'c_boss' ? bossWin3() : bossWin4()); return; }
+      if (a === 'leave') { const won = d.done && !d.lost; closeSheet(); duel = null; cam.focus = null; if (won && isBoss) (id === 'boss' ? bossWin() : id === 'p_boss' ? bossWin2() : id === 'c_boss' ? bossWin3() : id === 'r_boss' ? bossWin5() : bossWin4()); return; }
       renderSheet(); updateHUD();
     },
     close() { cam.focus = null; }
@@ -950,7 +982,8 @@ function finishDuel(s) {
   else if (id === 'p_boss') { F2().boss = true; S.crystals = Math.max(S.crystals, 2); gain(120, 100); }
   else if (id === 'c_boss') { F3().boss = true; S.crystals = Math.max(S.crystals, 3); gain(140, 120); }
   else if (id === 'f_boss') { F4().boss = true; S.crystals = Math.max(S.crystals, 4); gain(160, 140); }
-  else { const fl = id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : F(); const again = fl.monsters[id]; fl.monsters[id] = true; setStars(id, s); gain(again ? 10 : 25, 30); }
+  else if (id === 'r_boss') { F5().boss = true; S.crystals = Math.max(S.crystals, 5); gain(200, 160); if (!S.owned.hats.includes('sun')) S.owned.hats.push('sun'); }
+  else { const fl = id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : id.startsWith('r_') ? F5() : F(); const again = fl.monsters[id]; fl.monsters[id] = true; setStars(id, s); gain(again ? 10 : 25, 30); }
   save(); checkBadges();
 }
 function bossWin() {
@@ -963,6 +996,7 @@ function bossWin() {
   ]);
 }
 const shakes = [];
+function shake(o) { if (o && !shakes.some((s2) => s2.o === o)) shakes.push({ o, t: 0, x: o.position.x }); }
 
 
 /* ================= WORLD 2 · PIRATE BAY ================= */
@@ -1117,17 +1151,19 @@ function shipMenu(from) {
   if (from !== 2 && F().boss) b.push({ label: X('Ke Pirate Bay', 'To Pirate Bay'), fn: () => travel(2) });
   if (from !== 3 && F2().boss) b.push({ label: X('Ke Crystal Cavern', 'To Crystal Cavern'), fn: () => travel(3) });
   if (from !== 4 && F3().boss) b.push({ label: X('Ke Frozen Peaks', 'To Frozen Peaks'), fn: () => travel(4) });
-  if (F4().boss) b.push({ label: X('Ancient Ruins (segera hadir)', 'Ancient Ruins (coming soon)'), fn: () => toast(X('Ancient Ruins hadir di versi berikutnya!', 'Ancient Ruins arrives in the next version!')) });
+  if (from !== 5 && F4().boss) b.push({ label: X('Ke Ancient Ruins', 'To Ancient Ruins'), fn: () => travel(5) });
+  if (F5().boss) b.push({ label: X('Future City (segera hadir)', 'Future City (coming soon)'), fn: () => toast(X('Future City hadir di versi berikutnya!', 'Future City arrives in the next version!')) });
   b.push({ label: X('Tutup', 'Close') });
   talk([P_(X('Kapal Kensei', 'The Kensei'), X('Kapal antar pulau', 'Island ship'), '#3f8fd8', X('Mau berlayar ke mana?', 'Where shall we sail?'))], b);
 }
 function travel(w) {
-  if (w === 4) Object.assign(P, { x: 0, z: FZ + 25.5, rot: Math.PI }); else if (w === 3) Object.assign(P, { x: CX3, z: 25.5, rot: Math.PI }); else if (w === 2) Object.assign(P, { x: CX, z: 25.5, rot: Math.PI }); else Object.assign(P, { x: 4, z: -27, rot: 0 });
+  if (w === 5) Object.assign(P, { x: 0, z: RZ + 25.5, rot: Math.PI }); else if (w === 4) Object.assign(P, { x: 0, z: FZ + 25.5, rot: Math.PI }); else if (w === 3) Object.assign(P, { x: CX3, z: 25.5, rot: Math.PI }); else if (w === 2) Object.assign(P, { x: CX, z: 25.5, rot: Math.PI }); else Object.assign(P, { x: 4, z: -27, rot: 0 });
   P.y = 0; P.vy = 0; P.safe = { x: P.x, z: P.z }; camReady = false; greyNow = -1; guide = null;
   if (pet) pet.position.set(P.x + 1, 0, P.z + 1); flash(); refreshWorld(); updateHUD();
   if (w === 2 && !F2().intro) setTimeout(intro2, 400);
   if (w === 3 && !F3().intro) setTimeout(intro3, 400);
   if (w === 4 && !F4().intro) setTimeout(intro4, 400);
+  if (w === 5 && !F5().intro) setTimeout(intro5, 400);
 }
 /* treasure map: grid directions */
 const DIRS = { U: [0, -1], S: [0, 1], T: [1, 0], B: [-1, 0], TL: [1, -1], BL: [-1, -1], TG: [1, 1], BD: [-1, 1] };
@@ -1476,7 +1512,7 @@ function defineTargets4() {
 function objective4() {
   const f = F4();
   if (!f.intro) return [X('Temui Mayor Bjorn', 'Meet Mayor Bjorn'), X('Ia menunggu di desa salju.', 'He waits in the snow village.')];
-  if (f.boss) return [X('Kristal Ukur kembali!', 'Measure Crystal restored!'), X('Ancient Ruins segera hadir.', 'Ancient Ruins is coming soon.')];
+  if (f.boss) return [X('Kristal Ukur kembali!', 'Measure Crystal restored!'), X('Berlayar dari dermaga ke Ancient Ruins.', 'Sail from the dock to Ancient Ruins.')];
   if (stars4Total() >= BOSS_STARS) return [X('Tantang Blizzard Wyrm', 'Challenge Blizzard Wyrm'), X('Ia menunggu di utara, dekat Pintu Es.', 'It waits up north by the Ice Door.')];
   if (!f.path) return [X(`Kumpulkan ${BOSS_STARS}★`, `Collect ${BOSS_STARS}★`), X('Firekeeper Ash (10) membuka jalan ke Thunder Volcano.', 'Firekeeper Ash (10) opens the way to Thunder Volcano.')];
   return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Blizzard Wyrm`, `Collect ${BOSS_STARS}★ to face Blizzard Wyrm`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
@@ -1548,7 +1584,7 @@ function bossWin4() {
   refreshWorld(); updateHUD(); flash();
   talk([
     P_('Blizzard Wyrm', X('Naga badai salju', 'Snowstorm dragon'), '#6ec6f2', X('Badaiku reda… Ambillah Kristal Ukur ini, petualang.', 'My storm calms… Take the Measure Crystal, hero.')),
-    P_(...BJ(), X('Salju berkilau lagi dan gunung berapi tenang! Empat kristal sudah pulang. Ancient Ruins menunggu di versi berikutnya.', 'The snow sparkles and the volcano is calm! Four crystals are home. Ancient Ruins awaits in the next version.'), sumHTML4()),
+    P_(...BJ(), X('Salju berkilau lagi dan gunung berapi tenang! Empat kristal sudah pulang. Kapal di dermaga siap membawamu ke Ancient Ruins.', 'The snow sparkles and the volcano is calm! Four crystals are home. The ship at the dock can take you to Ancient Ruins.'), sumHTML4()),
     P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Grr… Di Ancient Ruins, sejarah akan kubuat terlupakan!', 'Grr… In Ancient Ruins I will make history forgotten!'))
   ]);
 }
@@ -1584,18 +1620,238 @@ function checkPath4() {
   }
 }
 
+/* ================= WORLD 5 · ANCIENT RUINS (+ Valley of Kings) ================= */
+const RZ = -300; const RU = {}; const stones5 = []; let path5Run = null;
+function mudHouse(x, z, roof) { const g = grp(x, 0, z); occl.push(g); box(g, 0, 1.4, 0, 5, 2.8, 4, 0xd9b27a); box(g, 0, 2.95, 0, 5.4, 0.3, 4.4, 0xc49a5e); box(g, 0, 3.25, 0, 4.2, 0.3, 3.2, roof); box(g, 0, 1.0, -2.02, 1.1, 2, 0.06, 0x6b4a2a, false); for (const xx of [-1.6, 1.6]) box(g, xx, 1.8, -2.02, 0.7, 0.6, 0.05, 0x3a2a1a, false); for (const xx of [-2.3, 2.3]) box(g, xx, 3.5, -1.9, 0.3, 0.4, 0.3, 0xc49a5e); solid(x - 2.5, x + 2.5, z - 2, z + 2); }
+function palmTree(x, z, s = 1) { const g = grp(x, 0, z); occl.push(g); g.scale.setScalar(s); for (let i = 0; i < 5; i++) box(g, Math.sin(i * 0.5) * 0.12, 0.45 + i * 0.85, 0, 0.55, 0.85, 0.55, i % 2 ? 0x9a7048 : 0x8a6038); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const l = box(g, Math.sin(a) * 1.1, 4.4, Math.cos(a) * 1.1, 0.5, 0.12, 2.2, i % 2 ? 0x4fae66 : 0x3f9a58); l.rotation.y = a; l.rotation.x = 0.35; } box(g, 0, 4.5, 0, 0.6, 0.4, 0.6, 0x6b4a2a); circ(x, z, 0.6 * s); }
+function obelisk(x, z, h = 5) { const g = grp(x, 0, z); occl.push(g); box(g, 0, 0.25, 0, 1.4, 0.5, 1.4, 0xc49a5e); box(g, 0, 0.5 + h / 2, 0, 0.8, h, 0.8, 0xe2c27e); box(g, 0, h + 0.75, 0, 0.5, 0.5, 0.5, 0xffc850, false, { emissive: 0xffb020, emissiveIntensity: 0.4 }, true); for (let i = 0; i < 4; i++) box(g, 0, 1.4 + i * 0.9, 0.41, 0.36, 0.12, 0.02, 0x3f6fd8, false); circ(x, z, 0.7); }
+function tablet() { const g = new THREE.Group(); box(g, 0, 0.35, 0, 0.62, 0.62, 0.14, 0xd9c08a); for (let i = 0; i < 3; i++) box(g, -0.12 + i * 0.12, 0.42, 0.075, 0.07, 0.24, 0.02, 0x3f6fd8, false, { emissive: 0x3f6fd8, emissiveIntensity: 0.5 }, true); return g; }
+function buildRuins() {
+  area(-28, 28, RZ - 24, RZ + 24, 'ruins'); area(-3, 3, RZ + 24, RZ + 31, 'dock5');
+  box(scene, 0, -1.4, RZ, 56, 2.6, 48, 0xb08a50); box(scene, 0, -0.15, RZ, 56, 0.3, 48, 0xf0d9a0);
+  box(scene, 20, 0.0, RZ, 16, 0.06, 48, 0xd9a066, false); for (let i = 0; i < 14; i++) box(scene, 15 + rnd() * 12, 0.05, RZ - 22 + rnd() * 44, 0.8, 0.06, 0.8, 0xc48a50, false);
+  // shallow oasis pool with palms
+  RU.pool = box(scene, -8, 0.02, RZ + 2, 10, 0.05, 8, 0x5bbad5, false, { roughness: 0.15, metalness: 0.1 }); box(scene, -8, 0.01, RZ + 2, 11, 0.04, 9, 0xe2c27e, false);
+  for (let i = 0; i < 12; i++) box(scene, 0, 0.05, RZ + 24.5 + i * 0.55, 6, 0.18, 0.5, i % 2 ? 0xd9a76c : 0xc89660);
+  RU.ship = shipModel(0, RZ + 35, 0);
+  path(-4, RZ + 18, 3.2, 12, 0xe2c896); path(-10, RZ + 10, 24, 3.2, 0xe2c896); path(-10, RZ - 2, 3.2, 22, 0xe2c896); path(-2, RZ - 12, 18, 3.2, 0xe2c896);
+  // quicksand river (Valley of Kings border)
+  waters.push({ x0: 6, x1: 14, z0: RZ - 24, z1: RZ + 24, sand: true }); RU.sand = box(scene, 10, 0.02, RZ, 8, 0.1, 48, 0xb8894a, false, { roughness: 1 }, true);
+  RU.swirl = []; for (let i = 0; i < 8; i++) RU.swirl.push(box(scene, 7 + rnd() * 6, 0.09, RZ - 22 + i * 6, 1.4, 0.03, 0.3, 0x9a7038, false, {}, true));
+  const cols = [6.8, 8.1, 9.4, 10.7, 12.0, 13.3], rowsZ = [RZ - 1.3, RZ, RZ + 1.3];
+  cols.forEach((x, c) => rowsZ.forEach((z, r) => { const pl = plat(x, z, 1.1, 1.1, 0.35, 0xe2c27e, 0xa8824e, { stone: true, r, c, bad: false, sunk: false }); pl.on = false; pl.mesh.position.y = -0.45; stones5.push(pl); }));
+  // great step pyramid (NW)
+  const py = grp(-18, 0, RZ - 18); occl.push(py);
+  [[20, 12], [16, 9.6], [12, 7.2], [8, 4.8], [4, 2.4]].forEach(([w, d], i) => box(py, 0, 1 + i * 2, 0, w, 2, d, i % 2 ? 0xd9b26a : 0xe2c27e));
+  box(py, 0, 10.6, 0, 1.6, 1.2, 1.2, 0xffc850, false, { emissive: 0xffb020, emissiveIntensity: 0.5 }, true); box(py, 0, 1.6, 6.02, 2.2, 3.2, 0.1, 0x3a2a1a, false);
+  solid(-28, -8, RZ - 24, RZ - 12);
+  for (const z of [RZ - 4, RZ - 10]) { box(scene, -22, 1.2, z, 0.9, 2.4, 0.9, 0xe2c27e); box(scene, -22, 2.5, z, 1.2, 0.3, 1.2, 0xd9b26a); circ(-22, z, 0.6); }
+  // sun temple (NE, in the Valley of Kings)
+  const tp = grp(21, 0, RZ - 13); occl.push(tp);
+  box(tp, 0, 0.5, 0, 14, 1, 12, 0xd9b26a); for (const x of [-5.5, -2.75, 0, 2.75, 5.5]) for (const z of [-4.5, 4.5]) box(tp, x, 3.5, z, 0.9, 5, 0.9, 0xe9d3a0);
+  box(tp, 0, 6.4, 0, 14, 0.8, 11, 0xd9b26a); box(tp, 0, 7.2, 0, 10, 0.8, 8, 0xe2c27e); box(tp, 0, 7.9, 0, 5, 0.6, 4, 0xffc850, false, { emissive: 0xffb020, emissiveIntensity: 0.35 }, true); box(tp, 0, 3, 0, 8, 5, 6, 0x8a6a44);
+  solid(14, 28, RZ - 19, RZ - 7);
+  plat(26, RZ - 2, 3, 3, 3, 0xe2c27e, 0xb08a50); plat(23.2, RZ + 0.2, 1.6, 1.6, 1, 0xe9d3a0, 0xb08a50); plat(23.2, RZ - 2.2, 1.6, 1.6, 2, 0xe9d3a0, 0xb08a50);
+  // hidden tomb behind the north door
+  areas.push(RU.room = { x0: -6, x1: 6, z0: RZ - 34, z1: RZ - 23.6, tag: 'tomb', on: false });
+  box(scene, 0, -0.25, RZ - 29, 12, 0.5, 11, 0xc49a5e); for (const [x, z, w, d] of [[0, RZ - 34.3, 12.6, 0.6], [-6.3, RZ - 29, 0.6, 11], [6.3, RZ - 29, 0.6, 11]]) box(scene, x, 1.4, z, w, 2.8, d, 0xb08a50);
+  for (let i = 0; i < 5; i++) box(scene, -4 + i * 2, 1.6, RZ - 33.95, 0.9, 0.9, 0.04, 0x3f6fd8, false, { emissive: 0x3f6fd8, emissiveIntensity: 0.4 }, true);
+  RU.door = box(scene, 0, 1.5, RZ - 23.7, 3, 3, 0.4, 0x8a6a44, true, { emissive: 0xffb020, emissiveIntensity: 0.15 }, true); for (const x of [-2, 2]) box(scene, x, 1.8, RZ - 23.7, 0.8, 3.6, 0.8, 0xe2c27e);
+  box(scene, 0, 3.75, RZ - 23.7, 5, 0.5, 1, 0xd9b26a);
+  for (let i = 0; i < 6; i++) gem(scene, -4 + rnd() * 8, 0.6, RZ - 32 + rnd() * 6, 0.45, 0xffc850);
+  // village & bazaar
+  mudHouse(-16, RZ + 17, 0xc0563a); mudHouse(-24, RZ + 8, 0x3f8fd8); mudHouse(-2, RZ + 22.5, 0x5aa070);
+  const st = grp(-14, 0, RZ + 13.4); box(st, 0, 0.5, 0, 3.4, 1, 1.4, 0xb9844c); for (const x of [-1.6, 1.6]) box(st, x, 1.5, 0.6, 0.14, 3, 0.14, 0x7a5338); box(st, 0, 3, 0.4, 3.8, 0.2, 2, 0xd96b6b); box(st, 0, 3.12, 0.4, 3.8, 0.06, 0.4, 0xffe08a); for (const [x, c] of [[-1, 0xe8584a], [0, 0xf2994a], [1, 0xffc850]]) box(st, x, 1.15, 0, 0.6, 0.3, 0.6, c); solid(-15.8, -12.2, RZ + 12.6, RZ + 14.2);
+  const dig = grp(-21, 0, RZ + 1); occl.push(dig); box(dig, 0, 1.2, 0, 3, 2.4, 3, 0xf1e6c8); box(dig, 0, 2.6, 0, 3.4, 0.4, 3.4, 0xd9b26a); box(dig, 0, 0.6, -1.55, 1.2, 1.2, 0.1, 0x6b4a2a, false); solid(-22.5, -19.5, RZ - 0.5, RZ + 2.5);
+  const scribe = grp(-6, 0, RZ + 5); occl.push(scribe); box(scribe, 0, 0.4, 0, 6, 0.8, 4, 0xd9b27a); for (const [x, z] of [[-2.8, -1.8], [2.8, -1.8], [-2.8, 1.8], [2.8, 1.8]]) box(scribe, x, 1.8, z, 0.3, 2.8, 0.3, 0xe9d3a0); box(scribe, 0, 3.3, 0, 6.4, 0.25, 4.4, 0x3f6fd8); box(scribe, 0, 1.1, 0, 2, 0.6, 1, 0xe9d3a0); solid(-9, -3, RZ + 3, RZ + 7);
+  [[-26, RZ + 22, 1], [-20, RZ + 23, 0.9], [-27, RZ - 2, 0.9], [-26, RZ + 14, 0.85], [4, RZ + 14, 0.8], [-12, RZ - 8, 0.9], [2, RZ - 6, 0.85], [-14, RZ + 6.5, 0.8], [-2, RZ + 6.5, 0.75]].forEach((q) => palmTree(...q));
+  obelisk(-4, RZ - 18); obelisk(3, RZ - 20); obelisk(17, RZ + 10, 4); obelisk(25, RZ + 22, 4);
+  for (let i = 0; i < 8; i++) { const x = -26 + rnd() * 30, z = RZ - 10 + rnd() * 32; box(scene, x, 0.2, z, 0.9, 0.4, 0.7, 0xe2c27e); }
+  // NPCs
+  const npc = (id, x, z, spec, kind, rot = 0) => { const g = character(spec, kind); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); circ(x, z, 0.6); NPC[id] = g; return g; };
+  npc('nefa', -4, RZ + 18.5, { skin: 0xb5794f, hair: 0x14141c, shirt: 0xffffff, pants: 0x3f6fd8, acc: 0, hat: '' }, 'king', 0);
+  npc('kiko', -9, RZ + 21, { skin: 0xc98d64, hair: 0x2b2429, shirt: 0xf2994a, pants: 0x6a8ad8, acc: 0, hat: '' }, '', -0.3); NPC.kiko.scale.setScalar(0.8);
+  npc('zara', -14, RZ + 11.6, { skin: 0xa86b4c, hair: 0x2b2429, shirt: 0xd66ba0, pants: 0x6a5a8a, acc: 0, hat: '' }, 'apron', 0);
+  npc('arka', -21, RZ - 1.2, { skin: 0xf1c9a5, hair: 0x8a5a34, shirt: 0xd9b46a, pants: 0x6b4f36, acc: 0, hat: '' }, 'hatnpc', 0.2);
+  npc('sena', -22, RZ - 6.5, { skin: 0xc98d64, hair: 0x2b2429, shirt: 0x3f8fd8, pants: 0x3d4f6b, acc: 0, hat: '' }, 'hatnpc', 0.3);
+  npc('amon', -6, RZ + 8, { skin: 0xb5794f, hair: 0x14141c, shirt: 0xffffff, pants: 0xd9b46a, acc: 0, hat: '' }, '', 0);
+  npc('laila', 3, RZ + 10, { skin: 0xd9a07a, hair: 0xeeeeee, shirt: 0x7b62d8, pants: 0x5a4a3a, acc: 0, hat: '' }, 'elder', -0.3);
+  npc('nuri', -14, RZ - 3, { skin: 0xe6b287, hair: 0x5a3a28, shirt: 0x5aa070, pants: 0x6b4f36, acc: 0, hat: '' }, 'hatnpc', 0.2);
+  npc('rafi', 4, RZ + 2.5, { skin: 0xa86b4c, hair: 0x2b2429, shirt: 0xc0563a, pants: 0x3a3038, acc: 0, hat: '' }, 'hatnpc', -0.5);
+  npc('omar', -20, RZ + 20, { skin: 0xc98d64, hair: 0x2b2429, shirt: 0x4f86e8, pants: 0x3d4f6b, acc: 0, hat: '' }, 'apron', 0.2);
+  const mon = (id, kind, x, z, rot = 0, sc = 1) => { const g = monsterModel(kind); g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(sc); scene.add(g); NPC[id] = g; circ(x, z, kind === 'sphinx' ? 2.6 : 1.2); return g; };
+  mon('r_m1', 'scorpion', -1, RZ - 1, 0.4); mon('r_m2', 'mummy', -17, RZ - 9, 0.2); mon('r_m3', 'statue', 19, RZ + 4, -0.3); mon('r_boss', 'sphinx', 0, RZ - 16, 0);
+  const chest = (x, z, y = 0, secret = false) => { const g = grp(x, y, z); if (!secret) box(g, 0, 0.1, 0, 2.4, 0.2, 2.0, 0xe4b75b); box(g, 0, 0.62, 0, 1.6, 0.8, 1.05, secret ? 0x5a4a8a : 0x8d5639); const lid = grp(0, 1.02, -0.52, g); box(lid, 0, 0.12, 0.52, 1.66, 0.28, 1.1, secret ? 0x7a68b8 : 0xbc7947); for (const xx of [-0.6, 0.6]) box(g, xx, 0.64, 0.54, 0.16, 0.86, 0.08, 0xf4c355); box(g, 0, 0.8, 0.56, 0.26, 0.3, 0.1, 0xffda72); g.userData.lid = lid; if (!y) circ(x, z, 0.9); return g; };
+  NPC.r_c1 = chest(-26, RZ + 4); NPC.r_c2 = chest(23, RZ + 15); NPC.r_x1 = chest(26, RZ - 2, 3, true); NPC.r_x2 = chest(3.5, RZ - 31, 0, true);
+  RU.tabs = [[-26, RZ + 23.5], [-26.5, RZ - 6], [4.5, RZ - 22], [-12, RZ + 23.5], [-1, RZ + 7.5]].map(([x, z], k) => { const g = tablet(); g.position.set(x, 0, z); g.rotation.y = rnd() * 6; scene.add(g); return { k, g, x, z }; });
+  // drifting sand near the player
+  RU.dust = []; for (let i = 0; i < 40; i++) { const b = box(scene, 0, -50, 0, 0.1, 0.1, 0.1, 0xf3d9a0, false, {}, true); RU.dust.push({ b, ox: (rnd() - 0.5) * 34, oz: (rnd() - 0.5) * 30, y: rnd() * 6, sp: 1.5 + rnd() * 2 }); }
+}
+function defineTargets5() {
+  const st = (id) => !W5().stars[id];
+  const T5 = (o) => { o.w = 5; return T(o); };
+  T5({ id: 'r_nefa', x: -4, z: RZ + 18.5, mark: () => !F5().intro, label: () => X('Ratu Nefa · bicara', 'Queen Nefa · talk'), act: talkNefa });
+  T5({ id: 'r_kiko', x: -9, z: RZ + 21, mark: () => F5().intro && (F5().tabQ === 0 || (F5().tabQ === 1 && F5().tabs.length === 5)), label: () => X('Kiko · bicara', 'Kiko · talk'), act: talkKiko });
+  T5({ id: 'r_shop', x: -20, z: RZ + 20, label: () => X('Trader Omar · Toko', 'Trader Omar · Shop'), act: openShop });
+  T5({ id: 'r_ship', x: 0, z: RZ + 28.5, r: 3.4, label: () => X('Kapal · berlayar', 'Ship · sail'), act: () => shipMenu(5) });
+  T5({ id: 'r_c1', x: -26, z: RZ + 4, num: 1, mark: () => st('r_c1'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('r_c1') });
+  T5({ id: 'r_market', x: -14, z: RZ + 11.6, num: 2, mark: () => st('r_market'), label: () => X('Pedagang Zara · Pasar Rempah', 'Merchant Zara · Spice Bazaar'), act: talkZara });
+  T5({ id: 'r_roman', x: -6, z: RZ + 8, num: 3, mark: () => st('r_roman'), label: () => X('Juru Tulis Amon · Angka Romawi', 'Scribe Amon · Roman Numerals'), act: talkAmon });
+  T5({ id: 'r_read', x: 3, z: RZ + 10, num: 4, mark: () => st('r_read'), label: () => X('Nenek Laila · Gulungan Kuno', 'Grandma Laila · Ancient Scroll'), act: talkLaila });
+  T5({ id: 'r_trivia', x: -21, z: RZ - 1.2, num: 5, mark: () => st('r_trivia'), label: () => X('Profesor Arka · Prasasti Pengetahuan', 'Professor Arka · Knowledge Tablets'), act: talkArka });
+  T5({ id: 'r_m1', x: -1, z: RZ - 1, num: 6, r: 3, mark: () => !F5().monsters.r_m1, avail: () => !F5().monsters.r_m1, label: () => X('Kalajengking Pasir · duel', 'Sand Scorpion · duel'), act: () => startDuel('r_m1') });
+  T5({ id: 'r_who', x: -14, z: RZ - 3, num: 7, mark: () => st('r_who'), label: () => X('Pemandu Nuri · Siapakah Aku?', 'Guide Nuri · Who Am I?'), act: talkNuri });
+  T5({ id: 'r_geo', x: -22, z: RZ - 6.5, num: 8, mark: () => st('r_geo'), label: () => X('Arsitek Sena · Bangun Kuil', 'Architect Sena · Build the Temple'), act: talkSena });
+  T5({ id: 'r_m2', x: -17, z: RZ - 9, num: 9, r: 3, mark: () => !F5().monsters.r_m2, avail: () => !F5().monsters.r_m2, label: () => X('Mumi Kabut · duel', 'Fog Mummy · duel'), act: () => startDuel('r_m2') });
+  T5({ id: 'r_path', x: 4, z: RZ + 2.5, num: 10, mark: () => !F5().path, label: () => X('Penjaga Pasir Rafi · Batu Pasir', 'Sand Keeper Rafi · Sand Stones'), act: talkRafi });
+  T5({ id: 'r_m3', x: 19, z: RZ + 4, num: 11, r: 3.2, mark: () => !F5().monsters.r_m3, avail: () => !F5().monsters.r_m3, label: () => X('Patung Penjaga · duel', 'Guardian Statue · duel'), act: () => startDuel('r_m3') });
+  T5({ id: 'r_c2', x: 23, z: RZ + 15, num: 12, mark: () => st('r_c2'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('r_c2') });
+  T5({ id: 'r_code', x: 0, z: RZ - 22, num: 13, r: 3, mark: () => !F5().door, label: () => X('Pintu Makam · kode', 'Tomb Door · code'), act: talkTombDoor });
+  T5({ id: 'r_x1', x: 26, z: RZ - 2, y: 3, mark: () => !F5().secrets.includes('r_x1'), avail: () => !F5().secrets.includes('r_x1'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('r_x1') });
+  T5({ id: 'r_x2', x: 3.5, z: RZ - 31, mark: () => !F5().secrets.includes('r_x2'), avail: () => !F5().secrets.includes('r_x2'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('r_x2') });
+  T5({ id: 'r_boss', x: 0, z: RZ - 16, r: 4.6, mark: () => !F5().boss && stars5Total() >= BOSS_STARS, avail: () => !F5().boss, label: () => X('Sphinx Bayangan · bos', 'Shadow Sphinx · boss'), act: talkSphinx });
+  targets.filter((t) => t.w === 5 && t.mark).forEach(addMarker);
+}
+function objective5() {
+  const f = F5();
+  if (!f.intro) return [X('Temui Ratu Nefa', 'Meet Queen Nefa'), X('Ia menunggu di pasar oasis dekat dermaga.', 'She waits at the oasis bazaar by the dock.')];
+  if (f.boss) return [X('Kristal Sejarah kembali!', 'History Crystal restored!'), (S.hat === 'sun' ? X('Mahkota Matahari sudah kamu pakai. Future City segera hadir.', 'You are wearing the Sun Crown. Future City is coming soon.') : X('Pakai Mahkota Matahari dari Tas. Future City segera hadir.', 'Wear the Sun Crown from your Bag. Future City is coming soon.'))];
+  if (stars5Total() >= BOSS_STARS) return [X('Tantang Sphinx Bayangan', 'Challenge the Shadow Sphinx'), X('Ia berjaga di depan makam, di utara.', 'It guards the tomb up north.')];
+  if (!f.path) return [X(`Kumpulkan ${BOSS_STARS}★`, `Collect ${BOSS_STARS}★`), X('Penjaga Pasir Rafi (10) membuka jalan ke Lembah Raja.', 'Sand Keeper Rafi (10) opens the way to the Valley of Kings.')];
+  return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Sphinx Bayangan`, `Collect ${BOSS_STARS}★ to face the Shadow Sphinx`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
+}
+function refreshWorld5() {
+  const f = F5();
+  ['r_c1', 'r_c2', 'r_x1', 'r_x2'].forEach((k) => { const done = k.includes('x') ? f.secrets.includes(k) : !!W5().stars[k]; NPC[k].userData.lid.rotation.x = done ? -1.1 : 0; });
+  RU.room.on = f.door; RU.door.visible = !f.door;
+  ['r_m1', 'r_m2', 'r_m3', 'r_boss'].forEach((k) => { const gone = k === 'r_boss' ? f.boss : !!f.monsters[k]; if (!(duel && duel.id === k)) NPC[k].visible = !gone; colliders.forEach((c) => { if (!c.rect && Math.abs(c.x - NPC[k].position.x) < 0.01 && Math.abs(c.z - NPC[k].position.z) < 0.01) c.off = gone; }); });
+  RU.tabs.forEach((tb) => { const got = f.tabs.includes(tb.k); tb.g.visible = !got || f.tabQ === 2; if (got && f.tabQ === 2) { tb.g.position.set(-11 + tb.k * 0.8, 0.9, RZ + 22.6); tb.g.rotation.y = 0; } });
+  stones5.forEach((st) => { if (f.path && !path5Run) { st.on = true; st.sunk = false; st.bad = false; st.mesh.position.y = 0; if (st.label) { st.mesh.remove(st.label); st.label = null; } } else if (!path5Run) { st.on = false; st.mesh.position.y = -0.45; } });
+}
+const NEFA = () => ['Ratu Nefa', X('Penjaga oasis', 'Keeper of the oasis'), '#3f6fd8'];
+function intro5() {
+  F5().intro = true; save(); refreshWorld();
+  talk([
+    P_(...NEFA(), X(`Selamat datang di Ancient Ruins, ${S.name}! Sphinx Bayangan menyimpan Kristal Sejarah di depan makam raja. Sejak itu tulisan di prasasti kami memudar, dan warga lupa sejarah, angka Romawi, bahkan cara membangun kuil.`, `Welcome to Ancient Ruins, ${S.name}! The Shadow Sphinx guards the History Crystal by the royal tomb. Since then the writing on our tablets has faded, and we forgot history, Roman numerals, even how to build temples.`)),
+    P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Hahaha! Semua sejarah akan terkubur pasir. Tak ada yang akan ingat lagi!', 'Hahaha! All of history will be buried in sand. No one will remember!')),
+    P_(...NEFA(), X(`Bantu warga, kumpulkan ${BOSS_STARS} bintang. Penjaga Pasir Rafi bisa membuka jalan melewati pasir hisap ke Lembah Raja. Kalahkan Sphinx dan ada hadiah istimewa untukmu!`, `Help the villagers and collect ${BOSS_STARS} stars. Sand Keeper Rafi can open the way across the quicksand to the Valley of Kings. Beat the Sphinx and a special reward is yours!`))
+  ]);
+}
+function talkNefa() { if (!F5().intro) return intro5(); talk([P_(...NEFA(), F5().boss ? X('Prasasti kami bersinar lagi berkat kamu. Mahkota Matahari itu cocok sekali untukmu!', 'Our tablets shine again thanks to you. The Sun Crown suits you!') : X(`Bintang Ancient Ruins ${stars5Total()}/39. Butuh ${BOSS_STARS} untuk melawan Sphinx Bayangan.`, `Ancient Ruins stars ${stars5Total()}/39. You need ${BOSS_STARS} to face the Shadow Sphinx.`))]); }
+function talkKiko() {
+  const f = F5(), Kk = ['Kiko', X('Anak pasar oasis', 'Oasis bazaar kid'), '#f2994a'];
+  if (f.tabQ === 0) { f.tabQ = 1; save(); refreshWorld(); return talk([P_(...Kk, X('Prasasti kakekku pecah jadi lima keping dan tertiup badai pasir! Ada yang sampai ke dekat piramida dan makam. Tolong kumpulkan, ya!', "My grandpa's tablet broke into five pieces and the sandstorm blew them away! Some landed near the pyramid and the tomb. Please collect them!"))]); }
+  if (f.tabQ === 1 && f.tabs.length === 5) { f.tabQ = 2; gain(80, 50); S.inv.shield++; S.inv.f50++; save(); refreshWorld(); return talk([P_(...Kk, X('Prasastinya utuh lagi! Ini 80 koin, sebuah Perisai, dan satu 50 : 50 untukmu.', 'The tablet is whole again! Here are 80 coins, a Shield and a 50 : 50.'))]); }
+  if (f.tabQ === 1) return talk([P_(...Kk, X(`Sudah ketemu ${f.tabs.length}/5 keping. Lihat di peta, ya.`, `Found ${f.tabs.length}/5 pieces. Check the map.`))]);
+  talk([P_(...Kk, X('Kakek senang sekali prasastinya kembali!', 'Grandpa is so happy to have the tablet back!'))]);
+}
+function talkZara() { talk([P_('Pedagang Zara', X('Penjual rempah', 'Spice seller'), '#d66ba0', X('Kafilah datang dan pasar ramai sekali! Bantu aku menghitung harga dan kembalian.', 'A caravan arrived and the bazaar is so busy! Help me count prices and change.'))], [{ label: X('Ayo bantu', "Let's help"), fn: () => runMarket(who('Pedagang Zara', X('Penjual rempah', 'Spice seller'), '#d66ba0'), 'r_market', [['Kurma', 'Dates'], ['Rempah', 'Spices'], ['Kain Tenun', 'Woven Cloth'], ['Teh Mint', 'Mint Tea'], ['Lampu Minyak', 'Oil Lamp'], ['Kendi', 'Clay Jug'], ['Madu', 'Honey'], ['Roti Pipih', 'Flatbread']]) }, { label: X('Nanti dulu', 'Later') }]); }
+// Roman numerals
+const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+const roman = (n) => { let s = ''; for (const [v, r] of ROMAN) while (n >= v) { s += r; n -= v; } return s; };
+const tabletVis = (t) => `<div class="display" style="background:#e9d3a0;color:#5a3a1a;font-size:30px;letter-spacing:4px;font-family:Georgia,serif;border:3px solid #b08a50">${esc(t)}</div>`;
+function romanRound(i) {
+  const L = S.level, max = L === 1 ? 39 : L === 2 ? 399 : 3999;
+  const hint = X('I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. Huruf kecil di depan huruf besar berarti dikurangi (IV = 4).', 'I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. A smaller letter before a bigger one is subtracted (IV = 4).');
+  if (i === 0) { const n = R(L === 1 ? 4 : 14, max); return { q: X(`Prasasti ini bertuliskan angka Romawi. Berapa nilainya?`, `This tablet shows a Roman numeral. What number is it?`), a: n, hint, exp: `${roman(n)} = ${n}`, visual: tabletVis(roman(n)) }; }
+  if (i === 1) {
+    const n = R(L === 1 ? 4 : 19, max); const cand = [n, n + 1, n - 1, n + 10, n - 10, n + 5].filter((v) => v > 0 && v <= 3999);
+    const opts = [...new Set(cand.map(roman))].slice(0, 4); const sh = shuffle(opts);
+    return { q: X(`Tulisan angka Romawi untuk ${n} adalah …`, `The Roman numeral for ${n} is …`), opts: sh, a: sh.indexOf(roman(n)), hint, exp: `${n} = ${roman(n)}` };
+  }
+  if (L === 3) { const y = R(1500, 2026); return { q: X('Tahun pembangunan candi ini ditulis dengan angka Romawi. Tahun berapa?', 'The year this temple was built is written in Roman numerals. Which year?'), a: y, hint, exp: `${roman(y)} = ${y}`, visual: tabletVis(roman(y)) }; }
+  const a = R(2, L === 1 ? 15 : 60), b = R(2, L === 1 ? 15 : 60);
+  return { q: X(`Juru tulis menjumlahkan ${roman(a)} + ${roman(b)}. Berapa hasilnya? (tulis dengan angka biasa)`, `The scribe adds ${roman(a)} + ${roman(b)}. What is the answer? (use normal digits)`), a: a + b, hint: X('Ubah dulu kedua angka Romawi ke angka biasa, lalu jumlahkan.', 'Turn both Roman numerals into normal numbers first, then add.'), exp: `${roman(a)} + ${roman(b)} = ${a} + ${b} = ${a + b}`, visual: tabletVis(`${roman(a)} + ${roman(b)}`) };
+}
+function talkAmon() { talk([P_('Juru Tulis Amon', X('Penulis prasasti', 'Tablet writer'), '#d9b46a', X('Angka Romawi di prasastiku pudar dan aku lupa cara membacanya! Bantu aku 3 kali, ya.', 'The Roman numerals on my tablets faded and I forgot how to read them! Help me 3 times.'))], [{ label: X('Baca prasasti', 'Read the tablets'), fn: () => keypadPuzzle({ title: X('Angka Romawi', 'Roman Numerals'), rounds: [romanRound(0), romanRound(1), romanRound(2)], whoHtml: who('Juru Tulis Amon', X('Penulis prasasti', 'Tablet writer'), '#d9b46a'), winTitle: X('Prasasti terbaca!', 'Tablets decoded!'), winText: X('Amon bisa menulis sejarah lagi.', 'Amon can write history again.'), onWin: (sv) => setStars('r_roman', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkLaila() { const mk = () => { const set = readingSet(); return set ? { title: X('Gulungan Kuno', 'Ancient Scroll'), qs: set.qs, reading: set, whoHtml: who('Nenek Laila', X('Penjaga gulungan', 'Scroll keeper'), '#7b62d8'), onWin: (sv) => setStars('r_read', sv), regen: mk } : { title: X('Gulungan Kuno', 'Ancient Scroll'), kind: 'kata', onWin: (sv) => setStars('r_read', sv) }; }; runQuiz(mk()); }
+function talkArka() { talk([P_('Profesor Arka', X('Ahli purbakala', 'Archaeologist'), '#d9b46a', X('Prasasti di situs galian ini berisi pengetahuan tentang Indonesia dan dunia. Bantu aku membacanya!', 'The tablets at this dig hold knowledge about Indonesia and the world. Help me read them!'))], [{ label: X('Baca prasasti', 'Read the tablets'), fn: () => runQuiz({ title: X('Prasasti Pengetahuan', 'Knowledge Tablets'), kind: 'sejarah', whoHtml: who('Profesor Arka', X('Ahli purbakala', 'Archaeologist'), '#d9b46a'), onWin: (sv) => setStars('r_trivia', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkNuri() { talk([P_('Pemandu Nuri', X('Pemandu wisata reruntuhan', 'Ruins tour guide'), '#5aa070', X('Para wisatawan suka main tebak-tebakan "Siapakah aku?". Baca petunjuknya dan tebak jawabannya!', 'Visitors love the "Who am I?" game. Read the clues and guess the answer!'))], [{ label: X('Main tebakan', 'Play the riddles'), fn: () => runQuiz({ title: X('Siapakah Aku?', 'Who Am I?'), kind: 'siapa', whoHtml: who('Pemandu Nuri', X('Pemandu wisata reruntuhan', 'Ruins tour guide'), '#5aa070'), onWin: (sv) => setStars('r_who', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+// temple geometry
+const blockSVG = (w, h, lw, lh) => `<svg viewBox="0 0 220 140" style="width:200px;display:block;margin:4px auto" role="img" aria-label="${esc(X('Denah', 'Plan'))}"><rect x="30" y="20" width="${w}" height="${h}" fill="#e9d3a0" stroke="#5a3a1a" stroke-width="3"/><text x="${30 + w / 2}" y="14" text-anchor="middle" font-size="14" font-weight="800" fill="#5a3a1a">${esc(lw)}</text><text x="${36 + w}" y="${24 + h / 2}" font-size="14" font-weight="800" fill="#5a3a1a">${esc(lh)}</text></svg>`;
+const triSVG = (lb, lt) => `<svg viewBox="0 0 220 150" style="width:200px;display:block;margin:4px auto" role="img" aria-label="${esc(X('Segitiga', 'Triangle'))}"><path d="M30 130L110 20L190 130Z" fill="#e2c27e" stroke="#5a3a1a" stroke-width="3"/><path d="M110 20V130" stroke="#5a3a1a" stroke-width="2" stroke-dasharray="5 4"/><text x="110" y="146" text-anchor="middle" font-size="14" font-weight="800" fill="#5a3a1a">${esc(lb)}</text><text x="116" y="86" font-size="14" font-weight="800" fill="#5a3a1a">${esc(lt)}</text></svg>`;
+function geoRound(i) {
+  const L = S.level;
+  if (i === 0) {
+    if (L === 1) { const p = R(3, 9), l = R(2, 8); return { q: X(`Lantai kuil berbentuk persegi panjang, panjang ${p} m dan lebar ${l} m. Berapa m² luasnya?`, `The temple floor is a rectangle ${p} m long and ${l} m wide. What is its area in m²?`), a: p * l, hint: X('Luas = panjang × lebar.', 'Area = length × width.'), exp: `${p} × ${l} = ${p * l} m²`, visual: blockSVG(150, 90, `${p} m`, `${l} m`) }; }
+    const b = R(L === 2 ? 3 : 6, L === 2 ? 12 : 20) * 2, t = R(L === 2 ? 3 : 8, L === 2 ? 12 : 25);
+    return { q: X(`Satu sisi piramida berbentuk segitiga dengan alas ${b} m dan tinggi ${t} m. Berapa m² luasnya?`, `One face of the pyramid is a triangle with base ${b} m and height ${t} m. What is its area in m²?`), a: b * t / 2, hint: X('Luas segitiga = alas × tinggi : 2.', 'Triangle area = base × height ÷ 2.'), exp: `${b} × ${t} : 2 = ${b * t / 2} m²`, visual: triSVG(`${b} m`, `${t} m`) };
+  }
+  if (i === 1) {
+    if (L === 1) { const s = R(3, 12); return { q: X(`Halaman kuil berbentuk persegi dengan sisi ${s} m. Berapa m keliling pagarnya?`, `The temple yard is a square with ${s} m sides. How long is the fence around it?`), a: 4 * s, hint: X('Keliling persegi = 4 × sisi.', 'Square perimeter = 4 × side.'), exp: `4 × ${s} = ${4 * s} m`, visual: blockSVG(100, 100, `${s} m`, `${s} m`) }; }
+    if (L === 2) { const p = R(8, 30), l = R(4, 20); return { q: X(`Halaman kuil berbentuk persegi panjang ${p} m × ${l} m. Berapa m keliling pagarnya?`, `The temple yard is a ${p} m × ${l} m rectangle. How long is the fence around it?`), a: 2 * (p + l), hint: X('Keliling = 2 × (panjang + lebar).', 'Perimeter = 2 × (length + width).'), exp: `2 × (${p} + ${l}) = ${2 * (p + l)} m`, visual: blockSVG(150, 80, `${p} m`, `${l} m`) }; }
+    const p = R(12, 40), l = R(5, 25); return { q: X(`Keliling halaman kuil ${2 * (p + l)} m dan panjangnya ${p} m. Berapa m lebarnya?`, `The temple yard has a perimeter of ${2 * (p + l)} m and is ${p} m long. How wide is it?`), a: l, hint: X('Bagi keliling dengan 2, lalu kurangi panjangnya.', 'Halve the perimeter, then subtract the length.'), exp: `${2 * (p + l)} : 2 − ${p} = ${l} m`, visual: blockSVG(150, 80, `${p} m`, '? m') };
+  }
+  if (L === 1) { const p = R(2, 5), l = R(2, 4), t = R(2, 3); return { q: X(`Tumpukan batu kuil: satu lapis berisi ${p} × ${l} balok, dan ada ${t} lapis sama besar. Berapa balok seluruhnya?`, `A stack of temple stones: one layer is ${p} × ${l} blocks and there are ${t} equal layers. How many blocks in all?`), a: p * l * t, hint: X('Hitung balok satu lapis, lalu kalikan dengan banyak lapis.', 'Count one layer, then multiply by the number of layers.'), exp: `${p} × ${l} × ${t} = ${p * l * t}` }; }
+  if (L === 2) { const p = R(3, 12), l = R(2, 10), t = R(2, 8); return { q: X(`Sebuah batu kuil berbentuk balok ${p} dm × ${l} dm × ${t} dm. Berapa dm³ volumenya?`, `A temple stone is a ${p} dm × ${l} dm × ${t} dm cuboid. What is its volume in dm³?`), a: p * l * t, hint: X('Volume balok = panjang × lebar × tinggi.', 'Cuboid volume = length × width × height.'), exp: `${p} × ${l} × ${t} = ${p * l * t} dm³` }; }
+  const n = R(3, 6); const tot = n * (n + 1) * (2 * n + 1) / 6;
+  return { q: X(`Piramida bertingkat: lapis paling atas 1 balok, di bawahnya 2 × 2 balok, lalu 3 × 3, terus sampai lapis bawah ${n} × ${n}. Berapa balok seluruhnya?`, `A step pyramid: the top layer is 1 block, then 2 × 2, then 3 × 3, down to a bottom layer of ${n} × ${n}. How many blocks in all?`), a: tot, hint: X('Jumlahkan bilangan kuadrat: 1 + 4 + 9 + …', 'Add the square numbers: 1 + 4 + 9 + …'), exp: `${Array.from({ length: n }, (_, k) => (k + 1) ** 2).join(' + ')} = ${tot}` };
+}
+function talkSena() { talk([P_('Arsitek Sena', X('Pembangun kuil', 'Temple builder'), '#3f8fd8', X('Kuil ini harus diperbaiki, tapi aku lupa cara menghitung luas, keliling, dan isi batu! Bantu aku, ya.', 'This temple needs repairs, but I forgot how to work out area, perimeter and stone counts! Please help.'))], [{ label: X('Bangun kuil', 'Build the temple'), fn: () => keypadPuzzle({ title: X('Bangun Kuil', 'Build the Temple'), rounds: [geoRound(0), geoRound(1), geoRound(2)], whoHtml: who('Arsitek Sena', X('Pembangun kuil', 'Temple builder'), '#3f8fd8'), winTitle: X('Kuil berdiri kokoh!', 'The temple stands strong!'), winText: X('Sena bisa memperbaiki kuil lagi.', 'Sena can repair the temple again.'), onWin: (sv) => setStars('r_geo', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkTombDoor() {
+  const D = [X('Pintu Makam', 'Tomb Door'), X('Makam raja kuno', 'Ancient royal tomb'), '#d9b46a'];
+  if (F5().door) return talk([P_(...D, X(`Makam sudah terbuka. ${starStr(W5().stars.r_code || 0)}`, `The tomb is open. ${starStr(W5().stars.r_code || 0)}`))], (W5().stars.r_code || 0) < 3 ? [{ label: X('Pecahkan kode lagi', 'Crack codes again'), fn: runTombDoor }, { label: X('Tidak', 'No') }] : null);
+  talk([P_(...D, X('Pintu batu ini dikunci tiga kode pola angka. Pecahkan untuk membuka makam raja!', 'This stone door is locked by three number-pattern codes. Crack them to open the royal tomb!'))], [{ label: X('Pecahkan kode', 'Crack the code'), fn: runTombDoor }, { label: X('Nanti dulu', 'Later') }]);
+}
+function runTombDoor() { keypadPuzzle({ title: X('Pintu Makam', 'Tomb Door'), rounds: [seqRound(), seqRound(), seqRound()], whoHtml: who(X('Pintu Makam', 'Tomb Door'), X('Makam raja kuno', 'Ancient royal tomb'), '#d9b46a'), winTitle: X('Pintu batu bergeser!', 'The stone door slides open!'), winText: X('Masuklah ke makam di utara.', 'Enter the tomb to the north.'), onWin: (sv) => { F5().door = true; setStars('r_code', sv); }, after: () => { flash(); toast(X('Makam terbuka!', 'Tomb opened!')); } }); }
+function talkSphinx() {
+  const Sx = ['Sphinx Bayangan', X('Penjaga teka-teki', 'Keeper of riddles'), '#d9b46a'];
+  if (stars5Total() < BOSS_STARS) return talk([P_(...Sx, X(`Hanya yang berilmu boleh lewat. Kembali dengan ${BOSS_STARS} bintang (sekarang ${stars5Total()}).`, `Only the wise may pass. Return with ${BOSS_STARS} stars (now ${stars5Total()}).`))]);
+  talk([P_(...Sx, X('Jawab teka-tekiku, petualang. Jika kau menang, Kristal Sejarah dan hadiahku menjadi milikmu!', 'Answer my riddles, hero. Win, and the History Crystal and my treasure are yours!'))], [{ label: X('Mulai duel', 'Start duel'), fn: () => startDuel('r_boss') }, { label: X('Nanti dulu', 'Later') }]);
+}
+function rewardHTML5() { return `<div class="fb good"><b>${esc(X('Hadiah akhir pulau', 'Island reward'))}</b>${esc(X('Kristal Sejarah · +200 koin · Lencana Penjaga Sejarah · Mahkota Matahari (topi khusus, tidak dijual di toko)', 'History Crystal · +200 coins · History Keeper badge · Sun Crown (special hat, not sold in the shop)'))}</div>`; }
+function bossWin5() {
+  refreshWorld(); updateHUD(); flash();
+  talk([
+    P_('Sphinx Bayangan', X('Penjaga teka-teki', 'Keeper of riddles'), '#d9b46a', X('Semua teka-tekiku terjawab… Kabut di kepalaku hilang. Ambillah Kristal Sejarah, dan Mahkota Matahari ini sebagai hadiah.', 'Every riddle answered… The fog in my head is gone. Take the History Crystal, and this Sun Crown as your reward.')),
+    P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Grr… Di Future City, mesin-mesinku akan membuat semua orang lupa!', 'Grr… In Future City my machines will make everyone forget!')),
+    P_(...NEFA(), X('Prasasti kami bersinar lagi! Lima kristal sudah pulang. Ini hadiahmu:', 'Our tablets shine again! Five crystals are home. Here is your reward:'), sumHTML5() + rewardHTML5())
+  ], [{ label: X('Pakai Mahkota Matahari', 'Wear the Sun Crown'), fn: () => { S.hat = 'sun'; save(); makePlayer(); toast(X('Mahkota Matahari terpasang!', 'Sun Crown on!')); } }, { label: X('Nanti saja', 'Maybe later') }]);
+}
+function sumHTML5() { return `<div class="sumgrid"><div><b>${stars5Total()}/39</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.coins}</b>${esc(X('koin', 'coins'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div></div>`; }
+function talkRafi() {
+  const A = ['Penjaga Pasir Rafi', X('Penjaga pasir hisap', 'Quicksand keeper'), '#c0563a'];
+  if (F5().path) return talk([P_(...A, X('Batu pasir sudah aman. Main lagi untuk bintang?', 'The sand stones are safe now. Play again for stars?'))], [{ label: X('Main lagi', 'Play again'), fn: startPath5 }, { label: X('Tidak', 'No') }]);
+  startPath5();
+}
+function startPath5() {
+  const L = S.level; let rule;
+  if (L === 1) { const good = [], bad = []; for (let i = 5; i <= 60; i++) (i % 5 === 0 ? good : bad).push(i); rule = { name: X('kelipatan 5', 'multiples of 5'), gen: () => pick(good), bad: () => pick(bad) }; }
+  else if (L === 2) { const isP = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; }; const good = [], bad = []; for (let i = 2; i <= 50; i++) (isP(i) ? good : bad).push(i); rule = { name: X('bilangan prima', 'prime numbers'), gen: () => pick(good), bad: () => pick(bad) }; }
+  else { const good = [], bad = []; for (let i = 1; i <= 150; i++) (Number.isInteger(Math.sqrt(i)) ? good : bad).push(i); rule = { name: X('bilangan kuadrat', 'square numbers'), gen: () => pick(good), bad: () => pick(bad) }; }
+  let r = R(0, 2); const good = new Set();
+  for (let c = 0; c < 6; c++) { good.add(c * 3 + r); r = Math.max(0, Math.min(2, r + pick([-1, 0, 1]))); }
+  path5Run = { rule, mistakes: 0 };
+  stones5.forEach((st, i) => { st.bad = !good.has(i); st.on = true; st.sunk = false; st.mesh.position.y = 0; st.val = st.bad ? rule.bad() : rule.gen(); if (st.label) st.mesh.remove(st.label); st.label = sprite(String(st.val), '#ffffff', '#14324a', 0.9); st.label.position.set(0, 1.1, 0); st.mesh.add(st.label); });
+  Object.assign(P, { x: 5, z: RZ, y: 0, vy: 0, rot: Math.PI / 2 }); P.safe = { x: 5, z: RZ };
+  talk([P_('Penjaga Pasir Rafi', X('Penjaga pasir hisap', 'Quicksand keeper'), '#c0563a', X(`Pasir hisap ini hanya bisa diseberangi lewat batu bertuliskan ${rule.name}. Batu yang salah tenggelam dan kamu kembali ke tepi. Sampai ke sisi timur untuk menang!`, `Cross the quicksand only on stones showing ${rule.name}. Wrong stones sink and you return to the edge. Reach the east side to win!`))]);
+}
+function checkPath5() {
+  if (!path5Run) return;
+  if (P.ground && P.plat && P.plat.stone && stones5.includes(P.plat) && P.plat.bad && !P.plat.sunk) {
+    const st = P.plat; st.sunk = true; st.on = false; anims.push({ t: 0, d: 0.5, f: (q) => { st.mesh.position.y = -0.6 * q; } });
+    path5Run.mistakes++; S.mastery.hitung[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 5, z: RZ }; quietSplash = true;
+    toast(X(`${st.val} bukan ${path5Run.rule.name}. Kembali ke tepi!`, `${st.val} is not one of the ${path5Run.rule.name}. Back to the edge!`));
+  }
+  if (P.x > 14.4 && Math.abs(P.z - RZ) < 3 && P.ground) {
+    const sv = path5Run.mistakes === 0 ? 3 : path5Run.mistakes <= 2 ? 2 : 1; const nm2 = path5Run.rule.name; path5Run = null;
+    F5().path = true; setStars('r_path', sv); gain(25, 30); S.mastery.hitung[0]++; S.mastery.hitung[1]++; dailyHit('puzzle'); refreshWorld(); updateHUD(); flash();
+    talk([P_('Penjaga Pasir Rafi', X('Penjaga pasir hisap', 'Quicksand keeper'), '#c0563a', X(`Hebat! Kamu menyeberang lewat ${nm2}. ${starStr(sv)}\nSelamat datang di Lembah Raja!`, `Great! You crossed on ${nm2}. ${starStr(sv)}\nWelcome to the Valley of Kings!`))]);
+  }
+}
+
 /* ================= map & guide ================= */
 let guide = null, arrow = null;
 const DOOR_OF = { school: 'schoolIn', m3: 'caveIn', x2: 'caveIn' };
 const inSchool = (x, z) => IN(x) && z < 20, inCave = (x, z) => IN(x) && z >= 20;
 function mapPos(t) { if (IN(t.x)) { const d = doors.find((o) => o.id === (inSchool(t.x, t.z) ? 'schoolIn' : 'caveIn')); return { x: d.x, z: d.z }; } return { x: t.x, z: t.z }; }
-function stageStars(t) { return ((t.w === 4 ? S.w4 : t.w === 3 ? S.w3 : t.w === 2 ? S.w2 : S.w).stars[t.id]) || 0; }
+function stageStars(t) { return ((t.w === 5 ? S.w5 : t.w === 4 ? S.w4 : t.w === 3 ? S.w3 : t.w === 2 ? S.w2 : S.w).stars[t.id]) || 0; }
 function stageName(t) { return t.label().split(' · ')[0]; }
-function stageDone(t) { if (['m1', 'm2', 'm3'].includes(t.id)) return !!F().monsters[t.id]; if (['p_m1', 'p_m2', 'p_m3'].includes(t.id)) return !!F2().monsters[t.id]; if (t.id === 'bridge') return F().bridge; if (t.id === 'path') return F().path; if (t.id === 'code') return F().code; if (t.id === 'p_sail') return F2().sail; if (t.id === 'p_code') return F2().code; if (['c_m1', 'c_m2', 'c_m3'].includes(t.id)) return !!F3().monsters[t.id]; if (t.id === 'c_door') return F3().door; if (t.id === 'c_path') return F3().path; if (['f_m1', 'f_m2', 'f_m3'].includes(t.id)) return !!F4().monsters[t.id]; if (t.id === 'f_code') return F4().door; if (t.id === 'f_path') return F4().path; return stageStars(t) > 0; }
+function stageDone(t) { if (['m1', 'm2', 'm3'].includes(t.id)) return !!F().monsters[t.id]; if (['p_m1', 'p_m2', 'p_m3'].includes(t.id)) return !!F2().monsters[t.id]; if (t.id === 'bridge') return F().bridge; if (t.id === 'path') return F().path; if (t.id === 'code') return F().code; if (t.id === 'p_sail') return F2().sail; if (t.id === 'p_code') return F2().code; if (['c_m1', 'c_m2', 'c_m3'].includes(t.id)) return !!F3().monsters[t.id]; if (t.id === 'c_door') return F3().door; if (t.id === 'c_path') return F3().path; if (['f_m1', 'f_m2', 'f_m3'].includes(t.id)) return !!F4().monsters[t.id]; if (t.id === 'f_code') return F4().door; if (t.id === 'f_path') return F4().path; if (['r_m1', 'r_m2', 'r_m3'].includes(t.id)) return !!F5().monsters[t.id]; if (t.id === 'r_code') return F5().door; if (t.id === 'r_path') return F5().path; return stageStars(t) > 0; }
 function guidePoint() {
   if (!guide) return null;
   const gw = guide.w || 1;
-  if (gw !== WORLD()) return targets.find((t) => t.id === (WORLD() === 1 ? 'gate' : WORLD() === 2 ? 'p_ship' : WORLD() === 3 ? 'c_ship' : 'f_ship'));
+  if (gw !== WORLD()) return targets.find((t) => t.id === (WORLD() === 1 ? 'gate' : WORLD() === 2 ? 'p_ship' : WORLD() === 3 ? 'c_ship' : WORLD() === 5 ? 'r_ship' : 'f_ship'));
   const tIn = IN(guide.x), pIn = IN(P.x);
   if (tIn && !pIn) return doors.find((d) => d.id === (inSchool(guide.x, guide.z) ? 'schoolIn' : 'caveIn'));
   if (!tIn && pIn) return doors.find((d) => d.id === (inSchool(P.x, P.z) ? 'schoolOut' : 'caveOut'));
@@ -1621,12 +1877,13 @@ function openMap() {
     1: { x0: -34, x1: 34, z0: -34, z1: 34, name: 'Emerald Forest' },
     2: { x0: -331, x1: -239, z0: -28, z1: 34, name: 'Pirate Bay' },
     3: { x0: 268, x1: 332, z0: -28, z1: 34, name: 'Crystal Cavern' },
-    4: { x0: -32, x1: 32, z0: FZ - 36, z1: FZ + 34, name: 'Frozen Peaks' }
+    4: { x0: -32, x1: 32, z0: FZ - 36, z1: FZ + 34, name: 'Frozen Peaks' },
+    5: { x0: -32, x1: 32, z0: RZ - 36, z1: RZ + 34, name: 'Ancient Ruins' }
   };
   const ISLES = [['Emerald Forest', '#8fd27f', '#5fa85e'], ['Pirate Bay', '#f3dfa2', '#d9bf7a'], ['Crystal Cavern', '#b2a6d1', '#8c7fb8'], ['Frozen Peaks', '#eef6fb', '#b9d3e6'], ['Ancient Ruins', '#e6c47e', '#c9a35a'], ['Future City', '#9fb6d8', '#7a93bd'], ['Royal Kingdom', '#d9c8ff', '#b3a0e6']];
-  const unlocked = (i) => i === 0 || (i === 1 && F().boss) || (i === 2 && F2().boss) || (i === 3 && F3().boss);
-  const worldStars = (i) => [starsTotal(), stars2Total(), stars3Total(), stars4Total()][i] || 0;
-  const bossOf = (v) => ({ 1: ['boss', F().boss, starsTotal()], 2: ['p_boss', F2().boss, stars2Total()], 3: ['c_boss', F3().boss, stars3Total()], 4: ['f_boss', F4().boss, stars4Total()] }[v]);
+  const unlocked = (i) => i === 0 || (i === 1 && F().boss) || (i === 2 && F2().boss) || (i === 3 && F3().boss) || (i === 4 && F4().boss);
+  const worldStars = (i) => [starsTotal(), stars2Total(), stars3Total(), stars4Total(), stars5Total()][i] || 0;
+  const bossOf = (v) => ({ 1: ['boss', F().boss, starsTotal()], 2: ['p_boss', F2().boss, stars2Total()], 3: ['c_boss', F3().boss, stars3Total()], 4: ['f_boss', F4().boss, stars4Total()], 5: ['r_boss', F5().boss, stars5Total()] }[v]);
   // ---------- atlas drawing kit ----------
   const DEFS = `<defs><linearGradient id="kSea" x2="0" y2="1"><stop stop-color="#a5e2e8"/><stop offset="1" stop-color="#4faacb"/></linearGradient><linearGradient id="kNight" x2="0" y2="1"><stop stop-color="#5b5590"/><stop offset="1" stop-color="#26224a"/></linearGradient>
     <linearGradient id="kGrass" x2="0" y2="1"><stop stop-color="#b6df86"/><stop offset="1" stop-color="#76b66a"/></linearGradient><linearGradient id="kSand" x2="0" y2="1"><stop stop-color="#f7e6b5"/><stop offset="1" stop-color="#e2c27e"/></linearGradient>
@@ -1646,7 +1903,7 @@ function openMap() {
   const rr = (x0, y0, x1, y1, r = 40) => `M${x0 + r} ${y0}L${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}L${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}Z`;
   openSheet({
     render() {
-      const isW = tab === 'world', pct = Math.round(([0, 1, 2, 3].reduce((a, i) => a + worldStars(i), 0)) / (39 * 7) * 100);
+      const isW = tab === 'world', pct = Math.round(([0, 1, 2, 3, 4].reduce((a, i) => a + worldStars(i), 0)) / (39 * 7) * 100);
       const head = `<div class="atlashead"><div><div class="atlaskick">KENSEI ISLAND</div><div class="atlastitle">${esc(X('ATLAS PETUALANGAN', 'ADVENTURE ATLAS'))}</div></div><button class="lang" data-a="close">${esc(X('Tutup', 'Close'))}</button></div>
         <div class="atlastabs"><button class="${!isW ? 'on' : ''}" data-a="tab" data-v="island">🏝 ${esc(X('Pulau', 'Island'))}</button><button class="${isW ? 'on' : ''}" data-a="tab" data-v="world">🌍 ${esc(X('Dunia', 'World'))}</button></div>
         <div class="atlasprog">${esc(isW ? X(`Kristal ${S.crystals}/7 · Petualangan ${pct}%`, `Crystals ${S.crystals}/7 · Adventure ${pct}%`) : `${CFG[view].name} · ★ ${worldStars(view - 1)}/39`)}</div>`;
@@ -1707,7 +1964,7 @@ function openMap() {
         [[278, 6, '#b48cff', '#7a5ad8'], [322, 4], [290, -2, '#ff9ad5', '#d85aa8'], [318, 18, '#b48cff', '#7a5ad8'], [284, 18]].forEach(([x, z, a, b]) => { svg += crystalIc(sx(x), sy(z), 0.75, a, b); });
         [[288, 17, '#d88a6a'], [312, 17, '#5aa070']].forEach(([x, z, cc]) => { svg += house(sx(x), sy(z), cc, 0.55); });
         svg += chip(sx(300), sy(22.5), X('Kemah', 'Camp'), true) + chip(sx(305), sy(-5), X('Danau', 'Lake'), true) + chip(sx(300), sy(-25), X('Mesin Kristal', 'Crystal Engine'), true) + chip(sx(270), sy(-10.5), X('Lorong', 'Tunnel'), true);
-      } else {
+      } else if (view === 4) {
         const f = F4();
         svg += land(R2(-28, FZ - 24, 6, FZ + 24, 44), 'url(#kSnow)', '#ffffff') + land(R2(14, FZ - 24, 28, FZ + 24, 30), '#6a5a62', '#8a7a82');
         svg += band(6, FZ - 24, 14, FZ + 24, '#ff7a2a', 'stroke="#ffb36b" stroke-width="4"') + band(-3, FZ + 24, 3, FZ + 31, '#c89660');
@@ -1720,11 +1977,26 @@ function openMap() {
         [[-16, FZ + 17, '#d96b6b'], [-24, FZ + 8, '#3f8fd8'], [-2, FZ + 22.5, '#5aa070']].forEach(([x, z, cc]) => { svg += house(sx(x), sy(z), cc, 0.6); });
         svg += chip(sx(-12), sy(FZ + 27), X('Desa Salju', 'Snow Village')) + chip(sx(-18), sy(FZ - 26), X('Puncak Salju', 'Snow Peaks')) + chip(sx(21), sy(FZ - 26), 'Thunder Volcano', true) + chip(sx(10), sy(FZ + 17), X('Sungai Lava', 'Lava River'), true) + chip(sx(0), sy(FZ - 35.5), X('Gua Es', 'Ice Cave'));
       }
+      if (view === 5) {
+        const f = F5();
+        svg += land(R2(-28, RZ - 24, 6, RZ + 24, 44), 'url(#kSand)', '#fff1c7') + land(R2(14, RZ - 24, 28, RZ + 24, 30), '#e0a868', '#f0c890');
+        svg += band(6, RZ - 24, 14, RZ + 24, '#b8894a', 'stroke="#d9b07a" stroke-width="4"') + band(-3, RZ + 24, 3, RZ + 31, '#c89660');
+        if (f.path) svg += band(6.2, RZ - 2, 13.8, RZ + 2, '#e2c27e', 'rx="4"');
+        if (f.door) svg += band(-6, RZ - 34, 6, RZ - 23.6, '#c49a5e', 'rx="10" stroke="#e9d3a0" stroke-width="5"');
+        svg += band(-13, RZ - 2, -3, RZ + 6, '#5bbad5', 'rx="10" stroke="#a8e4e2" stroke-width="4"');
+        const pyr = (x, y, s2) => `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s2})"><path d="M-60 26L0 -56L60 26Z" fill="#e2b866"/><path d="M0 -56L60 26L14 26Z" fill="#000" opacity=".15"/><path d="M-36 -6H36M-20 -28H20" stroke="#c9a35a" stroke-width="4"/></g>`;
+        const temple = (x, y, s2) => `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s2})"><path d="M-50 -30H50L0 -54Z" fill="#d8aa52"/>${[-38, -14, 10, 34].map((dx) => `<rect x="${dx}" y="-30" width="8" height="46" fill="#f1e2bc"/>`).join('')}<rect x="-54" y="16" width="108" height="10" fill="#c9a35a"/></g>`;
+        svg += pyr(sx(-18), sy(RZ - 16), 1.0) + temple(sx(21), sy(RZ - 11), 0.95);
+        [[-26, RZ + 22], [-27, RZ - 2], [-26, RZ + 14], [4, RZ + 14], [-12, RZ - 8], [2, RZ - 6]].forEach(([x, z]) => { svg += palm(sx(x), sy(z), 0.6); });
+        [[-16, RZ + 17, '#c0563a'], [-24, RZ + 8, '#3f8fd8'], [-2, RZ + 22.5, '#5aa070']].forEach(([x, z, cc]) => { svg += house(sx(x), sy(z), cc, 0.6); });
+        svg += chip(sx(-12), sy(RZ + 27), X('Pasar Oasis', 'Oasis Bazaar')) + chip(sx(-18), sy(RZ - 26), X('Piramida', 'Pyramid')) + chip(sx(21), sy(RZ - 26), X('Lembah Raja', 'Valley of Kings')) + chip(sx(10), sy(RZ + 17), X('Pasir Hisap', 'Quicksand')) + chip(sx(0), sy(RZ - 35), X('Makam', 'Tomb'));
+      }
       // side quest items (crystal diamonds)
       const side = [];
       if (view === 1) { const f = F(); if (f.gemsQ === 1) NPC.gems.forEach((g) => { if (!f.gems.includes(g.k) && !IN(g.x)) side.push([g.x, g.z, '#4ee0bb', '#159eab']); }); if (f.chicksQ === 1) NPC.chicks.forEach((ch) => { if (!f.chicks.includes(ch.k)) side.push([ch.x, ch.z, '#ffe08a', '#e0b040']); }); }
       else if (view === 2) { const f = F2(); if (f.shellsQ === 1) PB.shells.forEach((sh) => { if (!f.shells.includes(sh.k)) side.push([sh.x, sh.z, '#ffb3c7', '#e07a9a']); }); }
       else if (view === 3) { const f = F3(); if (f.coresQ === 1) CV.cores.forEach((co) => { if (!f.cores.includes(co.k)) side.push([co.x, co.z, '#7de0f0', '#3fa8c8']); }); }
+      else if (view === 5) { const f = F5(); if (f.tabQ === 1) RU.tabs.forEach((tb) => { if (!f.tabs.includes(tb.k)) side.push([tb.x, tb.z, '#f1e2bc', '#3f6fd8']); }); }
       else { const f = F4(); if (f.pengQ === 1) FP.peng.forEach((pg) => { if (!f.peng.includes(pg.k)) side.push([pg.x, pg.z, '#dff3ff', '#8fc6e6']); }); }
       svg += side.map(([x, z, a, b]) => crystalIc(sx(x), sy(z), 0.8, a, b)).join('');
       // stage pins, pushed apart so numbers never overlap
@@ -1744,7 +2016,7 @@ function openMap() {
       if (t && (t.w || 1) === view) {
         const isBoss = /boss$/.test(t.id), st = stageStars(t), done = isBoss ? bossDone : stageDone(t);
         const status = isBoss ? (bossDone ? X('Sudah dikalahkan', 'Defeated') : bossStars >= BOSS_STARS ? X('Siap ditantang!', 'Ready to challenge!') : X(`Butuh ${BOSS_STARS}★ (sekarang ${bossStars})`, `Needs ${BOSS_STARS}★ (now ${bossStars})`)) : !done ? X('Belum dimainkan', 'Not played yet') : st >= 3 ? X('Sempurna', 'Perfect') : X('Ulangi untuk menambah bintang', 'Replay to earn more stars');
-        const rematch = /^([pcf]_)?m[123]$/.test(t.id) && done && st < 3;
+        const rematch = /^([pcfr]_)?m[123]$/.test(t.id) && done && st < 3;
         det = `<div class="atlasdet"><div class="li" style="flex-wrap:wrap;background:transparent;padding:0"><b>${t.num ? t.num + '. ' : ''}${esc(stageName(t))}</b><span class="n" style="color:#f2b33d">${isBoss ? '' : starStr(st)}</span><div style="width:100%;font-size:13px;color:#5d7385">${esc(status)}</div></div></div>
           <button class="primary" data-a="guide" data-v="${t.id}">${esc(X('Tunjukkan jalan', 'Show me the way'))}</button>${rematch ? `<button class="secondary" data-a="rematch" data-v="${t.id}">${esc(X('Duel ulang untuk bintang', 'Rematch for stars'))}</button>` : ''}`;
       }
@@ -1757,7 +2029,7 @@ function openMap() {
     on(a, v) {
       if (a === 'close') return closeSheet();
       if (a === 'tab') { tab = v; renderSheet(); return; }
-      if (a === 'isle') { const i = +v; if (i <= 3 && unlocked(i)) { view = i + 1; tab = 'island'; sel = null; renderSheet(); } else toast(i > 3 ? X('Pulau ini hadir di versi berikutnya.', 'This island arrives in a later version.') : X('Pulau ini masih terkunci. Kalahkan bos pulau sebelumnya.', 'This island is still locked. Beat the previous boss.')); return; }
+      if (a === 'isle') { const i = +v; if (i <= 4 && unlocked(i)) { view = i + 1; tab = 'island'; sel = null; renderSheet(); } else toast(i > 4 ? X('Pulau ini hadir di versi berikutnya.', 'This island arrives in a later version.') : X('Pulau ini masih terkunci. Kalahkan bos pulau sebelumnya.', 'This island is still locked. Beat the previous boss.')); return; }
       if (a === 'sel') { sel = v; renderSheet(); return; }
       if (a === 'guide') { guide = targets.find((o) => o.id === v); closeSheet(); toast(X('Ikuti panah emas!', 'Follow the golden arrow!')); return; }
       if (a === 'rematch') { closeSheet(); setTimeout(() => startDuel(v), 50); }
@@ -1797,14 +2069,15 @@ const BADGES = [
   ['sea', ['Kapten Laut', 'Sea Captain'], ['Kalahkan Captain Fog', 'Defeat Captain Fog'], () => F2().boss],
   ['cavern', ['Penakluk Gua', 'Cavern Conqueror'], ['Kalahkan Gemlord Vex', 'Defeat Gemlord Vex'], () => F3().boss],
   ['frost', ['Penjinak Badai', 'Storm Tamer'], ['Kalahkan Blizzard Wyrm', 'Defeat Blizzard Wyrm'], () => F4().boss],
+  ['ruins', ['Penjaga Sejarah', 'History Keeper'], ['Kalahkan Sphinx Bayangan', 'Defeat the Shadow Sphinx'], () => F5().boss],
   ['evolve', ['Evolusi!', 'Evolution!'], ['Peliharaan mencapai bentuk akhir', 'A pet reaches its final form'], () => petLevel() >= 3],
-  ['stars50', ['Kolektor Bintang', 'Star Collector'], ['Kumpulkan 50 bintang', 'Collect 50 stars'], () => starsTotal() + stars2Total() + stars3Total() + stars4Total() >= 50],
-  ['treasure', ['Pemburu Harta', 'Treasure Hunter'], ['Temukan 4 peti rahasia', 'Find 4 secret chests'], () => F().secrets.length + F2().secrets.length + F3().secrets.length + F4().secrets.length >= 4],
+  ['stars50', ['Kolektor Bintang', 'Star Collector'], ['Kumpulkan 50 bintang', 'Collect 50 stars'], () => starsTotal() + stars2Total() + stars3Total() + stars4Total() + stars5Total() >= 50],
+  ['treasure', ['Pemburu Harta', 'Treasure Hunter'], ['Temukan 4 peti rahasia', 'Find 4 secret chests'], () => F().secrets.length + F2().secrets.length + F3().secrets.length + F4().secrets.length + F5().secrets.length >= 4],
   ['streak3', ['3 Hari Beruntun', '3-Day Streak'], ['Main 3 hari berturut-turut', 'Play 3 days in a row'], () => S.streak.count >= 3],
   ['streak7', ['7 Hari Beruntun', '7-Day Streak'], ['Main 7 hari berturut-turut', 'Play 7 days in a row'], () => S.streak.count >= 7],
   ['pets', ['Sahabat Hewan', 'Pet Friend'], ['Punya 4 peliharaan', 'Own 4 pets'], () => S.owned.pets.length >= 4],
   ['rich', ['Saudagar', 'Merchant'], ['Kumpulkan total 1.000 koin', 'Earn 1,000 coins in total'], () => (S.earned || 0) >= 1000],
-  ['perfect', ['Sempurna', 'Perfect World'], ['39 bintang di satu pulau', '39 stars on one island'], () => [starsTotal(), stars2Total(), stars3Total(), stars4Total()].includes(39)],
+  ['perfect', ['Sempurna', 'Perfect World'], ['39 bintang di satu pulau', '39 stars on one island'], () => [starsTotal(), stars2Total(), stars3Total(), stars4Total(), stars5Total()].includes(39)],
   ['royal', ['Royal Champion', 'Royal Champion'], ['Kumpulkan 7 kristal', 'Collect all 7 crystals'], () => S.crystals >= 7]
 ];
 function checkBadges() { if (!S.name) return; let got = null; BADGES.forEach(([id, n, , test]) => { try { if (!S.badges.includes(id) && test()) { S.badges.push(id); got = n; } } catch (e) { /* not ready */ } }); if (got) { save(); setTimeout(() => toast(X(`Lencana baru: ${got[0]}!`, `New badge: ${got[1]}!`)), 1400); } }
@@ -1842,7 +2115,7 @@ function openBag() {
         <div class="list">${li(X('Kristal Pengetahuan', 'Knowledge Crystals'), `${S.crystals}/7`)}${li(X('Zamrud Bercahaya', 'Glowing Emeralds'), `${f.gems.length}/3`)}${li(X('Anak ayam Lily', "Lily's chicks"), `${f.chicks.length}/4`)}${li(X('Peti rahasia', 'Secret chests'), `${f.secrets.length}/2`)}
         ${Object.entries(ITEMS).map(([k, [n]]) => li(nm(n), 'x' + S.inv[k])).join('')}</div>
         <span class="lbl">${esc(X('Peliharaan', 'Pet'))}: ${esc(petName())} · ${esc(X('Tahap', 'Stage'))} ${petLevel()}/3 ${petLevel() < 3 ? `(${S.petXp || 0}/${petLevel() === 1 ? 300 : 900} XP ${esc(X('untuk berevolusi', 'to evolve'))})` : esc(X('· bentuk akhir', '· final form'))}</span><div class="swrow">${S.owned.pets.map((p) => `<button class="pick ${S.pet === p ? 'sel' : ''}" data-a="pet" data-v="${p}">${esc(nm(PETS[p][0]))}</button>`).join('')}</div>
-        <span class="lbl">${esc(X('Topi', 'Hat'))}</span><div class="swrow"><button class="pick ${S.hat === 'default' ? 'sel' : ''}" data-a="hat" data-v="default">${esc(X('Bawaan', 'Default'))}</button><button class="pick ${S.hat === 'none' ? 'sel' : ''}" data-a="hat" data-v="none">${esc(X('Tanpa topi', 'None'))}</button>${S.owned.hats.map((h) => `<button class="pick ${S.hat === h ? 'sel' : ''}" data-a="hat" data-v="${h}">${esc(nm(HATS[h][0]))}</button>`).join('')}</div>
+        <span class="lbl">${esc(X('Topi', 'Hat'))}</span><div class="swrow"><button class="pick ${S.hat === 'default' ? 'sel' : ''}" data-a="hat" data-v="default">${esc(X('Bawaan', 'Default'))}</button><button class="pick ${S.hat === 'none' ? 'sel' : ''}" data-a="hat" data-v="none">${esc(X('Tanpa topi', 'None'))}</button>${S.owned.hats.map((h) => `<button class="pick ${S.hat === h ? 'sel' : ''}" data-a="hat" data-v="${h}">${esc(hatName(h))}</button>`).join('')}</div>
         <button class="primary" data-a="close">${esc(X('Tutup', 'Close'))}</button>`;
     },
     on(a, v) { if (a === 'pet') { S.pet = v; makePet(); } if (a === 'hat') { S.hat = v; makePlayer(); } if (a === 'close') return closeSheet(); save(); renderSheet(); }
@@ -1866,7 +2139,7 @@ function openProfile(startTab = 'card') {
       return `${head}<p class="sub">${esc(HEROES[S.hero].role[DB.lang === 'en' ? 1 : 0])} · ${esc(X('Level soal', 'Question level'))} ${S.level} · XP ${S.xp}</p>
         <span class="lbl">${esc(X('Kekuatan ilmu (benar di percobaan pertama)', 'Knowledge power (first-try correct)'))}</span>
         <div class="list">${Object.entries(JURUS).map(([k, j]) => { const [c, t] = S.mastery[k]; const p = t ? Math.round(c / t * 100) : 0; return `<div class="li" style="gap:12px"><span style="width:70px">${esc(X(j.n[0], j.n[1]))}</span><div class="meter"><i style="width:${p}%;background:${p >= 70 ? '#3fae66' : p >= 40 ? '#f2b33d' : '#e8916a'}"></i></div><span class="n">${p}% · ${t}</span></div>`; }).join('')}</div>
-        <div class="sumgrid"><div><b>${starsTotal() + stars2Total() + stars3Total() + stars4Total()}</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div><div><b>${S.best}</b>${esc(X('combo terbaik', 'best combo'))}</div></div>
+        <div class="sumgrid"><div><b>${starsTotal() + stars2Total() + stars3Total() + stars4Total() + stars5Total()}</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div><div><b>${S.best}</b>${esc(X('combo terbaik', 'best combo'))}</div></div>
         <p class="note" style="text-align:left">${esc(X('Fokus latihan: ', 'Practice focus: '))}<b>${esc((() => { const e = Object.entries(S.mastery).filter(([, [, t]]) => t >= 5).sort((a2, b2) => a2[1][0] / a2[1][1] - b2[1][0] / b2[1][1])[0]; return e ? X(JURUS[e[0]].n[0], JURUS[e[0]].n[1]) + X(' (soalnya akan lebih sering muncul)', ' (it will appear more often)') : X('belum cukup data', 'not enough data yet'); })())}</b></p>
         <button class="primary" data-a="review" ${S.review.length ? '' : 'disabled'}>${esc(X(`Buku Ulang (${S.review.length} soal)`, `Review Book (${S.review.length})`))}</button>`;
     },
@@ -1894,7 +2167,7 @@ function openMenu() {
         <button class="secondary" data-a="train">${esc(X('Latihan bebas (pilih jurus)', 'Free practice (pick a skill)'))}</button>
         <button class="secondary" data-a="lang">${esc(X('Bahasa: Indonesia → English', 'Language: English → Indonesia'))}</button>
         <button class="secondary" data-a="start">${esc(X('Keluar ke menu utama', 'Exit to main menu'))}</button>
-        <button class="secondary" data-a="reset">${esc(WORLD() === 4 ? X('Ulangi Frozen Peaks dari awal', 'Restart Frozen Peaks') : WORLD() === 3 ? X('Ulangi Crystal Cavern dari awal', 'Restart Crystal Cavern') : WORLD() === 2 ? X('Ulangi Pirate Bay dari awal', 'Restart Pirate Bay') : X('Ulangi Emerald Forest dari awal', 'Restart Emerald Forest'))}</button>`;
+        <button class="secondary" data-a="reset">${esc(WORLD() === 5 ? X('Ulangi Ancient Ruins dari awal', 'Restart Ancient Ruins') : WORLD() === 4 ? X('Ulangi Frozen Peaks dari awal', 'Restart Frozen Peaks') : WORLD() === 3 ? X('Ulangi Crystal Cavern dari awal', 'Restart Crystal Cavern') : WORLD() === 2 ? X('Ulangi Pirate Bay dari awal', 'Restart Pirate Bay') : X('Ulangi Emerald Forest dari awal', 'Restart Emerald Forest'))}</button>`;
     },
     on(a) {
       if (a === 'close') return closeSheet();
@@ -1905,7 +2178,7 @@ function openMenu() {
       if (a === 'lang') { DB.lang = DB.lang === 'en' ? 'id' : 'en'; save(); renderSheet(); updateHUD(); return; }
       if (a === 'cam') { cam.yaw = 0; cam.dist = 17; return closeSheet(); }
       if (a === 'start') { closeSheet(); active = false; $('hud').classList.add('hidden'); renderStart(); $('start').classList.remove('hidden'); return; }
-      if (a === 'reset') { if (WORLD() === 4) { S.w4 = freshWorld4(); closeSheet(); greyNow = -1; travel(4); return; } if (WORLD() === 3) { S.w3 = freshWorld3(); closeSheet(); greyNow = -1; travel(3); return; } if (WORLD() === 2) { S.w2 = freshWorld2(); closeSheet(); greyNow = -1; travel(2); } else { S.w = freshWorld(); closeSheet(); greyNow = -1; begin(); } }
+      if (a === 'reset') { if (WORLD() === 5) { S.w5 = freshWorld5(); closeSheet(); greyNow = -1; travel(5); return; } if (WORLD() === 4) { S.w4 = freshWorld4(); closeSheet(); greyNow = -1; travel(4); return; } if (WORLD() === 3) { S.w3 = freshWorld3(); closeSheet(); greyNow = -1; travel(3); return; } if (WORLD() === 2) { S.w2 = freshWorld2(); closeSheet(); greyNow = -1; travel(2); } else { S.w = freshWorld(); closeSheet(); greyNow = -1; begin(); } }
     }
   });
 }
@@ -1927,6 +2200,7 @@ function miniHTML(c) {
   if (h === 'hood') s += p(10, 1, 26, 10, hex(c.shirt)) + p(35, 22, 5, 22, hex(c.acc));
   if (h === 'cap') s += p(11, 0, 24, 7, '#3f7fe0') + p(22, 5, 16, 3, '#3f7fe0');
   if (h === 'crown') s += p(12, -2, 22, 6, '#ffc850');
+  if (h === 'sun') s += p(12, -2, 22, 6, '#ffb020') + p(21, -6, 4, 5, '#ff6a2a');
   if (h === 'flower') s += p(11, 1, 24, 5, '#ffb3c7');
   if (h === 'phones') s += p(9, 10, 5, 9, '#ff9a4a') + p(32, 10, 5, 9, '#ff9a4a');
   return `<span class="mini" aria-hidden="true">${s}</span>`;
@@ -1938,7 +2212,7 @@ function renderStart() {
   const h = heroSpec();
   const sw = (arr, key, cur) => `<div class="swrow">${arr.map((c) => `<button class="sw ${cur === c ? 'sel' : ''}" data-s="${key}" data-c="${c}" aria-label="${hex(c)}"><i style="background:${hex(c)}"></i></button>`).join('')}</div>`;
   $('startPanel').innerHTML = `
-    <div class="toprow"><div><div class="eyebrow">The Lost Kingdom · v0.5</div><h1 class="brand">KENSEI<br><span>ADVENTURE.</span></h1></div><button class="lang" id="langStart">${DB.lang === 'id' ? 'EN' : 'ID'}</button></div>
+    <div class="toprow"><div><div class="eyebrow">The Lost Kingdom · v0.6</div><h1 class="brand">KENSEI<br><span>ADVENTURE.</span></h1></div><button class="lang" id="langStart">${DB.lang === 'id' ? 'EN' : 'ID'}</button></div>
     <p class="sub">${esc(X('Tujuh Kristal Pengetahuan dicuri Lord Nebula. Pulihkan Emerald Forest dengan ilmu, keberanian, dan kecerdikanmu!', 'Lord Nebula stole the seven Knowledge Crystals. Restore Emerald Forest with knowledge, courage and wit!'))}</p>
     ${profs.length ? `<span class="lbl">${esc(X('Petualang tersimpan', 'Saved heroes'))}</span><div class="profiles">${profs.map((p) => `<button class="prof ${p.id === S.id ? 'sel' : ''}" data-p="${p.id}">${esc(p.name)} · Lv ${levelOf(p.xp)}</button>`).join('')}<button class="prof" data-p="new">+ ${esc(X('Baru', 'New'))}</button></div>` : ''}
     <div class="tabs"><button class="tab ${startTab === 'hero' ? 'sel' : ''}" data-t="hero">${esc(X('Petualang', 'Hero'))}</button><button class="tab ${startTab === 'look' ? 'sel' : ''}" data-t="look">${esc(X('Penampilan', 'Look'))}</button></div>
@@ -1946,14 +2220,14 @@ function renderStart() {
       : `<div style="display:flex;gap:14px;align-items:flex-start;margin-top:10px"><div class="ch sel" style="width:92px;flex:none">${miniHTML(h)}${esc(HEROES[S.hero].role[DB.lang === 'en' ? 1 : 0])}</div><div style="flex:1">
         <span class="lbl" style="margin-top:0">${esc(X('Warna kulit', 'Skin'))}</span>${sw(SKINS, 'skin', h.skin)}<span class="lbl">${esc(X('Rambut', 'Hair'))}</span>${sw(HAIRS, 'hair', h.hair)}<span class="lbl">${esc(X('Baju', 'Shirt'))}</span>${sw(SHIRTS, 'shirt', h.shirt)}
         <span class="lbl">${esc(X('Peliharaan pertama', 'First pet'))}</span><div class="swrow">${STARTER.map((k) => `<button class="pick ${S.pet === k ? 'sel' : ''}" data-pet="${k}">${esc(nm(PETS[k][0]))}</button>`).join('')}</div>
-        <span class="lbl">${esc(X('Topi', 'Hat'))}</span><div class="swrow"><button class="pick ${S.hat === 'default' ? 'sel' : ''}" data-hat="default">${esc(X('Bawaan', 'Default'))}</button><button class="pick ${S.hat === 'none' ? 'sel' : ''}" data-hat="none">${esc(X('Tanpa', 'None'))}</button>${S.owned.hats.map((k) => `<button class="pick ${S.hat === k ? 'sel' : ''}" data-hat="${k}">${esc(nm(HATS[k][0]))}</button>`).join('')}</div></div></div>`}
+        <span class="lbl">${esc(X('Topi', 'Hat'))}</span><div class="swrow"><button class="pick ${S.hat === 'default' ? 'sel' : ''}" data-hat="default">${esc(X('Bawaan', 'Default'))}</button><button class="pick ${S.hat === 'none' ? 'sel' : ''}" data-hat="none">${esc(X('Tanpa', 'None'))}</button>${S.owned.hats.map((k) => `<button class="pick ${S.hat === k ? 'sel' : ''}" data-hat="${k}">${esc(hatName(k))}</button>`).join('')}</div></div></div>`}
     <label class="lbl" for="nameIn">${esc(X('Nama petualang', 'Hero name'))}</label>
     <div class="namerow"><input class="txt" id="nameIn" maxlength="16" autocomplete="off" value="${esc(S.name)}" placeholder="${esc(X('Tulis namamu', 'Type your name'))}"><button class="small-btn" id="dice">${esc(X('Acak', 'Random'))}</button></div>
     <span class="lbl">${esc(X('Level soal', 'Question level'))}</span>
     <div class="grid3">${[[X('Level 1', 'Level 1'), X('Kelas 4–5', 'Grades 4–5')], [X('Level 2', 'Level 2'), X('Kelas 5–6', 'Grades 5–6')], [X('Level 3', 'Level 3'), X('Kelas 6 – SMP 1', 'Grades 6–7')]].map((l, i) => `<button class="lv ${S.level === i + 1 ? 'sel' : ''}" data-l="${i + 1}">${esc(l[0])}<small>${esc(l[1])}</small></button>`).join('')}</div>
     <button class="primary" id="goBtn">${esc(S.w.f.prologue ? X('Lanjutkan petualangan', 'Continue adventure') : X('Mulai petualangan', 'Start adventure'))}</button>
     <p class="note">${esc(X('Soal diambil dari PintarKu dan diacak. Progres tersimpan di perangkat ini.', 'Questions come from PintarKu (mostly Indonesian), shuffled. Progress is saved on this device.'))}</p>
-    <p class="cfoot" style="text-align:center"><span class="cbrand" style="font-size:11px">${document.querySelector('.cfox').outerHTML}<span>by CreanovativeCo</span></span><br>© 2026 CreanovativeCo · Kensei Adventure v0.5</p>`;
+    <p class="cfoot" style="text-align:center"><span class="cbrand" style="font-size:11px">${document.querySelector('.cfox').outerHTML}<span>by CreanovativeCo</span></span><br>© 2026 CreanovativeCo · Kensei Adventure v0.6</p>`;
   const sp = $('startPanel');
   sp.querySelector('#langStart').onclick = () => { DB.lang = DB.lang === 'id' ? 'en' : 'id'; save(); renderStart(); };
   sp.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { keepName(); startTab = b.dataset.t; renderStart(); });
@@ -2027,8 +2301,8 @@ function physics(dt) {
   const g = groundAt(P.x, P.z), pl = groundAt.plat; const floor = g === null ? 0 : g;
   if (P.y <= floor && floor > -1) { P.y = floor; P.vy = 0; P.ground = true; P.plat = pl; if (!(pl && pl.stone && pl.bad)) P.safe = { x: P.x, z: P.z }; }
   else P.ground = false;
-  lastLava = waters.some((w) => w.lava && inR(P.x, P.z, w));
-  if (P.y < -1.4) { Object.assign(P, { x: P.safe.x, z: P.safe.z, vy: 0 }); P.y = Math.max(0, groundAt(P.x, P.z) || 0); if (!quietSplash) toast(lastLava ? X('Aduh, panas! Coba lagi.', 'Ouch, hot! Try again.') : X('Byur! Coba lagi.', 'Splash! Try again.')); quietSplash = false; }
+  lastLava = waters.some((w) => w.lava && inR(P.x, P.z, w)); const lastSand = waters.some((w) => w.sand && inR(P.x, P.z, w));
+  if (P.y < -1.4) { Object.assign(P, { x: P.safe.x, z: P.safe.z, vy: 0 }); P.y = Math.max(0, groundAt(P.x, P.z) || 0); if (!quietSplash) toast(lastLava ? X('Aduh, panas! Coba lagi.', 'Ouch, hot! Try again.') : lastSand ? X('Pasir hisap! Coba lagi.', 'Quicksand! Try again.') : X('Byur! Coba lagi.', 'Splash! Try again.')); quietSplash = false; }
   checkPath();
   const f = F();
   NPC.gems.forEach((gm) => {
@@ -2036,7 +2310,8 @@ function physics(dt) {
     if (f.gemsQ === 0) { if (!gm.warned) { gm.warned = true; toast(X('Bicara dengan Elder Rowan dulu.', 'Talk to Elder Rowan first.')); } return; }
     f.gems.push(gm.k); gain(15, 15); save(); refreshWorld(); updateHUD(); flash(); toast(X(`Zamrud Bercahaya ${f.gems.length}/3!`, `Glowing Emerald ${f.gems.length}/3!`));
   });
-  checkPath3(); checkPath4();
+  checkPath3(); checkPath4(); checkPath5();
+  if (F5().tabQ === 1) RU.tabs.forEach((tb) => { if (!F5().tabs.includes(tb.k) && Math.hypot(P.x - tb.x, P.z - tb.z) < 1.4) { F5().tabs.push(tb.k); gain(5, 5); save(); refreshWorld(); toast(X(`Kepingan prasasti ${F5().tabs.length}/5 ditemukan!`, `Tablet piece ${F5().tabs.length}/5 found!`)); } });
   if (F4().pengQ === 1) FP.peng.forEach((pg) => { if (!F4().peng.includes(pg.k) && Math.hypot(P.x - pg.x, P.z - pg.z) < 1.4) { F4().peng.push(pg.k); gain(5, 5); save(); refreshWorld(); toast(X(`Anak pinguin ${F4().peng.length}/5 ditemukan!`, `Baby penguin ${F4().peng.length}/5 found!`)); } });
   if (F3().coresQ === 1) CV.cores.forEach((co) => { if (F3().cores.includes(co.k) || Math.hypot(P.x - co.x, P.z - co.z) > 1.3 || Math.abs(P.y + 1 - co.y) > 1.6) return; F3().cores.push(co.k); gain(15, 15); save(); refreshWorld(); flash(); toast(X(`Inti Kristal ${F3().cores.length}/4!`, `Crystal Core ${F3().cores.length}/4!`)); });
   if (F2().shellsQ === 1) PB.shells.forEach((sh) => { if (!F2().shells.includes(sh.k) && Math.hypot(P.x - sh.x, P.z - sh.z) < 1.4) { F2().shells.push(sh.k); gain(5, 5); save(); refreshWorld(); toast(X(`Kerang ${F2().shells.length}/5 ditemukan!`, `Shell ${F2().shells.length}/5 found!`)); } });
@@ -2090,6 +2365,13 @@ function loop(now) {
     ['f_m1', 'f_m2', 'f_m3', 'f_boss'].forEach((k) => { const g = NPC[k]; if (g && g.visible) { g.userData.fog.forEach((f2, i) => { f2.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); }); if (g.userData.wings) g.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(el * 3) * 0.35; }); } });
   }
   ['c_m1', 'c_m2', 'c_m3', 'c_boss'].forEach((k) => { const g = NPC[k]; if (g && g.visible) { g.userData.fog.forEach((f2, i) => { f2.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); }); if (g.userData.wings) g.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(el * 10) * 0.5; }); } });
+  if (RU.ship) {
+    const w5 = WORLD() === 5;
+    RU.dust.forEach((f) => { if (!w5) { f.b.position.y = -50; return; } f.ox += dt * f.sp; if (f.ox > 17) f.ox = -17; f.b.position.set(P.x + f.ox, f.y * 0.4 + 0.2 + Math.sin(el * 2 + f.oz) * 0.2, P.z + f.oz); });
+    RU.tabs.forEach((tb) => { if (F5().tabQ !== 2) tb.g.position.y = 0.1 + Math.abs(Math.sin(el * 3 + tb.k)) * 0.15; });
+    RU.swirl.forEach((sw, i) => { sw.rotation.y = el * (i % 2 ? 0.8 : -0.8); });
+    ['r_m1', 'r_m2', 'r_m3', 'r_boss'].forEach((k) => { const g = NPC[k]; if (g && g.visible) g.userData.fog.forEach((f2, i) => { f2.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); }); });
+  }
   updateArrow(el); if (guide && active && !modal && Math.floor(el * 2) !== lastGuideTick) { lastGuideTick = Math.floor(el * 2); const [a, b] = objective(); $('mTitle').textContent = `${a} · ★ ${curStars()}/39`; $('mHint').textContent = b; }
   for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; a.f(Math.min(1, a.t / a.d)); if (a.t >= a.d) anims.splice(i, 1); }
   for (let i = shakes.length - 1; i >= 0; i--) { const s = shakes[i]; s.t += dt; s.o.position.x = s.x + Math.sin(s.t * 60) * 0.15 * (1 - s.t / 0.4); if (s.t > 0.4) { s.o.position.x = s.x; shakes.splice(i, 1); } }
@@ -2103,7 +2385,7 @@ function loop(now) {
   if (!camReady) { camera.position.copy(cp); camReady = true; } else camera.position.lerp(cp, 1 - Math.exp(-dt * (active ? 6 : 2)));
   camera.lookAt(tgt.x, tgt.y + 1.1, tgt.z);
   fadeOccluders(el);
-  hemi.intensity = WORLD() === 4 ? 2.2 : WORLD() === 3 ? 1.15 : inCave ? 0.7 : 2.0; sun.intensity = WORLD() === 3 ? 0.7 : inCave ? 0.25 : 2.3;
+  hemi.intensity = WORLD() === 5 ? 2.1 : WORLD() === 4 ? 2.2 : WORLD() === 3 ? 1.15 : inCave ? 0.7 : 2.0; sun.intensity = WORLD() === 5 ? 2.4 : WORLD() === 3 ? 0.7 : inCave ? 0.25 : 2.3;
   sun.position.set(P.x - 15, 32, P.z + 18); sun.target.position.set(P.x, 0, P.z); sun.target.updateMatrixWorld();
   renderer.render(scene, camera);
 }
