@@ -6,6 +6,14 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.7
+- Level Pemula untuk kelas 1–3 SD: soal dari materi kelas 1–3 PintarKu (matematika, Bahasa Indonesia, English, IPAS, pola, tebak gambar, cerita pendek). Semua permainan di lima world punya versi Pemula (hitung tambah-kurang, pola +1/+2/+5/+10, bentuk bangun datar, setengah dan seperempat, angka Romawi I–X), duel lebih pendek, tulisan soal lebih besar, dan tombol Bacakan untuk membacakan soal.
+- Versi perempuan untuk setiap petualang (pilih Laki-laki atau Perempuan di layar awal). Profil lama dengan Penyihir Bulan atau Pemanah Hutan tetap memakai tampilan lamanya.
+- Kemampuan khusus tiap petualang: Kompas Ajaib, Sinar Bulan, Langkah Bayangan, Roket Bintang, Perisai Cahaya, Panah Kembar. Terisi setelah 3 jawaban benar di percobaan pertama, dipakai saat duel.
+- Tantangan Pasar memakai nama pembeli (misalnya Tina, Bobby, Rani), menyebut jumlah tiap barang dan harga per buah.
+- Papan soal sekarang tembus pandang sehingga taman permainan terlihat di belakangnya.
+- Ikon baru (versi lama ditambah matahari, awan, bunga dan kilau) dan tulisan CreanovativeCo berwarna ungu.
+
 ## Versi 0.6
 - World 5: Ancient Ruins (13 tahap, Sphinx Bayangan, Kristal Sejarah). Buka lewat kapal setelah Blizzard Wyrm dikalahkan.
 - Tahap: 2 Peti Harta, Pasar Rempah (Pedagang Zara), Angka Romawi (Juru Tulis Amon), Gulungan Kuno (Nenek Laila), Prasasti Pengetahuan (Profesor Arka, soal sejarah dan geografi PintarKu), Siapakah Aku? (Pemandu Nuri, tebakan PintarKu), Bangun Kuil (luas, keliling, volume), Batu Pasir Hisap (kelipatan 5 / prima / kuadrat), Pintu Makam (pola angka), 3 duel (Kalajengking Pasir, Mumi Kabut, Patung Penjaga)
