@@ -1,0 +1,2147 @@
+/* Kensei Adventure · The Lost Kingdom · v0.2
+   World 1: Emerald Forest. Questions come from PintarKu (read only). */
+{
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
+const STORE = 'kensei.v2';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const cap = (s) => { s = String(s); return s.charAt(0).toUpperCase() + s.slice(1); };
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+const rp = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
+
+/* ================= profiles & state ================= */
+let DB = { cur: null, lang: 'id', profiles: {} };
+try { const v = JSON.parse(localStorage.getItem(STORE) || 'null'); if (v && v.profiles) DB = v; } catch (e) { /* storage off */ }
+const freshWorld2 = () => ({ stars: {}, f: { intro: false, shellsQ: 0, shells: [], sail: false, code: false, boss: false, secrets: [], monsters: {} } });
+const freshWorld3 = () => ({ stars: {}, f: { intro: false, coresQ: 0, cores: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
+const freshWorld4 = () => ({ stars: {}, f: { intro: false, pengQ: 0, peng: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
+const freshWorld = () => ({ stars: {}, f: { prologue: false, gemsQ: 0, gems: [], chicksQ: 0, chicks: [], bridge: false, path: false, code: false, boss: false, secrets: [], monsters: {} } });
+const newProfile = () => ({ id: 'p' + Date.now().toString(36), name: '', hero: 0, skin: null, hair: null, shirt: null, hat: 'default', pet: 'cat', level: 1, coins: 0, xp: 0, crystals: 0, best: 0,
+  inv: { hint: 2, f50: 1, shield: 1 }, owned: { hats: [], pets: ['cat'] }, mastery: { hitung: [0, 0], kata: [0, 0], alam: [0, 0], logika: [0, 0] }, review: [], w: freshWorld(), w2: freshWorld2(), w3: freshWorld3(), w4: freshWorld4(), petXp: 0, daily: null, streak: { last: '', count: 0 }, badges: [], earned: 0 });
+function migrate(p) { const d = newProfile(); for (const k of Object.keys(d)) if (p[k] === undefined) p[k] = d[k]; if (!p.w2) p.w2 = freshWorld2(); if (!p.w3) p.w3 = freshWorld3(); if (!p.w4) p.w4 = freshWorld4(); return p; }
+Object.values(DB.profiles).forEach(migrate);
+let S = (DB.cur && DB.profiles[DB.cur]) ? DB.profiles[DB.cur] : newProfile();
+const X = (a, b) => (DB.lang === 'en' ? b : a);
+let savedT = 0;
+function save() {
+  if (S.name) { DB.profiles[S.id] = S; DB.cur = S.id; }
+  try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch (e) { /* storage off */ }
+  if (typeof active !== 'undefined' && active && Date.now() - savedT > 4000) { savedT = Date.now(); const el = document.getElementById('saved'); if (el) { el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1300); } }
+}
+const W = () => S.w, F = () => S.w.f, W2 = () => S.w2, F2 = () => S.w2.f, W3 = () => S.w3, F3 = () => S.w3.f, W4 = () => S.w4, F4 = () => S.w4.f;
+const WORLD = () => (P.z > 200 ? 4 : P.x < -150 ? 2 : P.x > 250 ? 3 : 1);
+const IN = (x) => x > 150 && x < 250;
+let combo = 0, shieldOn = false;
+
+/* ================= heroes ================= */
+const HEROES = [
+  { name: 'Kai', role: ['Penjelajah', 'Explorer'], skin: 0xe8b48a, hair: 0x5a3a28, shirt: 0x3caa6e, pants: 0x3d4f6b, acc: 0xc89b5a, hat: 'explorer' },
+  { name: 'Luna', role: ['Penyihir Bulan', 'Moon Mage'], skin: 0xf1c9a5, hair: 0xdfe2f7, shirt: 0x7b62d8, pants: 0x4b3f8a, acc: 0xffe08a, hat: 'mage' },
+  { name: 'Blaze', role: ['Ninja', 'Ninja'], skin: 0xc98d64, hair: 0x222630, shirt: 0x30364a, pants: 0x23262f, acc: 0xff9a4a, hat: 'ninja' },
+  { name: 'Nova', role: ['Pilot Bintang', 'Star Pilot'], skin: 0xa86b4c, hair: 0x2b2429, shirt: 0xf2f5fa, pants: 0x7fa8de, acc: 0x4fa3ff, hat: 'helmet' },
+  { name: 'Arka', role: ['Ksatria', 'Knight'], skin: 0xe6b287, hair: 0x8a5a34, shirt: 0xbdc8d9, pants: 0x5a6b85, acc: 0x3f6fd8, hat: 'knight' },
+  { name: 'Zara', role: ['Pemanah Hutan', 'Ranger'], skin: 0xd9a07a, hair: 0x3b2a20, shirt: 0x2f7f5a, pants: 0x6b4f36, acc: 0x9ad66b, hat: 'hood' }
+];
+const SKINS = [0xf6d2b0, 0xe8b48a, 0xc98d64, 0x8d5a3b];
+const HAIRS = [0x2b2429, 0x5a3a28, 0x8a5a34, 0xd9b46a, 0xdfe2f7, 0xc0563a];
+const SHIRTS = [0x3caa6e, 0x4f86e8, 0xf2994a, 0xd66ba0, 0x7b62d8, 0x30364a, 0xf2f5fa];
+const HATS = { cap: [['Topi Bisbol', 'Baseball Cap'], 60], flower: [['Mahkota Bunga', 'Flower Crown'], 90], wizard: [['Topi Penyihir', 'Wizard Hat'], 120], phones: [['Headphone', 'Headphones'], 150], crown: [['Mahkota Raja', 'Royal Crown'], 300] };
+const nm = (a) => X(a[0], a[1]);
+const PETS = { cat: [['Kucing Oren', 'Orange Cat'], 0], dog: [['Anjing', 'Puppy'], 0], bird: [['Burung', 'Bird'], 0], chick: [['Anak Ayam', 'Chick'], 100], rabbit: [['Kelinci', 'Bunny'], 150], fox: [['Rubah Kecil', 'Little Fox'], 250], panda: [['Panda', 'Panda'], 300], dragon: [['Naga Kecil', 'Baby Dragon'], 400] };
+const STARTER = ['cat', 'dog', 'bird'];
+const petLevel = () => ((S.petXp || 0) >= 900 ? 3 : (S.petXp || 0) >= 300 ? 2 : 1);
+const EVO = { cat: [['Kucing Oren', 'Orange Cat'], ['Singa Muda', 'Young Lion'], ['Singa Bintang', 'Star Lion']], dog: [['Anjing', 'Puppy'], ['Serigala Muda', 'Young Wolf'], ['Serigala Bulan', 'Moon Wolf']], bird: [['Burung', 'Bird'], ['Elang', 'Eagle'], ['Phoenix', 'Phoenix']], chick: [['Anak Ayam', 'Chick'], ['Ayam Jago', 'Rooster'], ['Ayam Emas', 'Golden Rooster']], rabbit: [['Kelinci', 'Bunny'], ['Kelinci Salju', 'Snow Bunny'], ['Kelinci Bulan', 'Moon Bunny']], fox: [['Rubah Kecil', 'Little Fox'], ['Rubah Api', 'Fire Fox'], ['Rubah Bintang', 'Star Fox']], panda: [['Panda', 'Panda'], ['Panda Kungfu', 'Kung Fu Panda'], ['Panda Emas', 'Golden Panda']], dragon: [['Naga Kecil', 'Baby Dragon'], ['Naga Muda', 'Young Dragon'], ['Naga Langit', 'Sky Dragon']] };
+const petName = () => nm((EVO[S.pet] || EVO.cat)[petLevel() - 1]);
+const ITEMS = { hint: [['Petunjuk', 'Hint'], 15, ['Hapus 1 pilihan salah', 'Remove 1 wrong option']], f50: [['50 : 50', '50 : 50'], 25, ['Hapus 2 pilihan salah', 'Remove 2 wrong options']], shield: [['Perisai', 'Shield'], 35, ['Combo aman saat salah sekali', 'Keeps your combo once']] };
+function heroSpec() { const h = HEROES[S.hero]; return { skin: S.skin ?? h.skin, hair: S.hair ?? h.hair, shirt: S.shirt ?? h.shirt, pants: h.pants, acc: h.acc, hat: S.hat === 'default' ? h.hat : S.hat }; }
+
+/* ================= question engine (PintarKu) ================= */
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; let done = false;
+    const t = setTimeout(() => { if (!done) { done = true; s.remove(); rej(new Error('timeout')); } }, 6000);
+    s.onload = () => { if (!done) { done = true; clearTimeout(t); res(); } };
+    s.onerror = () => { if (!done) { done = true; clearTimeout(t); s.remove(); rej(new Error('blocked')); } };
+    document.head.appendChild(s);
+  });
+}
+async function loadPintarKu() {
+  for (const base of PK_SOURCES) {
+    try {
+      delete window.PK_LATIH; delete window.PK_CONTENT; delete window.PK_GAMES;
+      await Promise.all(['latih.js', 'content.js', 'games.js'].map((f) => loadScript(base + f)));
+      if (window.PK_LATIH && window.PK_CONTENT && window.PK_GAMES) return base;
+    } catch (e) { /* next source */ }
+  }
+  return null;
+}
+let PK = null;
+const used = new Set();
+const gradePair = () => ({ 1: [4, 5], 2: [5, 6], 3: [6, 7] }[S.level] || [4, 5]);
+const grade = () => pick(gradePair());
+const JURUS = {
+  hitung: { n: ['Hitung', 'Count'], d: ['Matematika', 'Math'], c: '#ffd9a8' },
+  kata: { n: ['Kata', 'Words'], d: ['Bahasa', 'Language'], c: '#cfe3ff' },
+  alam: { n: ['Alam', 'Nature'], d: ['IPAS & Umum', 'Science'], c: '#c9f2d9' },
+  logika: { n: ['Logika', 'Logic'], d: ['TPA', 'Aptitude'], c: '#e3d7ff' }
+};
+const CATNAME = { mtk: ['Matematika', 'Math'], tka: ['TKA', 'TKA'], tpa: ['TPA · Asah Otak', 'Aptitude'], pu: ['Pengetahuan Umum', 'General knowledge'], bindo: ['Bahasa Indonesia', 'Indonesian'], eng: ['English', 'English'], ipas: ['IPAS', 'Science'] };
+const CAT2J = { mtk: 'hitung', tka: 'hitung', bindo: 'kata', eng: 'kata', ipas: 'alam', pu: 'alam', tpa: 'logika' };
+const TIPS = {
+  mtk: ['Hitung pelan-pelan dan cek lagi setiap langkahnya.', 'Count slowly and check each step.'],
+  tka: ['Baca soalnya sekali lagi dan tandai angka pentingnya.', 'Read again and mark the key numbers.'],
+  tpa: ['Cari polanya dulu: apa yang berubah dan apa yang tetap?', 'Find the pattern: what changes, what stays?'],
+  pu: ['Ingat-ingat lagi pelajaran IPAS dan buku yang pernah kamu baca.', 'Think back to science lessons and books.'],
+  bindo: ['Perhatikan kata kuncinya, lalu baca lagi pilihannya.', 'Look for the key word, then reread the options.'],
+  eng: ['Say the word slowly and think of each letter.', 'Say the word slowly and think of each letter.'],
+  ipas: ['Bayangkan benda atau kejadiannya di dunia nyata.', 'Picture it in real life.']
+};
+function normGen(r, cat) {
+  if (!r || !r.q) return null;
+  let q = r.q, opts, ans;
+  if (r.kind === 'pgk' && Array.isArray(r.items)) {
+    const ok = r.items.filter((i) => i.ok), no = r.items.filter((i) => !i.ok);
+    if (!ok.length || !no.length) return null;
+    const right = pick(ok); opts = shuffle([right.t, ...no.slice(0, 3).map((i) => i.t)]); ans = opts.indexOf(right.t);
+    q = q.replace(/SEMUA\s*/i, '').replace(/^Pilih/, 'Pilih satu');
+  } else if (r.kind === 'bs' && Array.isArray(r.rows)) {
+    const row = pick(r.rows); q = `Benar atau salah?\n${row.t}`; opts = ['Benar', 'Salah']; ans = row.ok ? 0 : 1;
+  } else {
+    if (!Array.isArray(r.options) || r.answer == null) return null;
+    opts = r.options.map(String); ans = opts.indexOf(String(r.answer)); if (ans < 0) return null;
+  }
+  return { cat, q, vis: r.visual || '', opts, ans, html: !!r.optHtml, hint: r.hint || '', exp: r.explain || '' };
+}
+function triple(cat, q, a, wrongs, exp, vis) { const opts = shuffle([a, ...wrongs.slice(0, 3)].map(String)); return { cat, q, vis: vis || '', opts, ans: opts.indexOf(String(a)), html: false, hint: '', exp: exp || '' }; }
+function makers(kind) {
+  const LT = window.PK_LATIH, C = window.PK_CONTENT, G = window.PK_GAMES;
+  const gc = Math.min(6, grade());
+  const topic = (id, cat) => () => { const s = C.SUBJECTS.find((x) => x.id === id); const ts = s && s.grades[gc]; return ts && ts.length ? normGen(pick(ts).gen(), cat) : null; };
+  const list = []; const add = (w, f) => { for (let i = 0; i < w; i++) list.push(f); };
+  const H = () => { add(4, topic('mtk', 'mtk')); add(4, () => normGen(pick(LT.MAT).gen(gc), 'tka')); };
+  const K = () => {
+    add(2, topic('bindo', 'bindo')); add(2, topic('eng', 'eng'));
+    add(1, () => { const r = pick(G.PERIBAHASA); return triple('bindo', `Lengkapi peribahasa ini:\n"${r[0]}"`, r[1], r[2], `Artinya: ${r[3]}`); });
+    add(1, () => { const r = pick(G.SPELL2); return triple('eng', `Ejaan bahasa Inggris yang benar untuk "${r[3]}" adalah …`, r[1], r[2], `${r[1]} artinya ${r[3]}.`, r[0]); });
+    add(1, () => { const l = Math.random() < 0.7 ? 'id' : 'en'; const arr = G.ANTONYM[l]; const r = pick(arr); return triple(l === 'id' ? 'bindo' : 'eng', `Lawan kata "${r[0]}" adalah …`, r[1], shuffle(arr.filter((x) => x !== r)).slice(0, 3).map((x) => x[1]), `${r[0]} lawan katanya ${r[1]}.`); });
+    add(1, () => { const r = pick(G.EMOJI); return triple('bindo', 'Tebak kata dari gambar ini:', r[1], r[2], `${r[0]} = ${r[1]}`, r[0]); });
+  };
+  const A = () => {
+    add(2, topic('ipas', 'ipas')); add(4, () => { const r = pick(G.TRIVIA); return triple('pu', r[2], r[3], r[4], r[5]); });
+    add(1, () => { const r = pick(G.WHO); return triple('pu', `Siapakah aku?\n• ${r[3].join('\n• ')}`, r[1], r[4], `Jawabannya ${r[1]} ${r[2]}.`); });
+    add(1, () => { const r = pick(G.FACTS); return { cat: 'pu', q: `Benar atau salah?\n${r[0]}`, vis: '', opts: ['Benar', 'Salah'], ans: r[1] ? 0 : 1, html: false, hint: '', exp: r[2] }; });
+    add(1, () => { const r = pick(G.MORE); return { cat: 'pu', q: r[0], vis: '', opts: [r[1], r[2]], ans: r[3], html: false, hint: '', exp: r[4] }; });
+    add(1, () => { const r = pick(G.PETA); const nm = G.ISLANDS; return triple('pu', r[0], nm[r[1]], shuffle(Object.keys(nm).filter((k) => k !== r[1])).slice(0, 3).map((k) => nm[k]), r[2]); });
+  };
+  const Lg = () => { add(5, () => normGen(pick(LT.AO).gen(gc), 'tpa')); add(1, () => { const r = pick(G.ODD); return { cat: 'tpa', q: 'Mana yang berbeda dari yang lain?', vis: '', opts: r[0].map(String), ans: r[1], html: false, hint: '', exp: r[2] }; }); };
+  if (kind === 'hitung') H(); else if (kind === 'kata') K(); else if (kind === 'alam') A(); else if (kind === 'logika') Lg();
+  else if (kind === 'hard') { add(3, () => normGen(pick(LT.AO).gen(gc), 'tpa')); add(3, () => normGen(pick(LT.MAT).gen(gc), 'tka')); add(1, topic('mtk', 'mtk')); }
+  else {
+    // adaptive: weaker skills appear more often
+    const acc = (j) => { const [c, t] = S.mastery[j]; return t < 5 ? 0.6 : c / t; };
+    const reps = (j) => Math.round(1 + (1 - acc(j)) * 2);
+    for (let i = 0; i < reps('hitung'); i++) H(); for (let i = 0; i < reps('kata'); i++) K(); for (let i = 0; i < reps('alam'); i++) A(); for (let i = 0; i < reps('logika'); i++) Lg();
+  }
+  return list;
+}
+const FALLBACK = [
+  { cat: 'mtk', q: 'Berapa hasil 48 : 6 + 7?', vis: '', opts: ['15', '14', '13', '16'], ans: 0, html: false, hint: 'Bagi dulu, baru tambah.', exp: '48 : 6 = 8, lalu 8 + 7 = 15.' },
+  { cat: 'pu', q: 'Planet yang paling dekat dengan Matahari adalah …', vis: '', opts: ['Venus', 'Merkurius', 'Mars', 'Bumi'], ans: 1, html: false, hint: '', exp: 'Merkurius adalah planet terdekat dari Matahari.' },
+  { cat: 'tpa', q: 'Lengkapi pola: 3, 6, 12, 24, …', vis: '', opts: ['30', '36', '48', '42'], ans: 2, html: false, hint: '', exp: 'Setiap angka dikali 2: 24 × 2 = 48.' },
+  { cat: 'bindo', q: 'Kata baku yang benar adalah …', vis: '', opts: ['praktek', 'praktik', 'praktis', 'prakteik'], ans: 1, html: false, hint: '', exp: 'Bentuk baku menurut KBBI adalah praktik.' }
+];
+function getQ(kind = 'any') {
+  if (!PK) return Object.assign({}, pick(FALLBACK));
+  const ms = makers(kind);
+  for (let i = 0; i < 30; i++) {
+    let q = null; try { q = pick(ms)(); } catch (e) { q = null; }
+    if (!q || q.ans < 0 || q.opts.length < 2 || new Set(q.opts).size !== q.opts.length) continue;
+    if (used.has(q.q) && i < 24) continue;
+    used.add(q.q); return q;
+  }
+  return Object.assign({}, pick(FALLBACK));
+}
+function readingSet() {
+  if (!PK) return null;
+  const LT = window.PK_LATIH; const g = Math.min(6, grade());
+  const pool = LT.TEKS.filter((t) => (t.lv || 4) <= g + 1); const tx = pick(pool.length ? pool : LT.TEKS);
+  let qs = []; try { qs = LT.teksQs(tx).map((r) => normGen(r, 'bindo')).filter(Boolean); } catch (e) { qs = []; }
+  if (!qs.length) return null;
+  return { title: tx.judul, text: tx.teks, qs: qs.slice(0, 5) };
+}
+
+/* ================= reward bookkeeping ================= */
+const levelOf = (xp) => Math.floor(Math.sqrt(xp / 60)) + 1;
+const xpFor = (lv) => 60 * (lv - 1) * (lv - 1);
+function gain(coins, xp) {
+  const before = levelOf(S.xp); S.coins += coins; S.xp += xp; if (coins > 0) S.earned = (S.earned || 0) + coins; const pl = petLevel(); S.petXp = (S.petXp || 0) + Math.round(xp / 2); if (petLevel() > pl) setTimeout(() => { flash(); toast(X(`Evolusi! Peliharaanmu menjadi ${petName()}!`, `Evolution! Your pet became ${petName()}!`)); makePet(); checkBadges(); }, 700);
+  if (levelOf(S.xp) > before) setTimeout(() => toast(X(`Naik level! Sekarang Level ${levelOf(S.xp)}`, `Level up! Now level ${levelOf(S.xp)}`)), 400);
+}
+function noteAnswer(q, firstOk) {
+  const j = CAT2J[q.cat] || 'alam'; const m = S.mastery[j]; m[1]++; if (firstOk) m[0]++;
+  if (firstOk) { combo++; S.best = Math.max(S.best, combo); dailyHit('correct'); dailyMax('combo', combo); } else if (shieldOn) { shieldOn = false; toast(X('Perisai menjaga combo-mu!', 'Your shield kept the combo!')); } else combo = 0;
+  if (firstOk) S.review = S.review.filter((r) => r.q !== q.q);
+  else if (q.opts && q.opts.length && !S.review.some((r) => r.q === q.q)) { S.review.push(q); if (S.review.length > 60) S.review.shift(); }
+}
+const STAR_STAGES = ['c1', 'c2', 'c3', 'm1', 'm2', 'm3', 'bridge', 'path', 'code', 'market', 'read', 'kilat', 'school'];
+const starsTotal = () => STAR_STAGES.reduce((a, k) => a + (W().stars[k] || 0), 0);
+const stagesDone = () => STAR_STAGES.filter((k) => W().stars[k]).length;
+const BOSS_STARS = 20;
+const STAR2 = ['p_c1', 'p_c2', 'p_c3', 'p_m1', 'p_m2', 'p_m3', 'p_coord', 'p_cargo', 'p_sail', 'p_peta', 'p_read', 'p_code', 'p_market'];
+const stars2Total = () => STAR2.reduce((a, k) => a + (W2().stars[k] || 0), 0);
+const stages2Done = () => STAR2.filter((k) => W2().stars[k]).length;
+const STAR3 = ['c_c1', 'c_c2', 'c_m1', 'c_m2', 'c_m3', 'c_pattern', 'c_cart', 'c_scale', 'c_door', 'c_logic', 'c_path', 'c_read', 'c_mirror'];
+const stars3Total = () => STAR3.reduce((a, k) => a + (W3().stars[k] || 0), 0);
+const stages3Done = () => STAR3.filter((k) => W3().stars[k]).length;
+const STAR4 = ['f_c1', 'f_c2', 'f_m1', 'f_m2', 'f_m3', 'f_thermo', 'f_time', 'f_measure', 'f_market', 'f_read', 'f_science', 'f_path', 'f_code'];
+const stars4Total = () => STAR4.reduce((a, k) => a + (W4().stars[k] || 0), 0);
+const stages4Done = () => STAR4.filter((k) => W4().stars[k]).length;
+const curStars = () => (WORLD() === 2 ? stars2Total() : WORLD() === 3 ? stars3Total() : WORLD() === 4 ? stars4Total() : starsTotal());
+function setStars(id, st) { const w = id.startsWith('p_') ? S.w2 : id.startsWith('c_') ? S.w3 : id.startsWith('f_') ? S.w4 : S.w; const first = !w.stars[id]; w.stars[id] = Math.max(w.stars[id] || 0, st); dailyHit('stage'); save(); checkBadges(); }
+const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+const ratioStars = (ok, n) => { const r = ok / n; return r >= 0.999 ? 3 : r >= 0.79 ? 2 : r >= 0.59 ? 1 : 0; };
+
+/* ================= 3D ================= */
+let THREE, scene, camera, renderer, hemi, sun, world = false, active = false, modal = null;
+let boxGeo, player, pet;
+const mats = new Map();
+const P = { x: 0, z: 23, y: 0, vy: 0, ground: true, safe: { x: 0, z: 23 }, rot: Math.PI, plat: null };
+const cam = { yaw: 0, dist: 17, target: null };
+const areas = [], waters = [], plats = [], colliders = [], targets = [], markers = [], doors = [], anims = [], occl = [];
+let seed = 11; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+function mat(c, o = {}, keep = false) {
+  const k = c + JSON.stringify(o) + keep;
+  if (!mats.has(k)) { const m = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85 }, o)); m.userData.base = new THREE.Color(c); m.userData.keep = keep; mats.set(k, m); }
+  return mats.get(k);
+}
+function box(par, x, y, z, w, h, d, c, shadow = true, o, keep) { const m = new THREE.Mesh(boxGeo, mat(c, o, keep)); m.position.set(x, y, z); m.scale.set(w, h, d); m.castShadow = shadow; m.receiveShadow = true; par.add(m); return m; }
+function grp(x, y, z, par = scene) { const g = new THREE.Group(); g.position.set(x, y, z); par.add(g); return g; }
+function gem(par, x, y, z, s, c, keep = true) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(s, 0), mat(c, { roughness: 0.35, metalness: 0.1, emissive: c, emissiveIntensity: 0.3 }, keep)); m.position.set(x, y, z); m.scale.set(0.7, 1.4, 0.7); m.castShadow = true; par.add(m); return m; }
+function sprite(text, bg = '#ffcb59', fg = '#14324a', size = 1.1) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#14324a'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.fill();
+  g.fillStyle = fg; g.font = `900 ${String(text).length > 2 ? 44 : 60}px system-ui, -apple-system, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 68);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(size, size, 1); sp.renderOrder = 5; return sp;
+}
+const area = (x0, x1, z0, z1, tag) => areas.push({ x0, x1, z0, z1, tag, on: true });
+function plat(x, z, w, d, h, top, side, extra = {}) {
+  const p = Object.assign({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h, on: true }, extra); plats.push(p);
+  p.mesh = grp(x, 0, z); box(p.mesh, 0, h / 2 - 0.05, 0, w, h + 0.1, d, side); box(p.mesh, 0, h - 0.06, 0, w + 0.02, 0.14, d + 0.02, top, false);
+  return p;
+}
+const solid = (x0, x1, z0, z1, h = 99) => colliders.push({ rect: true, x0, x1, z0, z1, h });
+const circ = (x, z, r, h = 99) => colliders.push({ x, z, r, h });
+
+function tree(x, z, s = 1, base = 0) { const g = grp(x, base, z); occl.push(g); g.scale.setScalar(s); box(g, 0, 1.5, 0, 0.75, 3, 0.75, 0x8c6348); box(g, 0, 3.1, 0, 2.8, 1.6, 2.8, 0x3f9a62); box(g, 0.3, 4.2, -0.1, 2.2, 1.2, 2.2, 0x52b878); box(g, -0.3, 4.95, 0.1, 1.3, 0.8, 1.3, 0x7dcd88); circ(x, z, 0.7 * s, base + 3); }
+function pine(x, z, s = 1, base = 0) { const g = grp(x, base, z); occl.push(g); g.scale.setScalar(s); box(g, 0, 1, 0, 0.6, 2, 0.6, 0x7a5338); box(g, 0, 2.3, 0, 2.6, 1, 2.6, 0x2f8a58); box(g, 0, 3.2, 0, 1.9, 0.9, 1.9, 0x3ea067); box(g, 0, 4, 0, 1.1, 0.8, 1.1, 0x55b878); circ(x, z, 0.6 * s, base + 3); }
+function rock(x, z, s, c = 0x8e9aa6) { const g = grp(x, 0, z); box(g, 0, s * 0.42, 0, s * 1.3, s * 0.84, s, c); box(g, -s * 0.3, s * 0.75, s * 0.05, s * 0.7, s * 0.5, s * 0.7, c); circ(x, z, s * 0.55); }
+function flowers(x, z, c) { for (let j = 0; j < 3; j++) { const dx = (rnd() - 0.5) * 1.2, dz = (rnd() - 0.5) * 1.2; box(scene, x + dx, 0.18, z + dz, 0.07, 0.34, 0.07, 0x428b57, false); box(scene, x + dx, 0.38, z + dz, 0.25, 0.18, 0.25, c, false); } }
+function path(x, z, w, d, c = 0xeedcaa) { box(scene, x, 0.03, z, w, 0.06, d, c, false); }
+function house(x, z, w, d, wall, roof, doorSide = 'n') {
+  const g = grp(x, 0, z); occl.push(g); box(g, 0, 1.6, 0, w, 3.2, d, wall); box(g, 0, 3.45, 0, w + 0.6, 0.5, d + 0.6, roof); box(g, 0, 4.0, 0, w - 0.6, 0.6, d - 0.8, roof); box(g, 0, 4.5, 0, w - 2, 0.5, d - 2.2, roof);
+  const dz = doorSide === 'n' ? -d / 2 - 0.02 : d / 2 + 0.02; box(g, 0, 1.05, dz, 1.3, 2.1, 0.1, 0x7a5338, false); box(g, 0.4, 1.05, dz + (doorSide === 'n' ? -0.04 : 0.04), 0.12, 0.12, 0.06, 0xffd978, false);
+  for (const xx of [-w / 2 + 1.2, w / 2 - 1.2]) box(g, xx, 1.9, dz, 0.9, 0.8, 0.1, 0xbfe6ff, false, { emissive: 0xbfe6ff, emissiveIntensity: 0.15 });
+  solid(x - w / 2, x + w / 2, z - d / 2, z + d / 2);
+  return g;
+}
+
+/* ----- characters & creatures ----- */
+function character(c, kind = 'hero') {
+  const g = new THREE.Group();
+  const l = grp(-0.28, 0.65, 0, g), r = grp(0.28, 0.65, 0, g);
+  for (const leg of [l, r]) { box(leg, 0, -0.25, 0, 0.48, 0.76, 0.52, c.pants); box(leg, 0, -0.6, 0.12, 0.5, 0.24, 0.74, 0x253b4a); }
+  box(g, 0, 1.13, 0, 1.05, 0.94, 0.65, c.shirt);
+  const la = grp(-0.74, 1.48, 0, g), ra = grp(0.74, 1.48, 0, g);
+  for (const a of [la, ra]) { box(a, 0, -0.24, 0, 0.36, 0.5, 0.45, c.shirt); box(a, 0, -0.61, 0, 0.33, 0.29, 0.39, c.skin); }
+  box(g, 0, 2.01, 0, 1.01, 0.87, 0.82, c.skin);
+  box(g, 0, 2.42, -0.04, 1.08, 0.25, 0.9, c.hair); box(g, -0.45, 2.22, -0.26, 0.18, 0.36, 0.49, c.hair); box(g, 0.45, 2.22, -0.26, 0.18, 0.36, 0.49, c.hair);
+  for (const x of [-0.22, 0.22]) { box(g, x, 2.08, 0.419, 0.1, 0.13, 0.025, 0x29394a, false); box(g, x, 2.11, 0.435, 0.03, 0.035, 0.012, 0xffffff, false); }
+  box(g, 0, 1.86, 0.423, 0.2, 0.045, 0.03, 0x935a49, false);
+  const h = c.hat;
+  if (h === 'explorer') { box(g, 0, 2.58, 0, 1.5, 0.08, 1.4, c.acc); box(g, 0, 2.76, -0.05, 1.05, 0.32, 0.95, c.acc); box(g, 0, 2.63, 0, 1.07, 0.08, 0.97, 0x6b4a2a); box(g, 0, 1.2, -0.48, 0.8, 0.75, 0.32, 0xd9a85e); }
+  if (h === 'mage' || h === 'wizard') { const col = h === 'mage' ? c.shirt : 0x5a49b0; box(g, 0, 2.6, 0, 1.3, 0.12, 1.2, col); box(g, 0, 2.85, 0, 0.85, 0.4, 0.8, col); box(g, 0, 3.15, -0.05, 0.45, 0.35, 0.45, col); box(g, 0, 3.4, -0.1, 0.2, 0.2, 0.2, 0xffd978); if (h === 'mage') { box(g, 0, 1.25, 0.34, 0.25, 0.25, 0.05, c.acc, false); box(g, 0, 1.1, -0.42, 1.1, 1.2, 0.1, 0x5a49b0); } }
+  if (h === 'ninja') { box(g, 0, 2.32, 0.02, 1.05, 0.13, 0.86, c.acc); box(g, 0.45, 2.3, -0.5, 0.12, 0.12, 0.5, c.acc); box(g, 0, 1.82, 0.42, 1.0, 0.3, 0.04, c.shirt, false); box(g, 0.3, 1.5, -0.42, 0.12, 1.2, 0.08, 0x9aa5b5); }
+  if (h === 'helmet') { box(g, 0, 2.1, 0, 1.22, 1.08, 1.0, 0xe8eef6); box(g, 0, 2.1, 0.46, 0.9, 0.55, 0.12, c.acc, false, { emissive: c.acc, emissiveIntensity: 0.25 }); box(g, 0, 1.2, 0.34, 0.3, 0.3, 0.04, c.acc, false); box(g, 0, 1.15, -0.45, 0.7, 0.8, 0.28, 0xb9c6d8); }
+  if (h === 'knight') { box(g, 0, 2.5, 0, 1.12, 0.32, 0.94, 0xc9d3e2); box(g, 0, 2.74, 0, 0.18, 0.28, 0.7, c.acc); box(g, 0, 1.0, -0.42, 1.15, 1.5, 0.08, c.acc); box(g, 0.95, 1.1, 0.1, 0.12, 0.9, 0.7, 0xc9d3e2); }
+  if (h === 'hood') { box(g, 0, 2.45, -0.05, 1.12, 0.35, 0.95, c.shirt); box(g, 0, 2.15, -0.45, 1.1, 0.7, 0.12, c.shirt); box(g, 0.3, 1.45, -0.45, 0.28, 1.0, 0.28, 0x7a5338); box(g, 0.3, 2.0, -0.45, 0.3, 0.12, 0.3, c.acc); }
+  if (h === 'cap') { box(g, 0, 2.58, -0.02, 1.1, 0.28, 0.94, 0x3f7fe0); box(g, 0, 2.48, 0.6, 0.9, 0.08, 0.5, 0x3f7fe0); }
+  if (h === 'flower') { box(g, 0, 2.56, 0, 1.12, 0.12, 0.94, 0x52b878); for (const [x, z, col] of [[-0.4, 0.4, 0xffb3c7], [0, 0.45, 0xffffff], [0.4, 0.4, 0xffe08a], [-0.5, 0, 0xffe08a], [0.5, 0, 0xffb3c7]]) box(g, x, 2.66, z, 0.2, 0.18, 0.2, col); }
+  if (h === 'phones') { box(g, 0, 2.6, 0, 1.2, 0.12, 0.2, 0x30364a); for (const x of [-0.58, 0.58]) box(g, x, 2.1, 0, 0.18, 0.45, 0.45, 0xff9a4a); }
+  if (h === 'crown') { box(g, 0, 2.62, 0, 1.08, 0.18, 0.87, 0xffc850); for (const x of [-0.42, 0, 0.42]) box(g, x, 2.82, 0.32, 0.18, 0.28, 0.18, 0xffc850); box(g, 0, 2.66, 0.48, 0.17, 0.16, 0.1, 0x8261d8); }
+  if (kind === 'elder') { box(g, 0, 1.72, 0.43, 0.7, 0.32, 0.1, 0xf2f2f2, false); box(g, 0, 2.52, 0, 1.12, 0.12, 0.95, 0xe8e3d8); box(g, 0.95, 1.2, 0.2, 0.14, 2.4, 0.14, 0x8c6348); }
+  if (kind === 'king') { box(g, 0, 2.62, 0, 1.08, 0.18, 0.87, 0xffc850); for (const x of [-0.42, 0, 0.42]) box(g, x, 2.8, 0.32, 0.18, 0.28, 0.18, 0xffc850); box(g, 0, 1.1, -0.43, 1.14, 1.35, 0.13, 0x7b62d8); box(g, 0, 1.72, 0.43, 0.6, 0.3, 0.1, 0xf2f2f2, false); }
+  if (kind === 'apron') box(g, 0, 1.05, 0.34, 0.8, 0.8, 0.05, 0xffffff, false);
+  if (kind === 'hatnpc') { box(g, 0, 2.58, 0, 1.5, 0.08, 1.4, 0xe0c27a); box(g, 0, 2.74, 0, 0.95, 0.3, 0.85, 0xe0c27a); }
+  g.userData = { l, r, la, ra };
+  return g;
+}
+function evolvePet(g, kind, lv) {
+  g.scale.setScalar(1 + (lv - 1) * 0.22); if (lv < 2) return;
+  const tint = { cat: 0xd88a3a, dog: 0x9aa5b5, bird: 0xff8a3d, chick: 0xffc850, rabbit: 0xeaf4ff, fox: 0xff6a3a, panda: 0x2b2d36, dragon: 0x3f8fd8 }[kind] || 0xffc850;
+  const sc = box(g, 0, 0.62, 0.32, 0.6, 0.14, 0.2, lv === 3 ? 0xffd978 : 0x6ec6f2, false, {}, true); sc.userData.evo = 1;
+  if (kind === 'cat') box(g, 0, 0.78, 0.36, 0.78, 0.66, 0.42, tint);
+  if (kind === 'dog') for (const x of [-0.17, 0.17]) box(g, x, 1.12, 0.45, 0.12, 0.28, 0.12, 0x6c7488);
+  if (kind === 'bird') box(g, 0, 0.84, 0.12, 0.1, 0.24, 0.24, tint);
+  if (kind === 'chick') box(g, 0, 1.0, 0.16, 0.12, 0.2, 0.26, 0xe8584a);
+  if (kind === 'fox') box(g, 0, 0.75, -0.75, 0.26, 0.26, 0.5, tint);
+  if (lv === 3) {
+    const crown = grp(0, kind === 'bird' ? 0.85 : 1.25, kind === 'bird' ? 0.18 : 0.38, g); box(crown, 0, 0, 0, 0.42, 0.12, 0.34, 0xffc850, false, {}, true); for (const x of [-0.14, 0, 0.14]) box(crown, x, 0.12, 0, 0.08, 0.14, 0.08, 0xffc850, false, {}, true);
+    if (kind !== 'bird' && kind !== 'dragon') { const wl = grp(-0.32, 0.6, 0, g), wr = grp(0.32, 0.6, 0, g); box(wl, -0.25, 0, 0, 0.5, 0.06, 0.5, 0xffffff, false, { emissive: 0xb6e0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }, true); box(wr, 0.25, 0, 0, 0.5, 0.06, 0.5, 0xffffff, false, { emissive: 0xb6e0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }, true); g.userData.wings = [wl, wr]; }
+    const aura = box(g, 0, 0.5, 0, 1.4, 1.4, 1.6, 0xffe9a8, false, { transparent: true, opacity: 0.12, emissive: 0xffd060, emissiveIntensity: 0.6, depthWrite: false }, true); aura.castShadow = false;
+  }
+}
+function petModel(kind) {
+  const g = new THREE.Group();
+  if (kind === 'bird') { box(g, 0, 0.3, 0, 0.42, 0.4, 0.55, 0x4fa3ff); box(g, 0, 0.6, 0.18, 0.34, 0.32, 0.32, 0x4fa3ff); box(g, 0, 0.56, 0.4, 0.12, 0.08, 0.16, 0xffb03a); for (const x of [-0.1, 0.1]) box(g, x, 0.66, 0.345, 0.05, 0.06, 0.02, 0x29394a, false); const wl = grp(-0.24, 0.35, 0, g), wr = grp(0.24, 0.35, 0, g); box(wl, -0.16, 0, 0, 0.32, 0.06, 0.34, 0x2f86e0); box(wr, 0.16, 0, 0, 0.32, 0.06, 0.34, 0x2f86e0); box(g, 0, 0.32, -0.36, 0.2, 0.06, 0.24, 0x2f86e0); g.userData.wings = [wl, wr]; return g; }
+  if (kind === 'rabbit') { box(g, 0, 0.3, 0, 0.5, 0.45, 0.65, 0xf6f6f6); box(g, 0, 0.62, 0.3, 0.44, 0.4, 0.4, 0xf6f6f6); for (const x of [-0.1, 0.1]) { box(g, x, 1.0, 0.25, 0.12, 0.45, 0.1, 0xf6f6f6); box(g, x, 1.0, 0.31, 0.06, 0.32, 0.02, 0xffc0d0, false); box(g, x, 0.66, 0.505, 0.05, 0.06, 0.02, 0x29394a, false); } box(g, 0, 0.35, -0.36, 0.18, 0.18, 0.12, 0xffffff); return g; }
+  if (kind === 'panda') { box(g, 0, 0.38, 0, 0.6, 0.55, 0.75, 0xf4f4f4); box(g, 0, 0.38, 0, 0.62, 0.3, 0.4, 0x2b2d36); box(g, 0, 0.8, 0.34, 0.55, 0.48, 0.45, 0xf4f4f4); for (const x of [-0.2, 0.2]) { box(g, x, 1.08, 0.3, 0.16, 0.16, 0.14, 0x2b2d36); box(g, x * 0.6, 0.84, 0.565, 0.13, 0.14, 0.02, 0x2b2d36, false); } for (const [x, z] of [[-0.18, 0.25], [0.18, 0.25], [-0.18, -0.25], [0.18, -0.25]]) box(g, x, 0.1, z, 0.18, 0.2, 0.18, 0x2b2d36); return g; }
+  if (kind === 'dog') { box(g, 0, 0.38, 0, 0.5, 0.42, 0.9, 0xc89b6e); box(g, 0, 0.75, 0.45, 0.5, 0.46, 0.46, 0xc89b6e); box(g, 0, 0.66, 0.74, 0.26, 0.2, 0.16, 0xe8d0b0); box(g, 0, 0.72, 0.83, 0.1, 0.08, 0.04, 0x29394a, false); for (const x of [-0.29, 0.29]) box(g, x, 0.74, 0.42, 0.1, 0.36, 0.22, 0x8a623d); for (const x of [-0.12, 0.12]) box(g, x, 0.82, 0.685, 0.06, 0.07, 0.02, 0x29394a, false); box(g, 0, 0.62, -0.5, 0.12, 0.12, 0.36, 0x8a623d); for (const [x, z] of [[-0.15, 0.3], [0.15, 0.3], [-0.15, -0.3], [0.15, -0.3]]) box(g, x, 0.09, z, 0.14, 0.18, 0.14, 0x8a623d); return g; }
+  if (kind === 'chick') { box(g, 0, 0.35, 0, 0.5, 0.5, 0.5, 0xffe08a); box(g, 0, 0.75, 0.1, 0.4, 0.35, 0.4, 0xffe08a); box(g, 0, 0.72, 0.36, 0.14, 0.08, 0.14, 0xf28f3b); for (const x of [-0.11, 0.11]) box(g, x, 0.82, 0.305, 0.06, 0.07, 0.02, 0x29394a, false); return g; }
+  const col = kind === 'fox' ? 0xf28f3b : kind === 'dragon' ? 0x4dc4a2 : 0xffb86b, dark = kind === 'fox' ? 0xd4752a : kind === 'dragon' ? 0x36a585 : 0xf2984a;
+  box(g, 0, 0.35, 0, 0.5, 0.4, 0.9, col); box(g, 0, 0.72, 0.42, 0.55, 0.5, 0.5, col);
+  for (const x of [-0.17, 0.17]) { box(g, x, 1.03, 0.42, 0.14, 0.18, 0.14, dark); box(g, x, 0.76, 0.675, 0.07, 0.08, 0.02, 0x29394a, false); }
+  box(g, 0, 0.62, -0.55, 0.14, 0.14, 0.5, kind === 'fox' ? 0xffffff : dark);
+  if (kind === 'fox') box(g, 0, 0.6, 0.7, 0.2, 0.14, 0.12, 0xffffff, false);
+  if (kind === 'dragon') { for (const x of [-0.42, 0.42]) box(g, x, 0.7, 0, 0.4, 0.06, 0.5, 0xa584f2); }
+  for (const [x, z] of [[-0.15, 0.3], [0.15, 0.3], [-0.15, -0.3], [0.15, -0.3]]) box(g, x, 0.08, z, 0.14, 0.16, 0.14, dark);
+  return g;
+}
+function monsterModel(kind) {
+  const g = new THREE.Group(), K = 0x6b5a8a;
+  if (kind === 'jamur') { box(g, 0, 0.6, 0, 0.9, 1.2, 0.9, 0xe8e0f0); box(g, 0, 1.5, 0, 2.2, 0.8, 2.2, 0x8a6ab0); box(g, 0, 1.95, 0, 1.4, 0.4, 1.4, 0x9b7dc4); for (const [x, z] of [[-0.6, 0.6], [0.5, -0.4], [0.2, 0.8]]) box(g, x, 1.92, z, 0.3, 0.12, 0.3, 0xe8e0f0); }
+  if (kind === 'serigala') { box(g, 0, 0.9, 0, 0.9, 0.8, 1.8, 0x7a7090); box(g, 0, 1.4, 0.95, 0.8, 0.7, 0.8, 0x7a7090); box(g, 0, 1.25, 1.45, 0.4, 0.3, 0.4, 0x5a5070); for (const x of [-0.28, 0.28]) box(g, x, 1.9, 0.85, 0.2, 0.35, 0.2, 0x5a5070); for (const [x, z] of [[-0.3, 0.6], [0.3, 0.6], [-0.3, -0.6], [0.3, -0.6]]) box(g, x, 0.3, z, 0.24, 0.6, 0.24, 0x5a5070); box(g, 0, 1.2, -1.1, 0.25, 0.25, 0.7, 0x5a5070); }
+  if (kind === 'golem') { box(g, 0, 1.6, 0, 1.8, 1.8, 1.2, 0x7d7896); box(g, 0, 3, 0, 1.2, 1, 1, 0x8e89a6); for (const x of [-1.2, 1.2]) box(g, x, 1.5, 0, 0.6, 1.8, 0.6, 0x6c6784); for (const x of [-0.45, 0.45]) box(g, x, 0.4, 0, 0.6, 0.8, 0.7, 0x6c6784); gem(g, 0, 1.8, 0.62, 0.25, 0xb6a0ff); }
+  if (kind === 'akar') { box(g, 0, 2, 0, 2.2, 4, 1.6, 0x6b5236); box(g, 0, 4.6, 0, 3.6, 1.6, 3.2, 0x3f7a52); box(g, 0.6, 5.6, 0, 2.4, 1, 2.2, 0x52905f); for (const x of [-1.6, 1.6]) box(g, x, 2.6, 0, 0.6, 2.6, 0.6, 0x5a4430); for (const x of [-0.6, 0.6]) box(g, x, 0.4, 0.4, 0.7, 0.8, 0.7, 0x5a4430); }
+  if (kind === 'kepiting') { box(g, 0, 0.6, 0, 1.8, 0.7, 1.3, 0xe8896a); box(g, 0, 1.0, 0, 1.3, 0.3, 0.9, 0xf0a080); for (const x of [-1.25, 1.25]) { box(g, x, 0.8, 0.6, 0.6, 0.5, 0.6, 0xe8896a); box(g, x * 1.1, 1.05, 0.95, 0.35, 0.3, 0.35, 0xd0705a); } for (const x of [-0.7, -0.25, 0.25, 0.7]) box(g, x, 0.2, -0.3, 0.15, 0.45, 0.15, 0xd0705a); for (const x of [-0.25, 0.25]) box(g, x, 1.35, 0.45, 0.12, 0.4, 0.12, 0xd0705a); }
+  if (kind === 'pirate') { const c = character({ skin: 0xb9a8c8, hair: 0x2b2429, shirt: 0x4a3f6a, pants: 0x2c2a3a, acc: 0, hat: '' }); g.add(c); box(g, 0, 2.62, 0, 1.5, 0.2, 1.0, 0x2b2436); box(g, 0, 2.85, 0, 0.9, 0.3, 0.8, 0x2b2436); box(g, 0.24, 2.08, 0.43, 0.22, 0.2, 0.03, 0x14141c, false); box(g, 0.95, 1.2, 0.3, 0.12, 1.2, 0.12, 0xbfc8d6); }
+  if (kind === 'gurita') { box(g, 0, 1.7, 0, 1.6, 1.5, 1.5, 0xa07ad0); box(g, 0, 2.6, -0.1, 1.2, 0.6, 1.2, 0xb08ae0); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; box(g, Math.sin(a) * 0.9, 0.45, Math.cos(a) * 0.9, 0.35, 0.9, 0.35, 0x8a64c0); } }
+  if (kind === 'captain') { const c = character({ skin: 0xb9a8c8, hair: 0x14141c, shirt: 0x3a2f5a, pants: 0x2c2a3a, acc: 0, hat: '' }); c.scale.setScalar(1.6); g.add(c); box(g, 0, 4.2, 0, 2.4, 0.3, 1.6, 0x1c1828); box(g, 0, 4.55, 0, 1.4, 0.5, 1.3, 0x1c1828); box(g, 0, 4.45, 0.82, 0.5, 0.25, 0.05, 0xffd978, false); box(g, 0, 1.8, -0.62, 1.9, 2.4, 0.14, 0x2a2140); box(g, 1.5, 2.0, 0.5, 0.18, 2.0, 0.18, 0xbfc8d6); }
+  if (kind === 'bat') { const b = grp(0, 2.2, 0, g); box(b, 0, 0, 0, 0.9, 0.9, 0.8, 0x5a4a7a); for (const x of [-0.25, 0.25]) box(b, x, 0.55, 0, 0.2, 0.35, 0.2, 0x5a4a7a); const wl = grp(-0.45, 0.1, 0, b), wr = grp(0.45, 0.1, 0, b); box(wl, -0.7, 0, 0, 1.4, 0.08, 0.8, 0x3e3258); box(wr, 0.7, 0, 0, 1.4, 0.08, 0.8, 0x3e3258); g.userData.wings = [wl, wr]; }
+  if (kind === 'spider') { box(g, 0, 0.8, 0, 1.4, 0.8, 1.6, 0x7a68b8); box(g, 0, 1.0, 1.0, 0.9, 0.7, 0.7, 0x8a78c8); gem(g, 0, 1.45, -0.3, 0.3, 0xb6a0ff); for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { const l = box(g, sd * 1.05, 0.5, -0.6 + i * 0.45, 0.9, 0.14, 0.14, 0x5a4a8a); l.rotation.z = sd * 0.6; } }
+  if (kind === 'cgolem') { box(g, 0, 1.6, 0, 1.8, 1.8, 1.2, 0x8a7ad0); box(g, 0, 3, 0, 1.2, 1, 1, 0x9b8be0); for (const x of [-1.2, 1.2]) box(g, x, 1.5, 0, 0.6, 1.8, 0.6, 0x7a6ac0); for (const x of [-0.45, 0.45]) box(g, x, 0.4, 0, 0.6, 0.8, 0.7, 0x7a6ac0); gem(g, 0.6, 3.7, 0, 0.35, 0x8de1ef); gem(g, -0.5, 3.6, 0.1, 0.28, 0xb6a0ff); gem(g, 1.2, 2.6, 0, 0.3, 0x7de0b0); }
+  if (kind === 'vex') { const c = character({ skin: 0xb6a0ff, hair: 0x3a2f5a, shirt: 0x5a3f8a, pants: 0x2c2a3a, acc: 0, hat: '' }); c.scale.setScalar(1.7); g.add(c); for (const [x, y, sc] of [[0, 4.6, 0.5], [-0.6, 4.3, 0.35], [0.6, 4.3, 0.35], [1.3, 2.6, 0.4], [-1.3, 2.6, 0.4]]) gem(g, x, y, 0, sc, 0xb6a0ff); box(g, 0, 1.9, -0.66, 2, 2.6, 0.14, 0x3a2a5a); box(g, 1.55, 2.0, 0.5, 0.2, 2.4, 0.2, 0x8de1ef, false, { emissive: 0x8de1ef, emissiveIntensity: 0.5 }, true); }
+  if (kind === 'snowwolf') { box(g, 0, 0.9, 0, 0.9, 0.8, 1.8, 0xe8eef6); box(g, 0, 1.4, 0.95, 0.8, 0.7, 0.8, 0xf4f8fc); box(g, 0, 1.25, 1.45, 0.4, 0.3, 0.4, 0xc9d6e6); for (const x of [-0.28, 0.28]) box(g, x, 1.9, 0.85, 0.2, 0.35, 0.2, 0xc9d6e6); for (const [x, z] of [[-0.3, 0.6], [0.3, 0.6], [-0.3, -0.6], [0.3, -0.6]]) box(g, x, 0.3, z, 0.24, 0.6, 0.24, 0xc9d6e6); box(g, 0, 1.2, -1.1, 0.25, 0.25, 0.7, 0xc9d6e6); }
+  if (kind === 'yeti') { box(g, 0, 1.6, 0, 2, 2.2, 1.4, 0xf2f6fa); box(g, 0, 3.1, 0, 1.4, 1.1, 1.2, 0xf2f6fa); box(g, 0, 3.0, 0.61, 0.9, 0.7, 0.05, 0x8fb8e8, false); for (const x of [-1.3, 1.3]) box(g, x, 1.6, 0.1, 0.6, 2.0, 0.6, 0xe8eef6); for (const x of [-0.5, 0.5]) box(g, x, 0.4, 0, 0.7, 0.8, 0.8, 0xe8eef6); }
+  if (kind === 'lavagolem') { box(g, 0, 1.6, 0, 1.9, 1.8, 1.3, 0x3a3038); box(g, 0, 3, 0, 1.3, 1, 1.1, 0x4a3e46); for (const x of [-1.25, 1.25]) box(g, x, 1.5, 0, 0.65, 1.8, 0.65, 0x3a3038); for (const x of [-0.45, 0.45]) box(g, x, 0.4, 0, 0.6, 0.8, 0.7, 0x3a3038); for (const [x, y] of [[-0.4, 1.9], [0.5, 1.3], [0.1, 2.3], [-0.6, 1.0]]) box(g, x, y, 0.66, 0.35, 0.12, 0.04, 0xff8a3a, false, { emissive: 0xff6a1a, emissiveIntensity: 1 }, true); }
+  if (kind === 'wyrm') { box(g, 0, 1.6, 0, 1.6, 1.3, 3.2, 0x8fd0f0); box(g, 0, 2.6, 2.0, 1.2, 1.1, 1.3, 0xa9ddf5); box(g, 0, 2.35, 2.8, 0.8, 0.5, 0.6, 0x8fd0f0); for (const x of [-0.35, 0.35]) box(g, x, 3.35, 1.8, 0.2, 0.5, 0.2, 0xffffff); box(g, 0, 1.3, -2.1, 0.6, 0.6, 1.4, 0x8fd0f0); box(g, 0, 1.1, -3.0, 0.4, 0.4, 0.8, 0x6ec6f2); for (const x of [-0.6, 0.6]) box(g, x, 0.5, 0.8, 0.4, 1, 0.4, 0x6ec6f2); for (const x of [-0.6, 0.6]) box(g, x, 0.5, -0.8, 0.4, 1, 0.4, 0x6ec6f2); const wl = grp(-0.8, 2.3, 0.2, g), wr = grp(0.8, 2.3, 0.2, g); box(wl, -1.2, 0, 0, 2.4, 0.1, 1.8, 0xd9f3ff); box(wr, 1.2, 0, 0, 2.4, 0.1, 1.8, 0xd9f3ff); g.userData.wings = [wl, wr]; for (const z of [-1, 0, 1]) gem(g, 0, 2.45, z, 0.25, 0xffffff); }
+  const eyeY = { jamur: 0.8, serigala: 1.5, golem: 3.05, akar: 3.2, kepiting: 1.6, pirate: 2.08, gurita: 2.0, captain: 3.34, bat: 2.3, spider: 1.1, cgolem: 3.05, vex: 3.55, snowwolf: 1.5, yeti: 3.15, lavagolem: 3.05, wyrm: 2.75 }[kind], eyeZ = { jamur: 0.46, serigala: 1.36, golem: 0.51, akar: 0.81, kepiting: 0.5, pirate: 0.43, gurita: 0.76, captain: 0.68, bat: 0.42, spider: 1.36, cgolem: 0.51, vex: 0.72, snowwolf: 1.36, yeti: 0.62, lavagolem: 0.56, wyrm: 2.66 }[kind];
+  const ex = kind === 'captain' || kind === 'vex' ? 0.36 : 0.22; for (const x of [-ex, ex]) box(g, x, eyeY, eyeZ, 0.16, 0.16, 0.04, 0xd0a0ff, false, { emissive: 0xb080ff, emissiveIntensity: 0.9 }, true);
+  const fog = []; for (let i = 0; i < 6; i++) { const f = box(g, (rnd() - 0.5) * 3, 0.5 + rnd() * 2.5, (rnd() - 0.5) * 3, 0.6, 0.6, 0.6, K, false, { transparent: true, opacity: 0.35, emissive: 0x6b4b9a, emissiveIntensity: 0.3 }, true); fog.push(f); }
+  g.userData.fog = fog; return g;
+}
+
+/* ================= world ================= */
+const NPC = {};
+const BOSS_POS = { x: 0, z: -24 };
+const stones = [];
+function buildWorld() {
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0xa3ddf6); scene.fog = new THREE.Fog(0xb8d6e8, 50, 140);
+  camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 260);
+  renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  hemi = new THREE.HemisphereLight(0xf7faff, 0x8eaf8e, 2.0); scene.add(hemi);
+  sun = new THREE.DirectionalLight(0xfff2dc, 2.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 0.5, far: 90 }); sun.shadow.bias = -0.0004; scene.add(sun); scene.add(sun.target);
+
+  // sea
+  box(scene, 0, -2.6, 0, 380, 0.4, 320, 0x58b8dc, false);
+  for (let i = 0; i < 110; i++) { const x = (rnd() - 0.5) * 240, z = (rnd() - 0.5) * 180; if (Math.abs(x) < 38 && Math.abs(z) < 38) continue; box(scene, x, -2.36, z, 1.4 + rnd() * 2, 0.03, 0.12, 0x9be2f3, false); }
+
+  // island 64 x 64
+  area(-31.6, 31.6, -31.6, 31.6, 'island');
+  box(scene, 0, -1.4, 0, 64, 2.6, 64, 0xb08660); box(scene, 0, -0.15, 0, 64, 0.3, 64, 0x86cc7a);
+  for (let i = 0; i < 29; i++) { const v = -31 + i * 2.2; box(scene, v, -0.7, 32.1, 1.9, 0.7, 0.4, 0x9a7352, false); box(scene, 32.1, -0.7, v, 0.4, 0.7, 1.9, 0x9a7352, false); }
+  // river (z 0..10) with sandy banks
+  waters.push({ x0: -32, x1: 32, z0: 0, z1: 10 });
+  box(scene, 0, 0.0, 5, 64, 0.1, 10, 0x5fc3e6, false, { roughness: 0.2, metalness: 0.05 });
+  box(scene, 0, 0.02, -0.4, 64, 0.06, 0.8, 0xe8d8a6, false); box(scene, 0, 0.02, 10.4, 64, 0.06, 0.8, 0xe8d8a6, false);
+  for (let i = 0; i < 26; i++) box(scene, -30 + i * 2.4 + rnd(), 0.07, 1 + rnd() * 8, 0.9 + rnd(), 0.02, 0.1, 0xbfeaf7, false);
+  // village paths
+  path(0, 20, 34, 3.2); path(0, 15, 3.2, 10); path(-14, 13.5, 3.2, 7); path(12, 13.5, 3.2, 7); path(-17, 18.5, 3.2, 3); path(18, 18.5, 3.2, 3);
+  // forest paths
+  path(-14, -6, 3.2, 12); path(12, -6, 3.2, 12); path(-1, -11, 30, 3.2); path(0, -18, 3.2, 12); path(-6, -16, 9, 2.8);
+
+  /* village */
+  const plaza = grp(0, 0, 20); box(plaza, 0, 0.5, 0, 2.4, 1, 2.4, 0xb6b3c4); box(plaza, 0, 1.0, 0, 1.8, 0.2, 1.8, 0x5fc3e6, false); for (const x of [-1, 1]) box(plaza, x, 1.8, 0, 0.2, 1.6, 0.2, 0x8c6348); box(plaza, 0, 2.7, 0, 2.8, 0.3, 1.4, 0xd88a6a); circ(0, 20, 1.5);
+  house(-17, 24.5, 8, 6, 0xf3e6c8, 0x6a9ad8, 'n'); // school
+  house(18, 24.5, 7, 6, 0xf6dcc0, 0xd88a6a, 'n'); // shop
+  house(-6, 28.5, 6, 4.5, 0xeee2d0, 0xc97a5a, 'n'); house(7, 28.5, 6, 4.5, 0xe9e4d8, 0x5aa070, 'n'); house(-26, 22, 5, 5, 0xf0e2c8, 0x8a6ab0, 'n'); house(26, 15, 5, 5, 0xefe6d6, 0x6a9ad8, 'n');
+  const stall = grp(9, 0, 18); box(stall, 0, 0.5, 0, 3.4, 1, 1.4, 0xb9844c); for (const x of [-1.6, 1.6]) box(stall, x, 1.5, 0.6, 0.14, 3, 0.14, 0x7a5338); box(stall, 0, 3, 0.4, 3.8, 0.2, 2, 0xff9e8a); box(stall, 0, 3.12, 0.4, 3.8, 0.06, 0.4, 0xffffff);
+  for (const [x, c] of [[-1.1, 0xff6b6b], [-0.4, 0xffd978], [0.4, 0xf28f3b], [1.1, 0x8ee08a]]) box(stall, x, 1.15, 0, 0.45, 0.3, 0.45, c, false);
+  solid(7.2, 10.8, 17.2, 18.8);
+  [[-29, 28, 1], [-22, 30, 0.9], [-29, 14, 0.9], [29, 29, 1], [22, 30.5, 0.8], [29, 22, 0.9], [-10, 31, 0.8], [14, 31, 0.9], [-29, 19, 0.8]].forEach((p) => tree(...p));
+  [[-8, 22], [6, 22], [-4, 15], [4, 15], [-22, 16], [22, 20], [14, 27], [-13, 29]].forEach((p) => flowers(...p, pick([0xffde74, 0xffb3c7, 0xffffff])));
+  for (let i = 0; i < 6; i++) box(scene, -27 + i * 1.2, 0.5, 26, 0.15, 1, 0.15, 0x9a7352); box(scene, -24, 0.8, 26, 7.2, 0.12, 0.12, 0xb38959);
+
+  /* broken / repairable bridge at x = -14 */
+  const bg = grp(-14, 0, 5); NPC.bridgeG = bg; NPC.planks = [];
+  for (let i = 0; i < 12; i++) { const pl = box(bg, 0, 0.12, -4.95 + i * 0.9, 3.2, 0.2, 0.82, i % 2 ? 0xd9a76c : 0xe7bc86); NPC.planks.push(pl); }
+  for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) box(bg, s * 1.7, 0.3, -5 + i * 2.5, 0.25, 1.4, 0.25, 0x866448); box(bg, s * 1.7, 0.95, 0, 0.16, 0.16, 10.4, 0xb38959); }
+  areas.push(NPC.bridgeArea = { x0: -15.5, x1: -12.5, z0: -0.6, z1: 10.6, tag: 'bridge', on: false });
+
+  /* number path stones at x ~ 12 */
+  const cols = [10.6, 12, 13.4], rowsZ = [9.2, 7.8, 6.4, 5.0, 3.6, 2.2, 0.8];
+  rowsZ.forEach((z, r) => cols.forEach((x, c) => { const p = plat(x, z, 1.15, 1.15, 0.35, 0xd3d0e0, 0x9c97b2, { stone: true, r, c, bad: false, sunk: false }); p.on = false; p.mesh.position.y = -0.45; stones.push(p); }));
+
+  /* north forest */
+  [[-28, -2, 1], [-24, -6, 0.9], [-20, -1.5, 0.85], [-8, -3, 0.9], [-3, -6, 0.8], [5, -3, 0.95], [18, -2.5, 0.9], [24, -6, 1], [28, -2, 0.85], [-22, -12, 0.95], [-10, -15, 0.9], [8, -15, 0.85], [-2, -28, 1.1], [6, -29, 0.95], [-12, -27, 0.9], [26, -11, 0.9], [-27, -10, 0.85]].forEach((p) => tree(...p));
+  [[16, -8], [20, -12], [-17, -24], [11, -26], [4, -22]].forEach(([x, z]) => pine(x, z, 1.05));
+  [[-6, -8], [4, -10], [-18, -4], [14, -4], [-2, -20], [8, -20], [-24, -16]].forEach((p) => flowers(...p, pick([0xffde74, 0xffb3c7, 0xffffff, 0xb6a0ff])));
+  [[-30, -6, 0.8], [30, -8, 0.7], [-8, -22, 0.6], [22, -14, 0.7]].forEach((p) => rock(...p));
+
+  /* NW cliff with waterfall + stair */
+  plat(-26.5, -24.5, 10, 13, 4, 0x9fd88a, 0x9a8f86);
+  plat(-20.5, -21, 2, 2, 1, 0xb6b3c4, 0x9c97b2); plat(-20.5, -23.2, 2, 2, 2, 0xb6b3c4, 0x9c97b2); plat(-20.5, -25.4, 2, 2, 3, 0xb6b3c4, 0x9c97b2);
+  const wf = grp(-27, 0, -17.9); NPC.falls = [];
+  for (let i = 0; i < 5; i++) { const b = box(wf, -1 + i * 0.5, 2, 0, 0.5, 4, 0.3, i % 2 ? 0x8fd8f5 : 0x6ec6f2, false, { transparent: true, opacity: 0.85 }, true); NPC.falls.push(b); }
+  box(scene, -27, 0.03, -16.5, 5, 0.06, 3, 0x5fc3e6, false); waters.push({ x0: -29.5, x1: -24.5, z0: -18, z1: -15 });
+  box(scene, -27, 0.03, -7.5, 2.4, 0.06, 15, 0x5fc3e6, false); waters.push({ x0: -28.2, x1: -25.8, z0: -15, z1: 0 });
+  plat(-27, -9, 3, 1.4, 0.35, 0xb9844c, 0x8a5a34);
+  tree(-29.5, -29.5, 0.85, 4); tree(-23, -30, 0.8, 4);
+
+  /* tree house */
+  const tg = grp(-6, 0, -22); occl.push(tg); box(tg, 0, 2.2, 0, 1.6, 4.4, 1.6, 0x8c6348); circ(-6, -22, 1.0, 4.3);
+  plat(-6, -22, 6, 6, 4.4, 0xd9a76c, 0x9a6d3c);
+  const th = grp(-7.2, 4.4, -23.2); box(th, 0, 1.1, 0, 2.6, 2.2, 2.4, 0xe9c99a); box(th, 0, 2.4, 0, 3.2, 0.4, 3, 0x5aa070); box(th, 0, 2.8, 0, 2.2, 0.4, 2, 0x5aa070); solid(-8.5, -5.9, -24.4, -22, 7);
+  box(tg, 0, 6.2, 0, 5, 1.4, 5, 0x3f9a62); box(tg, 1, 7.2, 0.5, 3, 1, 3, 0x52b878);
+  plat(-2.2, -18.6, 1.8, 1.8, 1.1, 0xd9a76c, 0x9a6d3c); plat(-2.2, -20.8, 1.8, 1.8, 2.2, 0xd9a76c, 0x9a6d3c); plat(-2.2, -23, 1.8, 1.8, 3.3, 0xd9a76c, 0x9a6d3c);
+
+  /* cave mountain (NE) */
+  const mt = grp(22, 0, -24.5); occl.push(mt);
+  for (const [x, z, w, d, h, c] of [[0, 0, 18, 14, 5, 0x8f8aa6], [-2, -1, 12, 9, 8, 0x9c97b2], [1, -2, 7, 5, 10.5, 0xa7a3bb], [6, 2, 5, 6, 6.5, 0x857f9c]]) box(mt, x, h / 2, z, w, h, d, c);
+  box(mt, 1, 10.9, -2, 4, 0.6, 3, 0xffffff);
+  box(mt, -2, 1.6, 7.05, 3.4, 3.2, 0.2, 0x2c2f45); box(mt, -2, 3.5, 7.1, 4.4, 0.6, 0.4, 0x6c667b);
+  for (const x of [-4.1, 0.1]) box(mt, x, 1.8, 7.1, 0.8, 3.6, 0.6, 0x6c667b);
+  NPC.caveSeal = box(mt, -2, 1.6, 7.2, 3.2, 3.0, 0.15, 0xb6a0ff, false, { transparent: true, opacity: 0.6, emissive: 0x8a6ab0, emissiveIntensity: 0.6 }, true);
+  for (const [x, z, s] of [[-7, 7.6, 0.7], [4, 7.4, 0.6], [8, 6, 0.8]]) { gem(mt, x, s * 0.9, z, s, 0x8de1ef); gem(mt, x + 0.5, s * 0.5, z + 0.3, s * 0.55, 0xb6a0ff); }
+  solid(13, 31, -31.5, -17.5);
+  const panel = grp(17.8, 0, -16.6); box(panel, 0, 0.8, 0, 0.9, 1.6, 0.5, 0x6c667b); box(panel, 0, 1.45, 0.26, 0.7, 0.5, 0.05, 0x7de0b0, false, { emissive: 0x7de0b0, emissiveIntensity: 0.5 }, true); circ(17.8, -16.6, 0.6);
+
+  /* ancient tree + boss + north gate */
+  const at = grp(0, 0, -29); occl.push(at); box(at, 0, 3, 0, 3, 6, 3, 0x6b5236); box(at, 0, 7, 0, 9, 3, 7, 0x3f7a52); box(at, 0, 9, 0, 6, 2, 5, 0x52905f); circ(0, -29, 2.2);
+  const gate = grp(0, 0, -31.3); box(gate, -2.6, 2, 0, 0.7, 4, 0.7, 0x6c667b); box(gate, 2.6, 2, 0, 0.7, 4, 0.7, 0x6c667b); box(gate, 0, 4.1, 0, 6, 0.6, 0.8, 0x9b94ae);
+  NPC.gateBars = grp(0, 0, 0, gate); for (let i = 0; i < 8; i++) box(NPC.gateBars, -1.95 + i * 0.56, 1.7, 0, 0.18, 3.2, 0.22, 0xe0b85d);
+
+  /* distant islands */
+  const far = [[0, -95, 0x6ec6f2, 0xe6c47e, 'pirate'], [95, -45, 0xb2a6d1, 0x827792, 'cave'], [100, 40, 0xffffff, 0xc7d8ea, 'frost'], [-100, 35, 0xe6c47e, 0xb89157, 'ruins'], [-95, -50, 0xc9d6e6, 0x5a6b85, 'city'], [10, 110, 0xffffff, 0xb89cff, 'castle']];
+  for (const [x, z, top, side, k] of far) {
+    const g = grp(x, k === 'castle' ? 16 : 0, z); box(g, 0, -1.2, 0, 18, 2.4, 18, side, false); box(g, 0, 0.05, 0, 18, 0.3, 18, top, false);
+    if (k === 'pirate') { box(g, 0, 0.3, 0, 12, 0.3, 12, 0xf7e3a6, false); box(g, 2, 1.2, 0, 6, 1.2, 2.4, 0x8a5a34, false); box(g, 2, 3.5, 0, 0.3, 4, 0.3, 0x5a3a28, false); box(g, 2.6, 3.8, 0, 1.6, 2, 0.1, 0xffffff, false); }
+    if (k === 'cave') { box(g, 0, 3, 0, 9, 6, 9, 0x746d98, false); gem(g, 4, 1.4, 5, 1.2, 0x8de1ef); }
+    if (k === 'frost') { box(g, 0, 3, 0, 9, 6, 9, 0xc9d6e6, false); box(g, 0, 6.8, 0, 5, 1.6, 5, 0xffffff, false); }
+    if (k === 'ruins') { box(g, 0, 1.5, 0, 8, 3, 8, 0xd2ab6c, false); box(g, 0, 3.6, 0, 5, 1.2, 5, 0xe6c47e, false); box(g, 0, 4.8, 0, 2, 1.2, 2, 0xebc98e, false); }
+    if (k === 'city') { for (const [a, b2, h] of [[-4, -3, 8], [0, 2, 12], [4, -2, 6], [3, 4, 9]]) box(g, a, h / 2, b2, 2.6, h, 2.6, 0x9fb6d8, false, { emissive: 0x4fa3ff, emissiveIntensity: 0.15 }); }
+    if (k === 'castle') { box(g, 0, 3, 0, 8, 6, 8, 0xdfe5f0, false); for (const [a, b2] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) { box(g, a, 4.5, b2, 2, 9, 2, 0xdfe5f0, false); box(g, a, 9.5, b2, 2.4, 1.2, 2.4, 0xb89cff, false); } box(g, 0, 7, 0, 2, 2, 2, 0xffd978, false); }
+  }
+  for (const [x, z, y] of [[-40, -40, 17], [-5, -48, 19], [32, -42, 16], [60, 25, 18], [-55, 28, 16], [10, 50, 18]]) { const g = grp(x, y, z); box(g, 0, 0, 0, 7, 1.3, 2.6, 0xf5fbff, false, {}, true); box(g, -1.3, 0.9, 0, 3.5, 1.4, 2.4, 0xffffff, false, {}, true); }
+
+  /* interiors (far away, reached through doors) */
+  // school
+  area(193, 207, -6, 6, 'school');
+  box(scene, 200, -0.25, 0, 15, 0.5, 13, 0xd9b48a); for (let i = 0; i < 7; i++) box(scene, 194 + i * 2, 0.01, 0, 1.9, 0.02, 12.6, i % 2 ? 0xcfa678 : 0xd9b48a, false);
+  box(scene, 200, 1.8, -6.6, 15, 3.6, 0.4, 0xf3e6c8); box(scene, 192.8, 1.8, 0, 0.4, 3.6, 13, 0xf3e6c8); box(scene, 207.2, 1.8, 0, 0.4, 3.6, 13, 0xf3e6c8);
+  box(scene, 200, 2.2, -6.35, 6, 2, 0.1, 0x2f5a46); box(scene, 200, 2.2, -6.3, 5.6, 1.6, 0.05, 0x356b52, false);
+  for (const [x, z] of [[196, -1], [200, -1], [204, -1], [196, 2.5], [200, 2.5], [204, 2.5]]) { box(scene, x, 0.7, z, 1.8, 0.1, 1.1, 0xb9844c); box(scene, x, 0.35, z, 1.6, 0.7, 0.9, 0x946238); solid(x - 0.9, x + 0.9, z - 0.55, z + 0.55); }
+  box(scene, 200, 0.5, -4.5, 2.4, 1, 1, 0x8a5a34); solid(198.8, 201.2, -5, -4);
+  // cave
+  area(192, 210, 28, 46, 'cave');
+  box(scene, 201, -0.25, 37, 19, 0.5, 19, 0x4a4660);
+  for (const [x, z, w, d, h] of [[201, 27.6, 19, 0.8, 4], [201, 46.4, 19, 0.8, 0.6], [191.6, 37, 0.8, 19, 2.2], [210.4, 37, 0.8, 19, 2.2]]) box(scene, x, h / 2, z, w, h, d, 0x5a5574);
+  for (let i = 0; i < 14; i++) { const x = 193 + rnd() * 16, z = 29 + rnd() * 16; if (Math.abs(x - 201) < 3 && z > 42) continue; const s = 0.4 + rnd() * 0.6; gem(scene, x, s, z, s, pick([0x8de1ef, 0xb6a0ff, 0x7de0b0])); }
+  for (const [x, z] of [[195, 31], [207, 31], [195, 43], [207, 43]]) { const l = new THREE.PointLight(0xb6a0ff, 6, 14); l.position.set(x, 2.5, z); scene.add(l); }
+
+  /* doors */
+  doors.push({ id: 'schoolIn', x: -17, z: 20.8, to: { x: 200, z: 4.5, rot: Math.PI }, label: () => X('Masuk sekolah', 'Enter school') });
+  doors.push({ id: 'schoolOut', x: 200, z: 5.6, to: { x: -17, z: 19.6, rot: 0 }, label: () => X('Keluar', 'Exit') });
+  doors.push({ id: 'caveIn', x: 20, z: -16.6, to: { x: 201, z: 44, rot: Math.PI }, label: () => X('Masuk gua', 'Enter cave'), lock: () => !F().code });
+  doors.push({ id: 'caveOut', x: 201, z: 45.6, to: { x: 20, z: -15.2, rot: 0 }, label: () => X('Keluar gua', 'Exit cave') });
+
+  /* NPCs */
+  const npc = (id, x, z, spec, kind, rot = 0) => { const g = character(spec, kind); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); circ(x, z, 0.6); NPC[id] = g; return g; };
+  npc('kakek', -3, 16, { skin: 0xe2ad84, hair: 0xeeeeee, shirt: 0x8a6a4a, pants: 0x5a4a3a, acc: 0, hat: '' }, 'elder', 0.3);
+  npc('lala', 5, 24.5, { skin: 0xf1c9a5, hair: 0x3a2a20, shirt: 0xffa9cf, pants: 0x6a8ad8, acc: 0, hat: '' }, '', -0.3); NPC.lala.scale.setScalar(0.8);
+  npc('lumut', -9, 25, { skin: 0xb88057, hair: 0x3a2a20, shirt: 0x6a9a5a, pants: 0x4a5a6a, acc: 0, hat: '' }, 'hatnpc', 0.4);
+  npc('sari', 9, 19.4, { skin: 0xe9b991, hair: 0x2b2429, shirt: 0xd88a6a, pants: 0x6a5a8a, acc: 0, hat: '' }, 'apron', 0);
+  npc('bayu', 16, 20.4, { skin: 0xc98d64, hair: 0x2b2429, shirt: 0x4f86e8, pants: 0x3d4f6b, acc: 0, hat: '' }, 'apron', 0.2);
+  npc('bima', -16.6, 12, { skin: 0xc98d64, hair: 0x5a3a28, shirt: 0xc89b5a, pants: 0x5a4a3a, acc: 0, hat: '' }, 'hatnpc', 0.6);
+  npc('udin', 15, 12, { skin: 0xa86b4c, hair: 0x2b2429, shirt: 0x3f8fd8, pants: 0x3d4f6b, acc: 0, hat: '' }, 'hatnpc', -0.5);
+  npc('daun', 4, -14, { skin: 0xe9b991, hair: 0xd9d4cc, shirt: 0x9b7dc4, pants: 0x6a5a8a, acc: 0, hat: '' }, '', 0.2);
+  npc('batu', 16.4, -15.6, { skin: 0xd9a07a, hair: 0xd9d4cc, shirt: 0x7a7090, pants: 0x4a4a5a, acc: 0, hat: '' }, 'elder', 0.3);
+  npc('ratna', 200, -5.4, { skin: 0xf1c9a5, hair: 0x5a3a28, shirt: 0x5aa070, pants: 0x4a5a6a, acc: 0, hat: '' }, '', 0);
+  npc('raja', -2, 21.5, { skin: 0xe6b287, hair: 0x8a5a34, shirt: 0xbb527a, pants: 0x46547b, acc: 0, hat: '' }, 'king', 0); NPC.raja.visible = false;
+
+  /* monsters */
+  const mon = (id, kind, x, z, rot = 0) => { const g = monsterModel(kind); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); NPC[id] = g; circ(x, z, kind === 'akar' ? 2 : 1.2); return g; };
+  mon('m1', 'jamur', -12, -6, 0.4); mon('m2', 'serigala', 12, -9, -0.5); mon('m3', 'golem', 201, 33, 0); mon('boss', 'akar', BOSS_POS.x, BOSS_POS.z, 0); NPC.boss.scale.setScalar(1.1);
+
+  /* chests (stage) + secret chests */
+  const chest = (x, z, y = 0, secret = false) => { const g = grp(x, y, z); if (!secret) box(g, 0, 0.1, 0, 2.4, 0.2, 2.0, 0xe4b75b); box(g, 0, 0.62, 0, 1.6, 0.8, 1.05, secret ? 0x5a4a8a : 0x8d5639); const lid = grp(0, 1.02, -0.52, g); box(lid, 0, 0.12, 0.52, 1.66, 0.28, 1.1, secret ? 0x7a68b8 : 0xbc7947); for (const xx of [-0.6, 0.6]) box(g, xx, 0.64, 0.54, 0.16, 0.86, 0.08, 0xf4c355); box(g, 0, 0.8, 0.56, 0.26, 0.3, 0.1, 0xffda72); g.userData.lid = lid; if (!y) circ(x, z, 0.9); return g; };
+  NPC.c1 = chest(-21, 13.5); NPC.c2 = chest(2.5, -13.5); NPC.c3 = chest(-19, -7.5);
+  NPC.x1 = chest(-28.5, -27.5, 4, true); NPC.x2 = chest(207, 30, 0, true);
+  /* gems + chicks */
+  NPC.gems = [[-27, -21, 5.2], [-4.6, -20.6, 5.6], [195, 30, 1.2]].map(([x, z, y], k) => { const g = grp(x, y, z); const m = gem(g, 0, 0, 0, 0.42, 0x3fe08a); return { k, g, m, x, z, y }; });
+  NPC.chicks = [[14, 28.5], [-22.5, 27.5], [25, 11.5], [-25, 12]].map(([x, z], k) => { const g = petModel('chick'); g.position.set(x, 0, z); g.scale.setScalar(0.8); scene.add(g); return { k, g, x, z }; });
+
+  buildPirate(); buildCavern(); buildFrozen();
+  defineTargets(); defineTargets2(); defineTargets3(); defineTargets4();
+  pet = petModel(S.pet); scene.add(pet); makeArrow();
+  makePlayer(); refreshWorld();
+  world = true; addEventListener('resize', resize); resize();
+}
+function makePlayer() { if (!scene) return; if (player) scene.remove(player); player = character(heroSpec()); scene.add(player); player.position.set(P.x, P.y, P.z); }
+function makePet() { if (!scene) return; const p = pet ? pet.position.clone() : null; if (pet) scene.remove(pet); pet = petModel(S.pet || 'cat'); evolvePet(pet, S.pet || 'cat', petLevel()); if (p) pet.position.copy(p); scene.add(pet); }
+function resize() { if (!renderer) return; renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.9 ? 60 : 50; camera.updateProjectionMatrix(); }
+
+/* fog of forgetting: the world loses colour until knowledge returns */
+let greyNow = -1;
+function applyGrey() {
+  const g = WORLD() === 4 ? (F4().boss ? 0 : 0.5 * (1 - stages4Done() / STAR4.length * 0.85)) : WORLD() === 3 ? (F3().boss ? 0 : 0.45 * (1 - stages3Done() / STAR3.length * 0.85)) : WORLD() === 2 ? (F2().boss ? 0 : 0.55 * (1 - stages2Done() / STAR2.length * 0.85)) : (F().boss ? 0 : 0.55 * (1 - stagesDone() / STAR_STAGES.length * 0.85));
+  if (Math.abs(g - greyNow) < 0.005) return; greyNow = g;
+  const tmp = new THREE.Color();
+  mats.forEach((m) => { if (m.userData.keep) return; const b = m.userData.base; const l = b.r * 0.3 + b.g * 0.59 + b.b * 0.11; tmp.setRGB(l * 0.95 + 0.04, l * 0.95 + 0.03, l + 0.06); m.color.copy(b).lerp(tmp, g); });
+  if (WORLD() === 4) { scene.fog.color.set(0xe4f0f8); scene.fog.near = 40; scene.fog.far = 120; scene.background.set(0xcfe8f7).lerp(new THREE.Color(0xc4c8d0), g); }
+  else if (WORLD() === 3) { scene.fog.color.set(0x2e2a48); scene.fog.near = 26; scene.fog.far = 80; scene.background.set(0x2b2745).lerp(new THREE.Color(0x3a3a48), g); }
+  else { scene.fog.near = 50; scene.fog.far = 140; scene.fog.color.setRGB(0.72 + 0.1 * (1 - g), 0.78 + 0.08 * (1 - g), 0.86); scene.background.copy(new THREE.Color(0xa3ddf6)).lerp(new THREE.Color(0xb9bfd0), g); }
+}
+
+/* ================= targets ================= */
+function T(o) { o.i = targets.length; targets.push(o); return o; }
+function defineTargets() {
+  const st = (id) => !W().stars[id];
+  T({ id: 'kakek', x: -3, z: 16, mark: () => !F().prologue || F().gemsQ === 0 || (F().gemsQ === 1 && F().gems.length === 3), label: () => X('Elder Rowan · bicara', 'Elder Rowan · talk'), act: talkKakek });
+  T({ id: 'lala', x: 5, z: 24.5, mark: () => F().chicksQ === 0 || (F().chicksQ === 1 && F().chicks.length === 4), label: () => X('Lily · bicara', 'Lily · talk'), act: talkLala });
+  T({ id: 'kilat', x: -9, z: 25, num: 1, mark: () => st('kilat'), label: () => X('Coach Max · Kali-Bagi Kilat', 'Coach Max · Speed Math'), act: talkLumut });
+  T({ id: 'market', x: 9, z: 19.4, num: 2, mark: () => st('market'), label: () => X('Mrs. Sally · Tantangan Pasar', 'Mrs. Sally · Market'), act: talkSari });
+  T({ id: 'shop', x: 16, z: 20.4, label: () => X('Mr. Ben · Toko', 'Mr. Ben · Shop'), act: openShop });
+  T({ id: 'c1', x: -21, z: 13.5, num: 3, mark: () => st('c1'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('c1') });
+  T({ id: 'bridge', x: -16.6, z: 12, num: 4, mark: () => !F().bridge, label: () => X('Builder Bram · Bangun Jembatan', 'Builder Bram · Build the Bridge'), act: talkBima });
+  T({ id: 'path', x: 15, z: 12, num: 5, mark: () => !F().path, label: () => X('Fisher Finn · Jalur Angka', 'Fisher Finn · Number Path'), act: talkUdin });
+  T({ id: 'school', x: 200, z: -5.2, r: 2.8, num: 6, mark: () => st('school'), label: () => X('Ms. Rachel · Kelas', 'Ms. Rachel · Class'), act: talkRatna });
+  T({ id: 'm1', x: -12, z: -6, num: 7, r: 3, mark: () => !F().monsters.m1, avail: () => !F().monsters.m1, label: () => X('Jamur Kabut · duel', 'Fog Mushroom · duel'), act: () => startDuel('m1') });
+  T({ id: 'c2', x: 2.5, z: -13.5, num: 8, mark: () => st('c2'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('c2') });
+  T({ id: 'read', x: 4, z: -14, num: 9, mark: () => st('read'), label: () => X('Granny Willow · Cerita', 'Granny Willow · Story'), act: talkDaun });
+  T({ id: 'm2', x: 12, z: -9, num: 10, r: 3, mark: () => !F().monsters.m2, avail: () => !F().monsters.m2, label: () => X('Serigala Kabut · duel', 'Fog Wolf · duel'), act: () => startDuel('m2') });
+  T({ id: 'c3', x: -19, z: -7.5, num: 11, mark: () => st('c3'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('c3') });
+  T({ id: 'code', x: 17.8, z: -16, num: 12, mark: () => !F().code, label: () => X('Pintu Kode Gua', 'Cave Code Door'), act: talkBatu });
+  T({ id: 'm3', x: 201, z: 33, num: 13, r: 3.4, mark: () => !F().monsters.m3, avail: () => !F().monsters.m3, label: () => X('Golem Kabut · duel', 'Fog Golem · duel'), act: () => startDuel('m3') });
+  T({ id: 'x1', x: -28.5, z: -27.5, y: 4, mark: () => !F().secrets.includes('x1'), avail: () => !F().secrets.includes('x1'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('x1') });
+  T({ id: 'x2', x: 207, z: 30, mark: () => !F().secrets.includes('x2'), avail: () => !F().secrets.includes('x2'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('x2') });
+  T({ id: 'boss', x: BOSS_POS.x, z: BOSS_POS.z, r: 4.2, mark: () => !F().boss && starsTotal() >= BOSS_STARS, avail: () => !F().boss, label: () => X('Old Root · Penjaga Hutan', 'Old Root · Forest Guardian'), act: talkBoss });
+  T({ id: 'gate', x: 0, z: -30, r: 4.6, avail: () => F().boss, label: () => X('Kapal ke Pirate Bay', 'Ship to Pirate Bay'), act: () => shipMenu(1) });
+  doors.forEach((d) => T({ id: d.id, x: d.x, z: d.z, r: 2, door: d, label: () => d.lock && d.lock() ? X('Pintu gua masih tersegel', 'The cave is sealed') : d.label(), act: () => useDoor(d) }));
+  targets.forEach((t) => { if (t.mark) addMarker(t); });
+}
+function addMarker(t) {
+  const big = ['m1', 'm2', 'm3', 'boss'].includes(t.id);
+  const y = (t.y || 0) + (t.id === 'boss' ? 7.8 : big ? 3.9 : t.id.startsWith('c') || t.id.startsWith('x') ? 2.3 : 3.5);
+  const g = grp(t.x, y, t.z); const d = gem(g, 0, 0, 0, 0.32, 0xffcf60);
+  if (t.num) { const sp = sprite(String(t.num)); sp.position.set(0, 0.95, 0); g.add(sp); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.3, 32), new THREE.MeshBasicMaterial({ color: 0xffd96c, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(t.x, (t.y || 0) + 0.08, t.z); scene.add(ring);
+  markers.push({ g, d, ring, t, y });
+}
+function refreshWorld() {
+  const f = F();
+  markers.forEach((m) => { const on = !!m.t.mark(); m.g.visible = on; m.ring.visible = on; });
+  ['c1', 'c2', 'c3', 'x1', 'x2'].forEach((k) => { const done = k.startsWith('x') ? f.secrets.includes(k) : !!W().stars[k]; NPC[k].userData.lid.rotation.x = done ? -1.1 : 0; });
+  NPC.planks.forEach((p, i) => { p.visible = f.bridge || [0, 1, 4, 9, 11].includes(i); });
+  NPC.bridgeArea.on = f.bridge;
+  stones.forEach((s) => { if (f.path && !pathRun) { s.on = true; s.sunk = false; s.bad = false; s.mesh.position.y = 0; if (s.label) { s.mesh.remove(s.label); s.label = null; } } else if (!pathRun) { s.on = false; s.mesh.position.y = -0.45; } });
+  NPC.caveSeal.visible = !f.code;
+  ['m1', 'm2', 'm3'].forEach((k) => { if (!(duel && duel.id === k)) NPC[k].visible = !f.monsters[k]; colliders.forEach((c) => { if (!c.rect && Math.abs(c.x - NPC[k].position.x) < 0.01 && Math.abs(c.z - NPC[k].position.z) < 0.01) c.off = !!f.monsters[k]; }); });
+  NPC.boss.visible = !f.boss; NPC.gateBars.visible = !f.boss;
+  colliders.forEach((c) => { if (!c.rect && Math.abs(c.x - BOSS_POS.x) < 0.01 && Math.abs(c.z - BOSS_POS.z) < 0.01) c.off = f.boss; });
+  NPC.gems.forEach((g) => { g.g.visible = !f.gems.includes(g.k); });
+  NPC.chicks.forEach((c) => { const got = f.chicks.includes(c.k); c.g.visible = !got || f.chicksQ === 2; if (got && f.chicksQ === 2) c.g.position.set(5 + (c.k - 1.5) * 0.9, 0, 26); });
+  NPC.raja.visible = f.boss;
+  if (PB.ship) refreshWorld2();
+  if (CV.ship) refreshWorld3();
+  if (FP.ship) refreshWorld4();
+  applyGrey();
+}
+
+/* ================= HUD ================= */
+let near = null, hudKey = '';
+function objective() {
+  const f = F();
+  if (!guide && WORLD() === 2) return objective2();
+  if (!guide && WORLD() === 3) return objective3();
+  if (!guide && WORLD() === 4) return objective4();
+  if (guide) { const g = guidePoint(); const d = g ? Math.round(Math.hypot(g.x - P.x, g.z - P.z)) : 0; return [X('Tujuan: ', 'Goal: ') + stageName(guide), g && g !== guide ? X(`Lewat pintu dulu · ${d} m`, `Go through the door first · ${d} m`) : `${d} m · ${X('ikuti panah emas', 'follow the golden arrow')}`]; }
+  if (!f.prologue) return [X('Temui Elder Rowan', 'Meet Elder Rowan'), X('Ia menunggu di dekat sumur desa.', 'He waits by the village well.')];
+  if (f.boss) return [X('Kristal Alam kembali!', 'Nature Crystal restored!'), X('Naik kapal di gerbang utara menuju Pirate Bay.', 'Take the ship at the north gate to Pirate Bay.')];
+  const s = starsTotal();
+  if (s >= BOSS_STARS) return [X('Tantang Old Root', 'Challenge Old Root'), X('Penjaga Hutan menunggu di pohon purba utara.', 'The guardian waits at the ancient tree up north.')];
+  if (!f.path && !f.bridge) return [X('Seberangi sungai', 'Cross the river'), X('Bantu Fisher Finn (5) atau Builder Bram (4).', 'Help Fisher Finn (5) or Builder Bram (4).')];
+  return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Penjaga`, `Collect ${BOSS_STARS}★ to face the Guardian`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
+}
+function areaName() { if (WORLD() === 4) return P.x > 8 ? X('Thunder Volcano', 'Thunder Volcano') : P.z < 290 ? X('Puncak Salju', 'Snow Peaks') : X('Desa Salju', 'Snow Village');
+  if (WORLD() === 3) return P.x < 272 ? X('Lorong Rahasia', 'Secret Tunnel') : P.z < -16 ? X('Mesin Kristal', 'Crystal Engine') : P.z > 10 ? X('Kemah Tambang', 'Mining Camp') : X('Gua Utama', 'Main Cavern');
+  if (WORLD() === 2) return P.x > -262 ? X('Pulau Tengkorak', 'Skull Isle') : P.z > 10 ? X('Pelabuhan', 'Harbour') : X('Pantai Karang', 'Coral Beach');
+ return IN(P.x) ? (P.z > 20 ? X('Gua Kristal', 'Crystal Grotto') : X('Sekolah Desa', 'Village School')) : P.z > 0 ? X('Desa Zamrud', 'Emerald Village') : X('Hutan Utara', 'North Woods'); }
+function updateHUD() {
+  hudKey = '';
+  $('hudArea').textContent = `World ${WORLD()} · ${areaName()}`;
+  const lv = levelOf(S.xp); $('hudName').textContent = `${S.name} · Lv ${lv}`;
+  $('xpbar').style.width = Math.min(100, ((S.xp - xpFor(lv)) / (xpFor(lv + 1) - xpFor(lv))) * 100) + '%';
+  $('coins').textContent = S.coins; $('crystals').textContent = `${S.crystals}/7`;
+  const [a, b] = objective(); $('mTitle').textContent = `${a} · ★ ${curStars()}/39`; $('mHint').textContent = b;
+  $('comboBox').classList.toggle('hidden', combo < 2 && !shieldOn); $('comboBox').textContent = `${combo >= 2 ? `Combo x${combo}` : ''}${shieldOn ? X('  · Perisai', '  · Shield') : ''}`;
+  $('actBtn').disabled = !near; $('near').textContent = near ? near.label() : X('Ikuti penanda emas ✦', 'Follow the golden markers ✦');
+  $('runLbl').textContent = X('Lari', 'Run'); $('jumpLbl').textContent = X('Lompat', 'Jump'); $('actLbl').textContent = X('Interaksi', 'Interact');
+  $('keys').textContent = X('WASD jalan · Shift lari · Spasi lompat · E interaksi · M peta', 'WASD move · Shift run · Space jump · E interact · M map');
+}
+let toastT = null;
+function toast(s) { $('toast').textContent = s; $('toast').classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('hidden'), 2600); }
+function flash() { const f = $('flash'); f.style.opacity = 0.6; setTimeout(() => { f.style.opacity = 0; }, 120); }
+
+/* ================= sheet system ================= */
+let SH = null;
+function openSheet(handler, low = false) { SH = handler; modal = 'sheet'; resetInput(); $('sheet').classList.toggle('low', !!low); $('sheet').classList.remove('hidden'); renderSheet(); }
+function renderSheet() { if (!SH) return; $('sheetPanel').innerHTML = SH.render(); if (SH.after) SH.after(); }
+function closeSheet() { if (SH && SH.close) SH.close(); SH = null; modal = null; $('sheet').classList.add('hidden'); refreshWorld(); updateHUD(); save(); }
+$('sheetPanel').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !SH) return; SH.on(b.dataset.a, b.dataset.v); });
+const who = (name, role, color) => `<div class="who"><div class="ava" style="background:${color}">${esc(name.charAt(0))}</div><div><div class="eyebrow">${esc(role)}</div><div class="h2">${esc(name)}</div></div></div>`;
+
+/* dialogue: a list of pages, optional final buttons */
+function talk(pages, buttons) {
+  let i = 0;
+  openSheet({
+    render() { const p = pages[i]; const last = i === pages.length - 1; return `${who(p.n, p.r, p.c)}<p class="say">${esc(p.t)}</p>${p.extra || ''}${last && buttons ? buttons.map((b, k) => `<button class="${k ? 'secondary' : 'primary'}" data-a="btn" data-v="${k}">${esc(b.label)}</button>`).join('') : `<button class="primary" data-a="next">${esc(last ? X('Siap!', 'Got it!') : X('Lanjut', 'Next'))}</button>`}`; },
+    on(a, v) { if (a === 'next') { if (i < pages.length - 1) { i++; renderSheet(); } else closeSheet(); } if (a === 'btn') { const b = buttons[+v]; closeSheet(); if (b.fn) b.fn(); } }
+  });
+}
+const P_ = (n, r, c, t, extra) => ({ n, r, c, t, extra });
+const K_ = () => ['Elder Rowan', X('Tetua desa', 'Village elder'), '#8a6a4a'];
+
+/* ================= quiz stage (5 questions, pass 3) ================= */
+function runQuiz(o) {
+  const n = o.qs ? o.qs.length : (o.n || 5);
+  const st = { qs: o.qs ? o.qs.slice() : Array.from({ length: n }, () => getQ(o.kind || 'any')), i: 0, ok: 0, wrong: new Set(), gone: new Set(), solved: false, res: [], done: false };
+  const pass = o.pass ?? Math.ceil(n * 0.6);
+  openSheet({
+    render() {
+      if (st.done) {
+        const stars = ratioStars(st.ok, n), won = st.ok >= pass;
+        return `${o.whoHtml || ''}<div class="center" style="margin-top:10px"><div class="eyebrow">${esc(o.title)}</div><div class="big">${st.ok}/${n}</div><div class="stars">${won ? starStr(Math.max(1, stars)) : '☆☆☆'}</div>
+          <div class="fb ${won ? 'good' : 'retry'}"><b>${won ? esc(X('Tahap selesai!', 'Stage complete!')) : esc(X('Hampir! Coba tahap ini lagi', 'So close! Try this stage again'))}</b>${won ? esc(X(`Benar di percobaan pertama: ${st.ok} soal.`, `Right on the first try: ${st.ok}.`)) : esc(X(`Perlu minimal ${pass} benar di percobaan pertama.`, `You need at least ${pass} right on the first try.`))}</div></div>
+          ${won ? `<button class="primary" data-a="finish">${esc(X('Lanjutkan petualangan', 'Continue'))}</button>` : `<button class="primary" data-a="retry">${esc(X('Coba lagi', 'Try again'))}</button><button class="secondary" data-a="finish">${esc(X('Nanti dulu', 'Later'))}</button>`}`;
+      }
+      const q = st.qs[st.i];
+      const dots = st.qs.map((_, k) => `<i class="${st.res[k] === true ? 'ok' : st.res[k] === false ? 'no' : ''} ${k === st.i ? 'cur' : ''}"></i>`).join('');
+      const opts = q.opts.map((t, k) => `<button class="opt ${st.wrong.has(k) ? 'wrong' : ''} ${st.solved && k === q.ans ? 'right' : ''} ${st.gone.has(k) ? 'gone' : ''}" data-a="opt" data-v="${k}" ${st.solved || st.wrong.has(k) || st.gone.has(k) ? 'disabled' : ''}><span class="k">${'ABCD'[k]}</span><span>${q.html ? t : esc(cap(t))}</span></button>`).join('');
+      const pw = st.solved ? '' : `<div class="pows">${[['hint', 1], ['f50', 2], ['shield', 0]].map(([id]) => `<button class="pow" data-a="pow" data-v="${id}" ${S.inv[id] < 1 || (id === 'f50' && q.opts.length < 4) || (id === 'shield' && shieldOn) ? 'disabled' : ''}>${esc(nm(ITEMS[id][0]))}<b>x${S.inv[id]}</b></button>`).join('')}<button class="pow" data-a="quit">${esc(X('Keluar', 'Leave'))}<b>&nbsp;</b></button></div>`;
+      let fb = '';
+      if (st.solved) fb = `<div class="fb good"><b>${esc(st.res[st.i] ? X('Benar, hebat!', 'Correct, great!') : X('Nah, begitu!', 'There you go!'))}</b>${q.exp ? esc(X('Penjelasan: ', 'Why: ') + q.exp) : ''}</div>`;
+      else if (st.wrong.size) fb = `<div class="fb retry"><b>${esc(X('Coba lagi ya!', 'Try again!'))}</b>${esc(X('Petunjuk: ', 'Hint: ') + (q.hint || (TIPS[q.cat] || TIPS.pu)[DB.lang === 'en' ? 1 : 0]))}</div>`;
+      return `${o.whoHtml || ''}<div class="qhead" style="margin-top:${o.whoHtml ? 10 : 0}px"><span class="pill">${esc(o.title)}</span><span class="pill b">${esc((CATNAME[q.cat] || [q.cat])[DB.lang === 'en' ? 1 : 0])}</span><div class="dots">${dots}</div></div>
+        ${o.reading ? `<div class="read"><b>${esc(o.reading.title)}</b>\n\n${esc(o.reading.text)}</div>` : ''}
+        <div class="qt">${esc(q.q)}</div>${q.vis ? `<div class="vis">${q.vis}</div>` : ''}<div class="opts grid2">${opts}</div>${pw}${fb}
+        ${st.solved ? `<button class="primary" data-a="next">${esc(st.i < n - 1 ? X('Soal berikutnya', 'Next question') : X('Lihat hasil', 'See result'))}</button>` : ''}`;
+    },
+    on(a, v) {
+      const q = st.qs[st.i];
+      if (a === 'opt') {
+        const k = +v;
+        if (k !== q.ans) { if (!st.wrong.size) { st.res[st.i] = false; noteAnswer(q, false); } st.wrong.add(k); renderSheet(); updateHUD(); return; }
+        st.solved = true; if (!st.wrong.size) { st.res[st.i] = true; st.ok++; noteAnswer(q, true); gain(5 + (combo >= 3 ? 2 : 0), 10); } else gain(1, 4);
+        renderSheet(); updateHUD(); return;
+      }
+      if (a === 'pow') {
+        const wr = q.opts.map((_, k) => k).filter((k) => k !== q.ans && !st.wrong.has(k) && !st.gone.has(k));
+        if (v === 'hint' && wr.length) { S.inv.hint--; st.gone.add(pick(wr)); }
+        if (v === 'f50' && wr.length >= 2) { S.inv.f50--; shuffle(wr).slice(0, 2).forEach((k) => st.gone.add(k)); }
+        if (v === 'shield' && !shieldOn) { S.inv.shield--; shieldOn = true; toast(X('Perisai aktif.', 'Shield on.')); }
+        save(); renderSheet(); updateHUD(); return;
+      }
+      if (a === 'next') { if (st.i < n - 1) { st.i++; st.wrong = new Set(); st.gone = new Set(); st.solved = false; } else { st.done = true; if (st.ok >= pass) { gain(o.bonus ?? 20, 20); if (o.onWin) o.onWin(Math.max(1, ratioStars(st.ok, n)), st.ok); } } renderSheet(); updateHUD(); return; }
+      if (a === 'retry') { closeSheet(); setTimeout(() => runQuiz(o.regen ? o.regen() : o), 50); return; }
+      if (a === 'finish' || a === 'quit') { closeSheet(); if (st.done && st.ok >= pass && o.after) o.after(); }
+    }
+  });
+}
+function chestStage(id) { runQuiz({ title: X('Peti Harta', 'Treasure Chest'), kind: 'any', onWin: (s) => { dailyHit('chest'); setStars(id, s); }, after: () => toast(X('Peti terbuka! Isinya koin.', 'Chest opened! Coins inside.')) }); }
+function secretChest(id) { runQuiz({ title: X('Peti Rahasia', 'Secret Chest'), kind: 'hard', n: 3, pass: 2, bonus: 40, onWin: () => { (id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : F()).secrets.push(id); S.inv.hint++; dailyHit('chest'); save(); checkBadges(); }, after: () => toast(X('Peti rahasia: +40 koin dan 1 Petunjuk!', 'Secret chest: +40 coins and 1 Hint!')) }); }
+
+/* ================= story & NPC talks ================= */
+function prologue() {
+  const raja = ['King Kensei', X('Penguasa Kerajaan Pengetahuan', 'Ruler of the Kingdom of Knowledge'), '#bb527a'];
+  const neb = ['Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a'];
+  talk([
+    P_(...raja, X(`${S.name}, syukurlah kamu datang! Dahulu Kensei Island adalah kerajaan pengetahuan yang damai. Tujuh Kristal Pengetahuan menjaga kita semua.`, `${S.name}, thank goodness you came! Kensei Island was once a peaceful kingdom of knowledge, guarded by seven Knowledge Crystals.`)),
+    P_(...neb, X('Hahaha! Kristal-kristal itu sekarang milikku. Kabutku membuat semua orang lupa cara berhitung, membaca, dan berpikir!', 'Hahaha! The crystals are mine now. My fog makes everyone forget how to count, read and think!')),
+    P_(...raja, X('Lihat, warna pulau memudar dan jembatan-jembatan terputus. Pulihkan Emerald Forest dan temukan Kristal Alam. Kumpulkan bintang dengan membantu warga, lalu kalahkan Penjaga Hutan yang dikuasai kabut.', 'Look, the island is losing its colours and the bridges are broken. Restore Emerald Forest and find the Nature Crystal. Earn stars by helping villagers, then free the fog-bound Forest Guardian.')),
+    P_(...K_(), X('Selamat datang, petualang. Warga desa butuh bantuanmu: lihat penanda emas bernomor. Dan tolong carikan 3 Zamrud Bercahaya: satu di atas tebing air terjun, satu di rumah pohon, satu di dalam gua.', 'Welcome, hero. The villagers need you: look for the numbered golden markers. And please find 3 Glowing Emeralds: on the waterfall cliff, in the tree house and inside the cave.'))
+  ]);
+  F().prologue = true; F().gemsQ = 1; save();
+}
+function talkKakek() {
+  const f = F();
+  if (!f.prologue) return prologue();
+  if (f.gemsQ === 1 && f.gems.length === 3) { f.gemsQ = 2; gain(60, 40); S.inv.shield++; save(); return talk([P_(...K_(), X('Ketiga zamrud kembali! Hutan mulai bercahaya. Ini 60 koin dan sebuah Perisai untukmu.', 'All three emeralds are back! The forest glows again. Here are 60 coins and a Shield.'))]); }
+  if (f.gemsQ === 1) return talk([P_(...K_(), X(`Zamrud yang sudah ditemukan: ${f.gems.length}/3. Tebing air terjun, rumah pohon, dan gua. Gunakan tombol Lompat!`, `Emeralds found: ${f.gems.length}/3. Waterfall cliff, tree house and cave. Use the Jump button!`))]);
+  talk([P_(...K_(), X(`Bintangmu ${starsTotal()}/39. Kumpulkan ${BOSS_STARS} bintang untuk membebaskan Old Root.`, `You have ${starsTotal()}/39 stars. Collect ${BOSS_STARS} to free Old Root.`))]);
+}
+function talkLala() {
+  const f = F(), L = ['Lily', X('Anak desa', 'Village kid'), '#e07aa8'];
+  if (f.chicksQ === 0) { f.chicksQ = 1; save(); refreshWorld(); return talk([P_(...L, X('Kak, tolong! Empat anak ayamku kabur karena takut kabut. Mereka bersembunyi di sekitar desa. Dekati saja, nanti mereka ikut.', 'Please help! My four chicks ran off, scared of the fog. They are hiding around the village. Just walk up to them.'))]); }
+  if (f.chicksQ === 1 && f.chicks.length === 4) { f.chicksQ = 2; gain(40, 30); if (!S.owned.pets.includes('chick')) S.owned.pets.push('chick'); save(); refreshWorld(); return talk([P_(...L, X('Semuanya pulang! Terima kasih, Kak! Ambil ini: 40 koin, dan satu anak ayam boleh jadi peliharaanmu (pasang di Tas).', 'They are all home! Thank you! Take 40 coins, and one chick can be your pet (equip it in the Bag).'))]); }
+  if (f.chicksQ === 1) return talk([P_(...L, X(`Sudah ketemu ${f.chicks.length}/4. Coba cari di pojok-pojok desa.`, `Found ${f.chicks.length}/4. Check the corners of the village.`))]);
+  talk([P_(...L, X('Anak ayamku sehat semua. Kakak hebat!', 'My chicks are all fine. You are awesome!'))]);
+}
+function talkLumut() {
+  const tgt = [8, 12, 15][S.level - 1];
+  talk([P_('Coach Max', X('Juara hitung desa', 'Village maths champ'), '#6a9a5a', X(`Kabut membuatku lupa perkalian! Bantu aku: jawab sebanyak mungkin soal kali-bagi dalam 60 detik. Target: ${tgt} benar. Dapat ${tgt * 2} benar untuk 3 bintang!`, `The fog made me forget my times tables! Answer as many as you can in 60 seconds. Target: ${tgt}. Get ${tgt * 2} for 3 stars!`))],
+    [{ label: X('Mulai!', 'Start!'), fn: () => runKilat(tgt) }, { label: X('Nanti dulu', 'Later') }]);
+}
+function talkSari() { talk([P_('Mrs. Sally', X('Pedagang pasar', 'Market seller'), '#d88a6a', X('Aduh, aku lupa cara menghitung belanjaan dan kembalian! Bantu aku melayani 3 pembeli, ya.', 'Oh no, I forgot how to count totals and change! Help me serve 3 customers.'))], [{ label: X('Ayo bantu', "Let's help"), fn: () => runMarket() }, { label: X('Nanti dulu', 'Later') }]); }
+function talkBima() {
+  if (F().bridge) return talk([P_('Builder Bram', X('Tukang kayu', 'Carpenter'), '#c89b5a', X(`Jembatannya kokoh berkat hitunganmu! ${starStr(W().stars.bridge || 0)}`, `The bridge is solid thanks to your maths! ${starStr(W().stars.bridge || 0)}`))], (W().stars.bridge || 0) < 3 ? [{ label: X('Main lagi untuk bintang', 'Play again for stars'), fn: runBridge }, { label: X('Tidak', 'No') }] : null);
+  talk([P_('Builder Bram', X('Tukang kayu', 'Carpenter'), '#c89b5a', X('Kabut merusak jembatanku. Aku punya papan, tapi lupa menghitung berapa yang dibutuhkan. Bantu aku 3 kali hitung, lalu jembatan kubangun lagi.', 'The fog broke my bridge. I have planks but forgot how to count what I need. Help me with 3 calculations and I will rebuild it.'))], [{ label: X('Bangun jembatan', 'Build the bridge'), fn: runBridge }, { label: X('Nanti dulu', 'Later') }]);
+}
+function talkUdin() {
+  if (F().path) return talk([P_('Fisher Finn', X('Penjaga batu sungai', 'River stone keeper'), '#3f8fd8', X('Batu-batu sudah aman diinjak. Mau main lagi untuk bintang lebih banyak?', 'The stones are safe now. Play again for more stars?'))], [{ label: X('Main lagi', 'Play again'), fn: startPath }, { label: X('Tidak', 'No') }]);
+  startPath();
+}
+function talkRatna() { runQuiz({ title: X('Kelas Ms. Rachel', "Ms. Rachel's class"), kind: 'any', whoHtml: who('Ms. Rachel', X('Guru sekolah desa', 'Village teacher'), '#5aa070'), onWin: (s) => setStars('school', s) }); }
+function talkDaun() {
+  const set = readingSet();
+  if (!set) return runQuiz({ title: X('Cerita Granny Willow', "Granny Willow's story"), kind: 'kata', onWin: (s) => setStars('read', s) });
+  runQuiz({ title: X('Cerita Granny Willow', "Granny Willow's story"), qs: set.qs, reading: set, whoHtml: who('Granny Willow', X('Pendongeng desa', 'Storyteller'), '#9b7dc4'), onWin: (s) => setStars('read', s), regen: () => { const s2 = readingSet(); return { title: X('Cerita Granny Willow', "Granny Willow's story"), qs: s2.qs, reading: s2, onWin: (s) => setStars('read', s) }; } });
+}
+function talkBatu() {
+  if (F().code) return talk([P_('Grandpa Flint', X('Penjaga gua', 'Cave keeper'), '#7a7090', X(`Gua sudah terbuka. Hati-hati, ada Golem Kabut di dalam! ${starStr(W().stars.code || 0)}`, `The cave is open. Careful, a Fog Golem lurks inside! ${starStr(W().stars.code || 0)}`))], (W().stars.code || 0) < 3 ? [{ label: X('Pecahkan kode lagi untuk bintang', 'Crack codes again for stars'), fn: () => runCode() }, { label: X('Tidak', 'No') }] : null);
+  talk([P_('Grandpa Flint', X('Penjaga gua', 'Cave keeper'), '#7a7090', X('Pintu gua ini terkunci tiga kode pola angka. Temukan angka berikutnya pada setiap pola untuk membukanya.', 'This cave door has three number-pattern codes. Find the next number in each pattern to open it.'))], [{ label: X('Pecahkan kode', 'Crack the code'), fn: () => runCode() }, { label: X('Nanti dulu', 'Later') }]);
+}
+function talkBoss() {
+  const s = starsTotal(), A = ['Old Root', X('Penjaga Hutan · dikuasai kabut', 'Forest Guardian · fog-bound'), '#6b5236'];
+  if (s < BOSS_STARS) return talk([P_(...A, X(`Grrr… kabut Nebula terlalu kuat. Kumpulkan ${BOSS_STARS} bintang dulu (sekarang ${s}).`, `Grrr… Nebula's fog is too strong. Collect ${BOSS_STARS} stars first (now ${s}).`))]);
+  talk([P_(...A, X('Ilmumu sudah cukup kuat. Kalahkan aku dalam duel, dan kabut di hatiku akan hilang!', 'Your knowledge is strong enough. Beat me in a duel and the fog in my heart will lift!'))], [{ label: X('Mulai duel', 'Start duel'), fn: () => startDuel('boss') }, { label: X('Nanti dulu', 'Later') }]);
+}
+function gateSoon() { talk([P_('Pirate Bay', X('World 2 · segera hadir', 'World 2 · coming soon'), '#3f8fd8', X('Kapal ke Pirate Bay sedang disiapkan. World 2 hadir di versi berikutnya!\n\nSementara itu, kejar 39 bintang, temukan peti rahasia, dan latih soal yang salah di Buku Ulang.', 'The ship to Pirate Bay is being prepared. World 2 arrives in the next version!\n\nMeanwhile, chase all 39 stars, find the secret chests and practise in the Review Book.'), sumHTML())]); }
+function sumHTML() { return `<div class="sumgrid"><div><b>${starsTotal()}/39</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.coins}</b>${esc(X('koin', 'coins'))}</div><div><b>Lv ${levelOf(S.xp)}</b>${esc(X('level', 'level'))}</div></div>`; }
+function useDoor(d) {
+  if (d.lock && d.lock()) return toast(X('Pecahkan kode di panel samping pintu dulu.', 'Crack the code on the panel first.'));
+  Object.assign(P, { x: d.to.x, z: d.to.z, y: 0, vy: 0, rot: d.to.rot }); P.safe = { x: P.x, z: P.z }; cam.yaw = 0; camReady = false;
+  if (pet) pet.position.set(P.x + 1, 0, P.z + 1); refreshWorld(); updateHUD();
+}
+
+/* ================= speed challenge (Kali-Bagi Kilat) ================= */
+function kilatQ() {
+  const max = [9, 12, 20][S.level - 1];
+  const a = R(2, max), b = R(2, Math.min(max, 10 + S.level * 2));
+  return Math.random() < (S.level === 1 ? 0.3 : 0.5) ? { t: `${a * b} : ${a}`, a: b } : { t: `${a} × ${b}`, a: a * b };
+}
+function runKilat(tgt) {
+  const st = { left: 60, score: 0, q: kilatQ(), inp: '', fb: '', done: false, timer: null };
+  openSheet({
+    render() {
+      if (st.done) { const s = st.score >= tgt * 2 ? 3 : st.score >= Math.ceil(tgt * 1.5) ? 2 : st.score >= tgt ? 1 : 0;
+        return `<div class="center"><div class="eyebrow">Kali-Bagi Kilat</div><div class="big">${st.score}</div><div class="stars">${s ? starStr(s) : '☆☆☆'}</div><div class="fb ${s ? 'good' : 'retry'}"><b>${esc(s ? X('Coach Max ingat lagi!', 'Coach Max remembers!') : X('Hampir! Coba lagi', 'So close! Try again'))}</b>${esc(X(`Target ${tgt} benar.`, `Target ${tgt} correct.`))}</div></div>${s ? '' : `<button class="primary" data-a="again">${esc(X('Coba lagi', 'Try again'))}</button>`}<button class="${s ? 'primary' : 'secondary'}" data-a="close">${esc(X('Selesai', 'Done'))}</button>`; }
+      return `<div class="qhead"><span class="pill">Kali-Bagi Kilat</span><span class="pill o">${esc(X('Benar', 'Correct'))}: ${st.score}</span><span class="pill b" style="margin-left:auto">${st.left}s</span></div><div class="timer"><i style="width:${st.left / 60 * 100}%"></i></div>
+        <div class="qt center" style="font-size:40px;margin:16px 0 4px">${esc(st.q.t)} = ?</div><div class="display">${esc(st.inp || ' ')}</div><div class="note" style="min-height:18px">${esc(st.fb)}</div>
+        <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="k" data-v="${n}">${n}</button>`).join('')}<button data-a="del">⌫</button><button data-a="k" data-v="0">0</button><button class="ok" data-a="ok">OK</button></div>`;
+    },
+    after() { if (!st.timer && !st.done) st.timer = setInterval(() => { st.left--; if (st.left <= 0) { clearInterval(st.timer); st.done = true; const s = st.score >= tgt * 2 ? 3 : st.score >= Math.ceil(tgt * 1.5) ? 2 : st.score >= tgt ? 1 : 0; if (s) { setStars('kilat', s); gain(20 + st.score, 20 + st.score * 2); } } renderSheet(); }, 1000); },
+    on(a, v) {
+      if (a === 'k' && st.inp.length < 4) st.inp += v; if (a === 'del') st.inp = st.inp.slice(0, -1);
+      if (a === 'ok' && st.inp) { if (+st.inp === st.q.a) { st.score++; st.fb = X('Benar!', 'Correct!'); combo++; } else { st.fb = X(`Jawabannya ${st.q.a}`, `It was ${st.q.a}`); } st.q = kilatQ(); st.inp = ''; }
+      if (a === 'again') { clearInterval(st.timer); closeSheet(); setTimeout(() => runKilat(tgt), 50); return; }
+      if (a === 'close') { clearInterval(st.timer); closeSheet(); return; }
+      renderSheet(); updateHUD();
+    },
+    close() { clearInterval(st.timer); }
+  });
+}
+
+/* ================= keypad puzzles (bridge, code, market) ================= */
+function keypadPuzzle(o) {
+  // o.rounds: [{q, a, hint, exp, visual}], scored by first-try correct
+  const st = { i: 0, inp: '', wrong: 0, ok: 0, solved: false, res: [], done: false };
+  const n = o.rounds.length;
+  openSheet({
+    render() {
+      if (st.done) { const s = st.ok === n ? 3 : st.ok >= n - 1 ? 2 : 1; return `${o.whoHtml}<div class="center" style="margin-top:8px"><div class="big">${st.ok}/${n}</div><div class="stars">${starStr(s)}</div><div class="fb good"><b>${esc(o.winTitle)}</b>${esc(o.winText)}</div></div><button class="primary" data-a="close">${esc(X('Lanjutkan petualangan', 'Continue'))}</button>`; }
+      const r = o.rounds[st.i];
+      const dots = o.rounds.map((_, k) => `<i class="${st.res[k] === true ? 'ok' : st.res[k] === false ? 'no' : ''} ${k === st.i ? 'cur' : ''}"></i>`).join('');
+      let fb = '';
+      if (st.solved) fb = `<div class="fb good"><b>${esc(st.res[st.i] ? X('Tepat!', 'Exactly!') : X('Nah, begitu!', 'There you go!'))}</b>${esc(r.exp)}</div>`;
+      else if (st.wrong) fb = `<div class="fb retry"><b>${esc(X('Belum tepat, coba lagi', 'Not quite, try again'))}</b>${esc(X('Petunjuk: ', 'Hint: ') + r.hint)}</div>`;
+      let input;
+      if (r.opts) input = `<div class="opts grid2">${r.opts.map((t, k) => `<button class="opt ${st.picked && st.picked.has(k) ? 'wrong' : ''} ${st.solved && k === r.a ? 'right' : ''}" data-a="pick" data-v="${k}" ${st.solved || (st.picked && st.picked.has(k)) ? 'disabled' : ''}><span class="k">${'ABCD'[k]}</span><span>${r.html ? t : esc(t)}</span></button>`).join('')}</div>`;
+      else if (r.grid) { const gN = r.grid.n; input = `<div class="gridmap"><div class="compass">${esc(X('U', 'N'))}<small>${esc(X('utara ↑', 'north ↑'))}</small></div><div class="cells" style="grid-template-columns:repeat(${gN},minmax(0,1fr))">${Array.from({ length: gN * gN }, (_, i) => { const c = i % gN, rr = Math.floor(i / gN); const isS = c === r.grid.start[0] && rr === r.grid.start[1]; const tried = st.picked && st.picked.has(i); const ok = st.solved && c === r.grid.target[0] && rr === r.grid.target[1]; return `<button class="cell ${isS ? 'start' : ''} ${tried ? 'wrong' : ''} ${ok ? 'right' : ''}" data-a="cell" data-v="${i}" ${st.solved || isS || tried ? 'disabled' : ''}>${isS ? '⚓' : ok ? '✕' : `${'ABCDEFGH'[c]}${rr + 1}`}</button>`; }).join('')}</div></div>`; }
+      else input = `<div class="display">${esc(st.inp || ' ')}</div><div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-a="k" data-v="${d}">${d}</button>`).join('')}<button data-a="del">⌫</button><button data-a="k" data-v="0">0</button><button class="ok" data-a="ok">OK</button></div>`;
+      return `${o.whoHtml}<div class="qhead" style="margin-top:10px"><span class="pill">${esc(o.title)}</span><div class="dots">${dots}</div></div>${r.visual || ''}<div class="qt">${esc(r.q)}</div>
+        ${st.solved ? (r.opts || r.grid ? input : '') + fb + `<button class="primary" data-a="next">${esc(st.i < n - 1 ? X('Berikutnya', 'Next') : X('Selesai', 'Finish'))}</button>` : `${input}${fb}<button class="secondary" data-a="close">${esc(X('Nanti dulu', 'Later'))}</button>`}`;
+    },
+    on(a, v) {
+      const r = o.rounds[st.i];
+      if (a === 'k' && st.inp.length < 7) st.inp += v; if (a === 'del') st.inp = st.inp.slice(0, -1);
+      if (a === 'pick' || a === 'cell') { st.picked = st.picked || new Set(); const k = +v; const okv = a === 'pick' ? k === r.a : (k % r.grid.n === r.grid.target[0] && Math.floor(k / r.grid.n) === r.grid.target[1]); st.inp = okv ? '1' : ''; if (!okv) st.picked.add(k); r.__ok = okv; }
+      if ((a === 'ok' && st.inp) || a === 'pick' || a === 'cell') {
+        const okv = a === 'pick' || a === 'cell' ? r.__ok : +st.inp === r.a; const q = { q: r.q, cat: 'mtk' };
+        if (okv) { st.solved = true; if (!st.wrong) { st.res[st.i] = true; st.ok++; noteAnswer({ ...q, opts: [], ans: 0 }, true); gain(6, 12); } else gain(2, 4); }
+        else { if (!st.wrong) { st.res[st.i] = false; const m = S.mastery.hitung; m[1]++; combo = shieldOn ? combo : 0; } st.wrong++; st.inp = ''; }
+      }
+      if (a === 'next') { if (st.i < n - 1) { st.i++; st.inp = ''; st.wrong = 0; st.solved = false; st.picked = null; } else { st.done = true; const s = st.ok === n ? 3 : st.ok >= n - 1 ? 2 : 1; gain(20, 25); dailyHit('puzzle'); o.onWin(s); } }
+      if (a === 'close') { closeSheet(); if (st.done && o.after) o.after(); return; }
+      renderSheet(); updateHUD();
+    }
+  });
+}
+function runBridge() {
+  const L = S.level, rounds = [];
+  const need = R(10, 14), have = R(3, need - 4);
+  rounds.push({ q: X(`Jembatan butuh ${need} papan. Sudah ada ${have} papan. Berapa papan lagi yang harus dipasang?`, `The bridge needs ${need} planks. ${have} are already there. How many more?`), a: need - have, hint: X('Kurangi yang dibutuhkan dengan yang sudah ada.', 'Subtract what you have from what you need.'), exp: `${need} − ${have} = ${need - have}`,
+    visual: `<div class="planks">${Array.from({ length: need }, (_, i) => `<i class="${i < have ? '' : 'miss'}"></i>`).join('')}</div>` });
+  if (L === 1) { const p = pick([2, 3, 4, 5]), k = R(4, 9); rounds.push({ q: X(`Setiap papan panjangnya ${p} jengkal. Sungai selebar ${p * k} jengkal. Berapa papan yang dibutuhkan?`, `Each plank is ${p} spans long. The river is ${p * k} spans wide. How many planks?`), a: k, hint: X('Bagi lebar sungai dengan panjang papan.', 'Divide the width by the plank length.'), exp: `${p * k} : ${p} = ${k}` }); }
+  else if (L === 2) { const cm = pick([20, 25, 40, 50]), k = R(8, 20); const m = cm * k / 100; rounds.push({ q: X(`Sungai selebar ${String(m).replace('.', ',')} meter. Setiap papan lebarnya ${cm} cm. Berapa papan yang dibutuhkan?`, `The river is ${m} m wide. Each plank is ${cm} cm. How many planks?`), a: k, hint: X('Ubah meter ke cm dulu (1 m = 100 cm), lalu bagi.', 'Convert m to cm first (1 m = 100 cm), then divide.'), exp: `${m * 100} cm : ${cm} cm = ${k}` }); }
+  else { const fr = pick([[3, 4], [2, 3], [3, 5], [5, 4]]), k = R(3, 8) * fr[1]; const len = k * fr[0] / fr[1]; rounds.push({ q: X(`Setiap papan panjangnya ${fr[0]}/${fr[1]} meter. Celah jembatan ${len} meter. Berapa papan yang dibutuhkan?`, `Each plank is ${fr[0]}/${fr[1]} m. The gap is ${len} m. How many planks?`), a: k, hint: X('Membagi dengan pecahan = mengalikan dengan kebalikannya.', 'Dividing by a fraction = multiplying by its reciprocal.'), exp: `${len} : ${fr[0]}/${fr[1]} = ${len} × ${fr[1]}/${fr[0]} = ${k}` }); }
+  const nails = R(3, 6), pl = R(6, 12) + L * 2; rounds.push({ q: X(`Setiap papan butuh ${nails} paku. Ada ${pl} papan. Berapa paku seluruhnya?`, `Each plank needs ${nails} nails. There are ${pl} planks. How many nails?`), a: nails * pl, hint: X('Kalikan jumlah papan dengan paku per papan.', 'Multiply planks by nails per plank.'), exp: `${pl} × ${nails} = ${nails * pl}` });
+  keypadPuzzle({ title: X('Bangun Jembatan', 'Build the Bridge'), rounds, whoHtml: who('Builder Bram', X('Tukang kayu', 'Carpenter'), '#c89b5a'),
+    winTitle: X('Jembatan berdiri lagi!', 'The bridge stands again!'), winText: X('Sekarang kamu bisa menyeberang sungai lewat jembatan.', 'You can now cross the river by bridge.'),
+    onWin: (s) => { F().bridge = true; setStars('bridge', s); }, after: () => { flash(); toast(X('Jembatan diperbaiki!', 'Bridge repaired!')); } });
+}
+function seqRound() {
+  const L = S.level, kind = pick(L === 1 ? ['add', 'mul', 'alt'] : L === 2 ? ['add2', 'mul', 'sq', 'fib'] : ['add2', 'mul3', 'sq', 'fib', 'alt2']);
+  let s = [], nxt, hint;
+  if (kind === 'add') { const a = R(2, 12), d = R(3, 9); s = [0, 1, 2, 3].map((i) => a + d * i); nxt = a + d * 4; hint = X('Lihat selisih antar-angka.', 'Look at the difference.'); }
+  if (kind === 'mul') { const a = R(2, 4), r = pick([2, 3]); s = [0, 1, 2, 3].map((i) => a * r ** i); nxt = a * r ** 4; hint = X('Angkanya dikali angka yang sama.', 'Each is multiplied by the same number.'); }
+  if (kind === 'alt') { const a = R(10, 20), u = R(3, 6), dn = R(1, 2); s = [a, a + u, a + u - dn, a + 2 * u - dn]; nxt = a + 2 * u - 2 * dn; hint = X(`Polanya +${u}, −${dn}, bergantian.`, `The pattern alternates +${u}, −${dn}.`); }
+  if (kind === 'add2') { const a = R(1, 8), d = R(2, 4); s = [a]; let inc = d; for (let i = 1; i < 5; i++) { s.push(s[i - 1] + inc); inc++; } nxt = s.pop(); hint = X('Selisihnya bertambah 1 setiap langkah.', 'The difference grows by 1 each step.'); }
+  if (kind === 'sq') { const o = R(1, 4); s = [0, 1, 2, 3].map((i) => (i + o) ** 2); nxt = (4 + o) ** 2; hint = X('Coba bilangan kuadrat: 1, 4, 9, 16, …', 'Try square numbers: 1, 4, 9, 16, …'); }
+  if (kind === 'fib') { const a = R(1, 4), b = R(2, 6); s = [a, b]; for (let i = 2; i < 5; i++) s.push(s[i - 1] + s[i - 2]); nxt = s.pop(); hint = X('Jumlahkan dua angka sebelumnya.', 'Add the two previous numbers.'); }
+  if (kind === 'mul3') { const a = R(1, 3); s = [a]; for (let i = 1; i < 5; i++) s.push(s[i - 1] * 2 + 1); nxt = s.pop(); hint = X('Dikali 2 lalu ditambah 1.', 'Times 2, then plus 1.'); }
+  if (kind === 'alt2') { const a = R(2, 5); s = [a, a * 2, a * 2 + 3, a * 4 + 6]; nxt = a * 4 + 9; hint = X('Bergantian: ×2, lalu +3.', 'Alternating: ×2, then +3.'); }
+  return { q: X(`Kode: ${s.join(', ')}, … Angka berikutnya?`, `Code: ${s.join(', ')}, … What comes next?`), a: nxt, hint, exp: X(`Kode berikutnya ${nxt}.`, `The next code is ${nxt}.`), visual: `<div class="display" style="background:#2c2f45;color:#7de0b0;font-size:24px">${s.join('  ·  ')}  ·  ?</div>` };
+}
+function runCode(sid = 'code') {
+  if (sid === 'p_code') return keypadPuzzle({ title: X('Brankas Harta', 'Treasure Vault'), rounds: [seqRound(), seqRound(), seqRound()], whoHtml: who(X('Brankas Harta', 'Treasure Vault'), X('Kode pola angka', 'Number codes'), '#7a7090'), winTitle: X('Brankas terbuka!', 'Vault open!'), winText: X('Emas Captain Fog berkilau di dalamnya.', "Captain Fog's gold glitters inside."), onWin: (s) => { F2().code = true; setStars('p_code', s); }, after: () => { flash(); toast(X('Brankas terbuka! +koin', 'Vault open! +coins')); gain(30, 10); } });
+  keypadPuzzle({ title: X('Pintu Kode', 'Code Door'), rounds: [seqRound(), seqRound(), seqRound()], whoHtml: who('Grandpa Flint', X('Penjaga gua', 'Cave keeper'), '#7a7090'),
+    winTitle: X('Segel gua terbuka!', 'The cave seal breaks!'), winText: X('Masuklah ke gua. Ada zamrud, peti rahasia, dan Golem Kabut di dalam.', 'Enter the cave. An emerald, a secret chest and a Fog Golem await.'),
+    onWin: (s) => { F().code = true; setStars('code', s); }, after: () => { flash(); toast(X('Gua terbuka!', 'Cave opened!')); } });
+}
+const GOODS = [['Apel', 'Apple'], ['Roti', 'Bread'], ['Susu', 'Milk'], ['Telur', 'Eggs'], ['Pisang', 'Bananas'], ['Jeruk', 'Oranges'], ['Keju', 'Cheese'], ['Madu', 'Honey']];
+function runMarket(whoHtml, sid = 'market', goodsList = GOODS) {
+  const L = S.level, unit = L === 1 ? 500 : L === 2 ? 250 : 100;
+  const price = () => R(L === 1 ? 2 : 3, L === 1 ? 10 : 30) * unit;
+  const goods = shuffle(goodsList).slice(0, 6).map((g) => ({ n: g, p: price() }));
+  const gname = (g) => X(g.n[0], g.n[1]);
+  const b1 = shuffle(goods).slice(0, L === 1 ? 2 : 3); const t1 = b1.reduce((a, g) => a + g.p, 0);
+  const b2 = shuffle(goods).slice(0, 2); const t2 = b2.reduce((a, g) => a + g.p, 0); const pay = Math.ceil((t2 + 1) / 5000) * 5000 + (L === 3 ? 5000 : 0);
+  const list = (b) => `<div class="items">${b.map((g) => `<div class="item">${esc(gname(g))}<small>${rp(g.p)}</small></div>`).join('')}</div>`;
+  const rounds = [
+    { q: X(`Pembeli 1 membeli ${b1.map(gname).join(', ')}. Berapa total harganya? (tulis angkanya saja)`, `Customer 1 buys ${b1.map(gname).join(', ')}. What is the total? (numbers only)`), a: t1, hint: X('Jumlahkan semua harganya satu per satu.', 'Add the prices one by one.'), exp: `${b1.map((g) => rp(g.p)).join(' + ')} = ${rp(t1)}`, visual: list(b1) },
+    { q: X(`Pembeli 2 membeli ${b2.map(gname).join(' dan ')} (total ${rp(t2)}), lalu membayar ${rp(pay)}. Berapa kembaliannya?`, `Customer 2 buys ${b2.map(gname).join(' and ')} (total ${rp(t2)}) and pays ${rp(pay)}. How much change?`), a: pay - t2, hint: X('Uang yang dibayar dikurangi total belanja.', 'Money paid minus the total.'), exp: `${rp(pay)} − ${rp(t2)} = ${rp(pay - t2)}`, visual: list(b2) }
+  ];
+  const g3 = pick(goods), n3 = R(3, 6) + L; rounds.push({ q: X(`Pembeli 3 ingin membeli ${n3} ${gname(g3)} seharga ${rp(g3.p)} per buah. Berapa yang harus dibayar?`, `Customer 3 wants ${n3} × ${gname(g3)} at ${rp(g3.p)} each. How much to pay?`), a: n3 * g3.p, hint: X('Kalikan jumlah barang dengan harga satuannya.', 'Multiply the quantity by the unit price.'), exp: `${n3} × ${rp(g3.p)} = ${rp(n3 * g3.p)}` });
+  keypadPuzzle({ title: X('Tantangan Pasar', 'Market Challenge'), rounds, whoHtml: whoHtml || who('Mrs. Sally', X('Pedagang pasar', 'Market seller'), '#d88a6a'),
+    winTitle: X('Semua pembeli puas!', 'Every customer is happy!'), winText: X('Pedagang ingat lagi cara berhitung uang.', 'The seller remembers how to count money.'), onWin: (s) => setStars(sid, s) });
+}
+
+/* ================= number path (in-world) ================= */
+let pathRun = null, quietSplash = false, lastLava = false;
+function startPath() {
+  const k = [3, 4, 6, 7, 8, 9][R(0, 2) + S.level - 1] || 7;
+  const rows = 7, cols = 3; let c = R(0, 2); const good = new Set();
+  for (let r = 0; r < rows; r++) { good.add(r * 3 + c); if (Math.random() < 0.35 && r < rows - 1) { const c2 = Math.max(0, Math.min(2, c + pick([-1, 1]))); good.add(r * 3 + c2); c = c2; } else c = Math.max(0, Math.min(2, c + pick([-1, 0, 1]))); }
+  pathRun = { k, mistakes: 0 };
+  const mult = () => k * R(2, 12); const non = () => { let v; do { v = R(k + 1, k * 12); } while (v % k === 0); return v; };
+  stones.forEach((s, i) => { s.bad = !good.has(i); s.on = true; s.sunk = false; s.mesh.position.y = 0; s.val = s.bad ? non() : mult(); if (s.label) s.mesh.remove(s.label); s.label = sprite(String(s.val), s.bad ? '#ffffff' : '#ffffff', '#14324a', 0.9); s.label.position.set(0, 1.1, 0); s.mesh.add(s.label); });
+  talk([P_('Fisher Finn', X('Penjaga batu sungai', 'River stone keeper'), '#3f8fd8', X(`Batu-batu sungai sudah muncul! Injak HANYA batu yang angkanya kelipatan ${k}. Batu yang salah akan tenggelam, tapi tenang, kamu kembali ke tepi. Sampai ke seberang untuk menang!`, `The river stones are up! Step ONLY on multiples of ${k}. Wrong stones sink, but you just return to the bank. Reach the far side to win!`))]);
+  Object.assign(P, { x: 12, z: 11, y: 0, vy: 0, rot: Math.PI }); P.safe = { x: 12, z: 11 };
+  updateHUD();
+}
+function checkPath() {
+  if (!pathRun) return;
+  if (P.ground && P.plat && P.plat.stone && P.plat.bad && !P.plat.sunk) {
+    const s = P.plat; s.sunk = true; s.on = false; anims.push({ t: 0, d: 0.5, f: (p) => { s.mesh.position.y = -0.6 * p; } });
+    pathRun.mistakes++; const m = S.mastery.hitung; m[1]++; combo = shieldOn ? combo : 0;
+    P.safe = { x: 12, z: 11 }; quietSplash = true;
+    toast(X(`${s.val} bukan kelipatan ${pathRun.k}. Kembali ke tepi, coba lagi!`, `${s.val} is not a multiple of ${pathRun.k}. Back to the bank!`));
+  }
+  if (P.z < -0.4 && P.x > 9 && P.x < 15 && P.ground) {
+    const s = pathRun.mistakes === 0 ? 3 : pathRun.mistakes <= 2 ? 2 : 1; const k = pathRun.k; pathRun = null;
+    F().path = true; setStars('path', s); gain(25, 30); S.mastery.hitung[0]++; S.mastery.hitung[1]++; refreshWorld(); updateHUD(); flash();
+    talk([P_('Fisher Finn', X('Penjaga batu sungai', 'River stone keeper'), '#3f8fd8', X(`Hebat! Kamu menyeberang dengan kelipatan ${k}. ${starStr(s)}\nSekarang batu-batunya aman diinjak siapa saja.`, `Great! You crossed on multiples of ${k}. ${starStr(s)}\nThe stones are now safe for everyone.`))]);
+  }
+}
+
+/* ================= turn-based duel ================= */
+const MON = {
+  m1: { n: ['Jamur Kabut', 'Fog Mushroom'], hp: 5, weak: 'alam', c: '#8a6ab0' },
+  m2: { n: ['Serigala Kabut', 'Fog Wolf'], hp: 6, weak: 'hitung', c: '#7a7090' },
+  m3: { n: ['Golem Kabut', 'Fog Golem'], hp: 7, weak: 'logika', c: '#6c6784' },
+  boss: { n: ['Old Root', 'Old Root'], hp: 10, weak: 'kata', c: '#6b5236', phases: ['kata', 'hitung', 'alam', 'logika'] },
+  p_m1: { n: ['Kepiting Kabut', 'Fog Crab'], hp: 6, weak: 'hitung', c: '#e8896a' },
+  p_m2: { n: ['Bajak Laut Kabut', 'Fog Pirate'], hp: 7, weak: 'kata', c: '#4a3f6a' },
+  p_m3: { n: ['Gurita Kabut', 'Fog Octopus'], hp: 8, weak: 'logika', c: '#a07ad0' },
+  p_boss: { n: ['Captain Fog', 'Captain Fog'], hp: 12, weak: 'hitung', c: '#3a2f5a', phases: ['hitung', 'alam', 'kata', 'logika'] },
+  c_m1: { n: ['Kelelawar Kabut', 'Fog Bat'], hp: 7, weak: 'alam', c: '#5a4a7a' },
+  c_m2: { n: ['Laba-laba Kristal', 'Crystal Spider'], hp: 8, weak: 'hitung', c: '#7a68b8' },
+  c_m3: { n: ['Golem Kristal', 'Crystal Golem'], hp: 9, weak: 'logika', c: '#8261d8' },
+  c_boss: { n: ['Gemlord Vex', 'Gemlord Vex'], hp: 14, weak: 'logika', c: '#5a3f8a', phases: ['logika', 'hitung', 'kata', 'alam', 'logika'] },
+  f_m1: { n: ['Serigala Salju', 'Snow Wolf'], hp: 8, weak: 'alam', c: '#c9d6e6' },
+  f_m2: { n: ['Yeti Kabut', 'Fog Yeti'], hp: 9, weak: 'kata', c: '#dfe8f2' },
+  f_m3: { n: ['Golem Lava', 'Lava Golem'], hp: 10, weak: 'hitung', c: '#e0703a' },
+  f_boss: { n: ['Blizzard Wyrm', 'Blizzard Wyrm'], hp: 15, weak: 'alam', c: '#6ec6f2', phases: ['alam', 'hitung', 'logika', 'kata', 'alam'] }
+};
+let duel = null;
+function startDuel(id) {
+  const m = MON[id]; const isBoss = /boss$/.test(id);
+  duel = { id, m, hp: m.hp, max: m.hp, en: 5, weak: m.weak, q: null, jur: null, wrong: new Set(), solved: false, hitFirst: false, log: '', done: false, lost: false };
+  const g = NPC[id]; g.visible = true; cam.focus = { x: (P.x + g.position.x) / 2, z: (P.z + g.position.z) / 2 };
+  P.rot = Math.atan2(g.position.x - P.x, g.position.z - P.z);
+  openSheet({
+    render() {
+      const d = duel, name = X(d.m.n[0], d.m.n[1]);
+      const hp = `<div class="hp"><span style="width:92px">${esc(name)}</span><div class="track"><i style="width:${d.hp / d.max * 100}%;background:#b080ff"></i></div><span>${d.hp}/${d.max}</span></div>
+        <div class="hp" style="margin-top:6px"><span style="width:92px">${esc(S.name)}</span><div class="track"><i style="width:${d.en / 5 * 100}%;background:#3fae66"></i></div><span>${d.en}/5</span></div>`;
+      if (d.done) {
+        const s = d.lost ? 0 : d.en >= 4 ? 3 : d.en >= 2 ? 2 : 1;
+        return `${hp}<div class="fb ${d.lost ? 'retry' : 'good'}"><b>${esc(d.lost ? X('Mundur dulu, kumpulkan tenaga!', 'Retreat and recover!') : isBoss ? X('Old Root bebas dari kabut!', 'Old Root is free of the fog!') : X(`${name} lenyap jadi bunga!`, `${name} turns into flowers!`))}</b>${esc(d.lost ? X('Tidak apa-apa. Coba lagi kapan saja, pilih jurus yang tepat.', 'No problem. Try again any time and pick the right move.') : X(`Energi tersisa ${d.en}/5. `, `Energy left ${d.en}/5. `) + starStr(s))}</div>${d.lost ? `<button class="primary" data-a="again">${esc(X('Coba lagi', 'Try again'))}</button><button class="secondary" data-a="leave">${esc(X('Kembali ke pulau', 'Back to the island'))}</button>` : `<button class="primary" data-a="leave">${esc(X('Lanjutkan', 'Continue'))}</button>`}`;
+      }
+      if (!d.q) {
+        return `${hp}<p class="say" style="margin-top:10px">${esc(d.log || X(`${name} menghalangi jalan! Pilih jurus. Jurus yang cocok dengan kelemahannya memberi 2× serangan.`, `${name} blocks the way! Pick a move. Its weakness deals 2× damage.`))}</p>
+          <div class="jurus">${Object.entries(JURUS).map(([k, j]) => `<button data-a="jur" data-v="${k}" class="${k === d.weak ? 'weak' : ''}" style="background:${j.c}">${esc(X(j.n[0], j.n[1]))}<small>${esc(X(j.d[0], j.d[1]))}${k === d.weak ? ' · 2×' : ''}</small></button>`).join('')}</div>
+          <button class="secondary" data-a="leave">${esc(X('Kabur dulu', 'Run away'))}</button>`;
+      }
+      const q = d.q;
+      const opts = q.opts.map((t, k) => `<button class="opt ${d.wrong.has(k) ? 'wrong' : ''} ${d.solved && k === q.ans ? 'right' : ''}" data-a="opt" data-v="${k}" ${d.solved || d.wrong.has(k) ? 'disabled' : ''}><span class="k">${'ABCD'[k]}</span><span>${q.html ? t : esc(cap(t))}</span></button>`).join('');
+      let fb = '';
+      if (d.solved) fb = `<div class="fb ${d.hitFirst ? 'good' : 'info'}"><b>${esc(d.log)}</b>${q.exp ? esc(X('Penjelasan: ', 'Why: ') + q.exp) : ''}</div><button class="primary" data-a="cont">${esc(X('Lanjut', 'Continue'))}</button>`;
+      else if (d.wrong.size) fb = `<div class="fb retry"><b>${esc(d.log)}</b>${esc(X('Petunjuk: ', 'Hint: ') + (q.hint || (TIPS[q.cat] || TIPS.pu)[DB.lang === 'en' ? 1 : 0]))}</div>`;
+      return `${hp}<div class="qhead" style="margin-top:10px"><span class="pill">${esc(X('Jurus ', 'Move: ') + X(JURUS[d.jur].n[0], JURUS[d.jur].n[1]))}</span><span class="pill b">${esc((CATNAME[q.cat] || [q.cat])[DB.lang === 'en' ? 1 : 0])}</span></div><div class="qt">${esc(q.q)}</div>${q.vis ? `<div class="vis">${q.vis}</div>` : ''}<div class="opts grid2">${opts}</div>${fb}`;
+    },
+    on(a, v) {
+      const d = duel, name = X(d.m.n[0], d.m.n[1]);
+      if (a === 'jur') { d.jur = v; d.q = getQ(isBoss && Math.random() < 0.3 ? 'hard' : v); d.wrong = new Set(); d.solved = false; d.log = ''; }
+      if (a === 'opt') {
+        const k = +v, q = d.q;
+        if (k !== q.ans) {
+          if (!d.wrong.size) { noteAnswer(q, false); d.en--; d.log = X(`${name} menyerang! Energi −1.`, `${name} strikes! Energy −1.`); shake(player); if (d.en <= 0) { d.done = true; d.lost = true; } }
+          d.wrong.add(k);
+        } else {
+          d.solved = true; d.hitFirst = !d.wrong.size;
+          if (d.hitFirst) { noteAnswer(q, true); const dmg = (d.jur === d.weak ? 2 : 1) + (combo >= 4 ? 1 : 0); d.hp = Math.max(0, d.hp - dmg); d.log = X(`Jurus kena! ${name} −${dmg}${d.jur === d.weak ? ' (kelemahan!)' : ''}`, `Hit! ${name} −${dmg}${d.jur === d.weak ? ' (weakness!)' : ''}`); gain(4, 10); shake(NPC[d.id]); flash(); }
+          else { d.log = X('Kamu menemukan jawabannya, tapi serangannya terlambat.', 'You found it, but the attack came too late.'); gain(1, 3); }
+        }
+      }
+      if (a === 'cont') {
+        if (d.hp <= 0) { d.done = true; const s = d.en >= 4 ? 3 : d.en >= 2 ? 2 : 1; finishDuel(s); }
+        else { d.q = null; if (d.m.phases) { const hit = d.max - d.hp; d.weak = d.m.phases[Math.min(d.m.phases.length - 1, Math.floor(hit / 3))]; } }
+      }
+      if (a === 'again') { closeSheet(); setTimeout(() => startDuel(d.id), 50); return; }
+      if (a === 'leave') { const won = d.done && !d.lost; closeSheet(); duel = null; cam.focus = null; if (won && isBoss) (id === 'boss' ? bossWin() : id === 'p_boss' ? bossWin2() : id === 'c_boss' ? bossWin3() : bossWin4()); return; }
+      renderSheet(); updateHUD();
+    },
+    close() { cam.focus = null; }
+  }, true);
+}
+function finishDuel(s) {
+  const id = duel.id;
+  dailyHit('duel');
+  if (id === 'boss') { F().boss = true; S.crystals = Math.max(S.crystals, 1); gain(100, 80); }
+  else if (id === 'p_boss') { F2().boss = true; S.crystals = Math.max(S.crystals, 2); gain(120, 100); }
+  else if (id === 'c_boss') { F3().boss = true; S.crystals = Math.max(S.crystals, 3); gain(140, 120); }
+  else if (id === 'f_boss') { F4().boss = true; S.crystals = Math.max(S.crystals, 4); gain(160, 140); }
+  else { const fl = id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : F(); const again = fl.monsters[id]; fl.monsters[id] = true; setStars(id, s); gain(again ? 10 : 25, 30); }
+  save(); checkBadges();
+}
+function bossWin() {
+  refreshWorld(); updateHUD(); flash();
+  const raja = ['King Kensei', X('Penguasa Kerajaan Pengetahuan', 'Ruler of the Kingdom of Knowledge'), '#bb527a'];
+  talk([
+    P_('Old Root', X('Penjaga Hutan', 'Forest Guardian'), '#6b5236', X('Terima kasih, petualang… Kabutnya hilang. Ambillah Kristal Alam yang dicuri Nebula dariku.', 'Thank you, hero… The fog is gone. Take the Nature Crystal that Nebula hid in me.')),
+    P_(...raja, X('Lihat! Emerald Forest kembali berwarna! Satu kristal sudah pulang, enam lagi tersebar. Gerbang utara menuju Pirate Bay kini terbuka.', 'Look! Emerald Forest has its colours back! One crystal is home, six more remain. The north gate to Pirate Bay is open.'), sumHTML()),
+    P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Hmph. Itu baru satu kristal. Kita lihat apakah kamu bisa membaca peta di Pirate Bay…', 'Hmph. That is only one crystal. Let us see if you can read a map in Pirate Bay…'))
+  ]);
+}
+const shakes = [];
+
+
+/* ================= WORLD 2 · PIRATE BAY ================= */
+const CX = -300;
+function palm(x, z, s = 1) { const g = grp(x, 0, z); occl.push(g); g.scale.setScalar(s); for (let i = 0; i < 5; i++) box(g, i * 0.12, 0.5 + i * 0.9, 0, 0.55, 0.95, 0.55, 0x9a7352); for (const [dx, dz] of [[1.4, 0], [-1.2, 0], [0, 1.3], [0, -1.3], [0.9, 0.9], [-0.9, -0.9]]) box(g, 0.5 + dx * 0.6, 4.7, dz * 0.6, Math.abs(dx) > 0.5 ? 1.8 : 0.6, 0.18, Math.abs(dz) > 0.5 ? 1.8 : 0.6, 0x4fb35f); box(g, 0.5, 4.8, 0, 0.5, 0.4, 0.5, 0x6b4a2a); circ(x, z, 0.5); }
+function shipModel(x, z, rot = 0) { const g = grp(x, -0.6, z); g.rotation.y = rot; box(g, 0, 0.6, 0, 3.4, 1.6, 9, 0x8a5a34); box(g, 0, 1.5, 0, 3.6, 0.3, 9.2, 0x6b4a2a); box(g, 0, 1.6, -3.6, 3.2, 1.2, 1.6, 0x9a6a40); for (const z2 of [-1.5, 1.8]) { box(g, 0, 5, z2, 0.3, 7, 0.3, 0x5a3a28); box(g, 0, 5.4, z2, 4, 3.4, 0.12, 0xfff8e8); } box(g, 0, 8.7, 1.8, 1.2, 0.7, 0.05, 0x3f8fd8); return g; }
+const PB = {};
+function buildPirate() {
+  area(CX - 28, CX + 28, -24, 24, 'pirate'); area(CX - 3, CX + 3, 24, 31, 'dock'); area(-262, -242, -16, 4, 'islet');
+  box(scene, CX, -1.4, 0, 56, 2.6, 48, 0xc9a26a); box(scene, CX, -0.15, 0, 56, 0.3, 48, 0xf3dfa2);
+  for (const [x, z, w, d] of [[-316, -12, 16, 14], [-286, -6, 14, 18], [-304, 6, 18, 10], [-322, 8, 8, 10]]) box(scene, x, 0.0, z, w, 0.06, d, 0x9fd88a, false);
+  box(scene, -252, -1.4, -6, 20, 2.6, 20, 0xb89a6a); box(scene, -252, -0.15, -6, 20, 0.3, 20, 0xeedaa0); box(scene, -253, 0, -8, 12, 0.06, 10, 0xa0c890, false);
+  for (let i = 0; i < 12; i++) box(scene, CX, 0.05, 24.5 + i * 0.55, 6, 0.18, 0.5, i % 2 ? 0xd9a76c : 0xc89660);
+  for (const sx of [-3, 3]) for (let i = 0; i < 3; i++) box(scene, CX + sx, -0.6, 25 + i * 2.8, 0.4, 2, 0.4, 0x6b4a2a);
+  PB.ship = shipModel(CX, 35, 0);
+  path(CX, 18, 3.2, 12, 0xe6c88e); path(-302, 10, 40, 3.2, 0xe6c88e); path(-302, -1, 3.2, 20, 0xe6c88e); path(-290, -6, 26, 3.2, 0xe6c88e);
+  house(-318, 16, 6, 5, 0xf5f0e6, 0x3f8fd8, 'n'); house(-280, 20, 6, 5, 0xf2e6d2, 0xd88a6a, 'n'); house(-327, 2, 5, 5, 0xefe6d6, 0x5aa070, 'n');
+  const stall = grp(-307, 0, 18); box(stall, 0, 0.5, 0, 3.4, 1, 1.4, 0xb9844c); for (const x of [-1.6, 1.6]) box(stall, x, 1.5, 0.6, 0.14, 3, 0.14, 0x7a5338); box(stall, 0, 3, 0.4, 3.8, 0.2, 2, 0x8fd0f0); for (const [x, c] of [[-1.1, 0x5fc3e6], [-0.4, 0xffd978], [0.4, 0x8ee08a], [1.1, 0xc89b6e]]) box(stall, x, 1.15, 0, 0.45, 0.3, 0.45, c, false); solid(-308.8, -305.2, 17.2, 18.8);
+  // lighthouse
+  const lh = grp(-322, 0, -18); occl.push(lh); for (let i = 0; i < 6; i++) box(lh, 0, 0.75 + i * 1.5, 0, 3 - i * 0.15, 1.5, 3 - i * 0.15, i % 2 ? 0xd96b6b : 0xffffff); box(lh, 0, 9.6, 0, 2.4, 1.2, 2.4, 0xffe08a, false, { emissive: 0xffd060, emissiveIntensity: 0.6 }, true); box(lh, 0, 10.5, 0, 2.8, 0.5, 2.8, 0x3f8fd8); solid(-323.6, -320.4, -19.6, -16.4);
+  // rock pillar with secret chest + islet pillar
+  plat(-324, -4, 3.2, 3.2, 3, 0xb6b3c4, 0x8f8aa6); plat(-321, -1, 1.6, 1.6, 1, 0xc9c6d6, 0x9c97b2); plat(-321, -3, 1.6, 1.6, 2, 0xc9c6d6, 0x9c97b2);
+  plat(-246, -13, 2.6, 2.6, 2, 0xb6b3c4, 0x8f8aa6); plat(-248.6, -11.2, 1.6, 1.6, 1, 0xc9c6d6, 0x9c97b2);
+  // shipwreck
+  const wr = grp(-287, 0, -18); occl.push(wr); wr.rotation.y = 0.5; const hull = box(wr, 0, 0.7, 0, 3, 1.4, 7, 0x6b4a2a); hull.rotation.z = 0.25; box(wr, 0.6, 2.5, 0.6, 0.25, 4, 0.25, 0x5a3a28).rotation.z = 0.5; circ(-287, -18, 2.6);
+  // skull rock + vault on islet
+  const sk = grp(-251, 0, 1.5); occl.push(sk); box(sk, 0, 1.6, 0, 4.4, 3.2, 3, 0xbfc0c8); box(sk, 0, 3.6, 0, 3.4, 1.2, 2.6, 0xcfd0d8); for (const x of [-0.9, 0.9]) box(sk, x, 2.3, 1.52, 0.9, 0.8, 0.1, 0x2c2f45, false); box(sk, 0, 1.2, 1.52, 1.4, 0.3, 0.1, 0x2c2f45, false); solid(-253.2, -248.8, 0, 3);
+  const vt = grp(-244, 0, -8.5); occl.push(vt); box(vt, 0, 1.2, 0, 3.2, 2.4, 2.6, 0x9c97b2); box(vt, 0, 2.6, 0, 3.6, 0.4, 3, 0x7f7a98); PB.vaultDoor = box(vt, -1.62, 1.0, 0, 0.1, 2, 1.2, 0x7a5338); box(vt, -1.66, 1.6, 0, 0.06, 0.4, 0.4, 0x7de0b0, false, { emissive: 0x7de0b0, emissiveIntensity: 0.6 }, true); solid(-245.6, -242.4, -9.8, -7.2);
+  PB.gold = grp(-244, 0, -8.5); for (let i = 0; i < 6; i++) box(PB.gold, -0.5 + (i % 3) * 0.5, 2.9 + Math.floor(i / 3) * 0.3, -0.3, 0.4, 0.25, 0.4, 0xffd978, false, {}, true);
+  // rope bridge to skull isle
+  PB.bridge = grp(-267, 0, -6); PB.bridgePlanks = []; for (let i = 0; i < 20; i++) PB.bridgePlanks.push(box(PB.bridge, -4.75 + i * 0.5, 0.05, 0, 0.45, 0.14, 2.8, i % 2 ? 0xd9a76c : 0xc89660));
+  for (const sz of [-1.5, 1.5]) { box(PB.bridge, 0, 0.9, sz, 10, 0.08, 0.08, 0xc8a878); for (const x of [-5, 5]) box(PB.bridge, x, 0.5, sz, 0.25, 1.2, 0.25, 0x6b4a2a); }
+  areas.push(PB.bridgeArea = { x0: -272.6, x1: -261.4, z0: -7.4, z1: -4.6, tag: 'rope', on: false });
+  [[-326, 21, 1], [-274, 23, 0.9], [-327, -22, 1.05], [-274, -22, 0.9], [-312, -22, 0.85], [-296, -21, 1], [-276, 6, 0.95], [-326, 12, 0.9], [-310, 22, 0.85], [-243, 2.5, 0.9], [-259, -14, 1], [-256, 2.5, 0.85]].forEach((q) => palm(...q));
+  [[-292, 2, 0.7], [-314, -6, 0.6], [-245, -2, 0.7], [-279, -14, 0.6]].forEach((q) => rock(...q));
+  for (let i = 0; i < 14; i++) box(scene, CX - 26 + rnd() * 52, 0.03, -22 + rnd() * 44, 0.3, 0.06, 0.3, pick([0xffb3c7, 0xffffff, 0xf7e3a6]), false);
+  // NPCs
+  const npc = (id, x, z, spec, kind, rot = 0) => { const g = character(spec, kind); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); circ(x, z, 0.6); NPC[id] = g; return g; };
+  npc('rosa', -296, 19.5, { skin: 0xc98d64, hair: 0x5a2a20, shirt: 0xbb527a, pants: 0x3d4f6b, acc: 0, hat: '' }, 'hatnpc', 0.3);
+  npc('leo', -310, 4.5, { skin: 0xe8b48a, hair: 0xd9b46a, shirt: 0x4f86e8, pants: 0x3d4f6b, acc: 0, hat: '' }, '', 0.2);
+  npc('martha', -317, 12.2, { skin: 0xf1c9a5, hair: 0x8a5a34, shirt: 0xffffff, pants: 0x6a5a8a, acc: 0, hat: '' }, 'apron', 0.1);
+  npc('tom', -307, 16.2, { skin: 0xa86b4c, hair: 0x2b2429, shirt: 0xf2994a, pants: 0x3d4f6b, acc: 0, hat: '' }, 'apron', 0);
+  npc('nina', -280, 16.8, { skin: 0xe9b991, hair: 0x2b2429, shirt: 0x5aa070, pants: 0x3d4f6b, acc: 0, hat: '' }, 'apron', 0);
+  npc('mia', -290, 21.5, { skin: 0xf1c9a5, hair: 0xc0563a, shirt: 0xffd978, pants: 0x6a8ad8, acc: 0, hat: '' }, '', -0.3); NPC.mia.scale.setScalar(0.8);
+  npc('ada', -318, -14.2, { skin: 0xd9a07a, hair: 0xdfe2f7, shirt: 0x7b62d8, pants: 0x4b3f8a, acc: 0, hat: '' }, '', 0.4);
+  npc('ned', -300, -9.5, { skin: 0xe2ad84, hair: 0xeeeeee, shirt: 0x3f6fd8, pants: 0x3d4f6b, acc: 0, hat: '' }, 'elder', 0);
+  npc('jack', -274.6, -8.4, { skin: 0xc98d64, hair: 0x2b2429, shirt: 0xf2f5fa, pants: 0x3f6fd8, acc: 0, hat: '' }, 'hatnpc', -0.6);
+  const mon = (id, kind, x, z, rot = 0, sc = 1) => { const g = monsterModel(kind); g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(sc); scene.add(g); NPC[id] = g; circ(x, z, kind === 'captain' ? 1.6 : 1.2); return g; };
+  mon('p_m1', 'kepiting', -305, -5, 0.3); mon('p_m2', 'pirate', -285, -1.5, -0.4, 1.15); mon('p_m3', 'gurita', -251, -12, 0); mon('p_boss', 'captain', -253, -3.5, 0);
+  const chest = (x, z, y = 0, secret = false) => { const g = grp(x, y, z); if (!secret) box(g, 0, 0.1, 0, 2.4, 0.2, 2.0, 0xe4b75b); box(g, 0, 0.62, 0, 1.6, 0.8, 1.05, secret ? 0x5a4a8a : 0x8d5639); const lid = grp(0, 1.02, -0.52, g); box(lid, 0, 0.12, 0.52, 1.66, 0.28, 1.1, secret ? 0x7a68b8 : 0xbc7947); for (const xx of [-0.6, 0.6]) box(g, xx, 0.64, 0.54, 0.16, 0.86, 0.08, 0xf4c355); box(g, 0, 0.8, 0.56, 0.26, 0.3, 0.1, 0xffda72); g.userData.lid = lid; if (!y) circ(x, z, 0.9); return g; };
+  NPC.p_c1 = chest(-325, 18); NPC.p_c2 = chest(-291, -13.5); NPC.p_c3 = chest(-246.5, -2.5);
+  NPC.p_x1 = chest(-324, -4, 3, true); NPC.p_x2 = chest(-246, -13, 2, true);
+  PB.shells = [[-326.5, 23], [-273.5, 22.5], [-327, -19.5], [-276, -22.8], [-243.2, -15]].map(([x, z], k) => { const g = grp(x, 0.15, z); box(g, 0, 0, 0, 0.5, 0.18, 0.4, 0xffd1dc, false, {}, true); box(g, 0, 0.12, -0.05, 0.36, 0.12, 0.26, 0xffe8ee, false, {}, true); return { k, g, x, z }; });
+}
+function defineTargets2() {
+  const st = (id) => !W2().stars[id];
+  const T2 = (o) => { o.w = 2; return T(o); };
+  T2({ id: 'p_rosa', x: -296, z: 19.5, mark: () => !F2().intro, label: () => X('Captain Rosa · bicara', 'Captain Rosa · talk'), act: talkRosa });
+  T2({ id: 'p_mia', x: -290, z: 21.5, mark: () => F2().intro && (F2().shellsQ === 0 || (F2().shellsQ === 1 && F2().shells.length === 5)), label: () => X('Mia · bicara', 'Mia · talk'), act: talkMia });
+  T2({ id: 'p_shop', x: -280, z: 16.8, label: () => X('Trader Nina · Toko', 'Trader Nina · Shop'), act: openShop });
+  T2({ id: 'p_ship', x: CX, z: 28.5, r: 3.4, label: () => X('Kapal · berlayar', 'Ship · sail'), act: () => shipMenu(2) });
+  T2({ id: 'p_c1', x: -325, z: 18, num: 1, mark: () => st('p_c1'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('p_c1') });
+  T2({ id: 'p_coord', x: -310, z: 4.5, num: 2, mark: () => st('p_coord'), label: () => X('Navigator Leo · Peta Harta Karun', 'Navigator Leo · Treasure Map'), act: talkLeo });
+  T2({ id: 'p_cargo', x: -317, z: 12.2, num: 3, mark: () => st('p_cargo'), label: () => X('Cook Martha · Bagi Muatan', 'Cook Martha · Share the Cargo'), act: talkMartha });
+  T2({ id: 'p_market', x: -307, z: 16.2, num: 4, mark: () => st('p_market'), label: () => X('Baker Tom · Pasar Pelabuhan', 'Baker Tom · Harbour Market'), act: talkTom });
+  T2({ id: 'p_m1', x: -305, z: -5, num: 5, r: 3, mark: () => !F2().monsters.p_m1, avail: () => !F2().monsters.p_m1, label: () => X('Kepiting Kabut · duel', 'Fog Crab · duel'), act: () => startDuel('p_m1') });
+  T2({ id: 'p_peta', x: -318, z: -14.2, num: 6, mark: () => st('p_peta'), label: () => X('Professor Ada · Peta Indonesia', 'Professor Ada · Map of Indonesia'), act: talkAda });
+  T2({ id: 'p_c2', x: -291, z: -13.5, num: 7, mark: () => st('p_c2'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('p_c2') });
+  T2({ id: 'p_read', x: -300, z: -9.5, num: 8, mark: () => st('p_read'), label: () => X('Grandpa Ned · Buku Kapten', "Grandpa Ned · Captain's Log"), act: talkNed });
+  T2({ id: 'p_m2', x: -285, z: -1.5, num: 9, r: 3, mark: () => !F2().monsters.p_m2, avail: () => !F2().monsters.p_m2, label: () => X('Bajak Laut Kabut · duel', 'Fog Pirate · duel'), act: () => startDuel('p_m2') });
+  T2({ id: 'p_sail', x: -274.6, z: -8.4, num: 10, mark: () => !F2().sail, label: () => X('Sailor Jack · Berlayar', 'Sailor Jack · Set Sail'), act: talkJack });
+  T2({ id: 'p_c3', x: -246.5, z: -2.5, num: 11, mark: () => st('p_c3'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('p_c3') });
+  T2({ id: 'p_m3', x: -251, z: -12, num: 12, r: 3, mark: () => !F2().monsters.p_m3, avail: () => !F2().monsters.p_m3, label: () => X('Gurita Kabut · duel', 'Fog Octopus · duel'), act: () => startDuel('p_m3') });
+  T2({ id: 'p_code', x: -246, z: -8.5, num: 13, mark: () => !F2().code, label: () => X('Brankas Harta · kode', 'Treasure Vault · code'), act: talkVault });
+  T2({ id: 'p_x1', x: -324, z: -4, y: 3, mark: () => !F2().secrets.includes('p_x1'), avail: () => !F2().secrets.includes('p_x1'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('p_x1') });
+  T2({ id: 'p_x2', x: -246, z: -13, y: 2, mark: () => !F2().secrets.includes('p_x2'), avail: () => !F2().secrets.includes('p_x2'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('p_x2') });
+  T2({ id: 'p_boss', x: -253, z: -3.5, r: 4, mark: () => !F2().boss && stars2Total() >= BOSS_STARS, avail: () => !F2().boss, label: () => X('Captain Fog · bos', 'Captain Fog · boss'), act: talkCaptain });
+  targets.filter((t) => t.w === 2 && t.mark).forEach(addMarker);
+}
+function objective2() {
+  const f = F2();
+  if (!f.intro) return [X('Temui Captain Rosa', 'Meet Captain Rosa'), X('Ia menunggu di dermaga.', 'She is waiting on the dock.')];
+  if (f.boss) return [X('Kristal Arah kembali!', 'Compass Crystal restored!'), X('Crystal Cavern segera hadir.', 'Crystal Cavern is coming soon.')];
+  if (stars2Total() >= BOSS_STARS) return [X('Tantang Captain Fog', 'Challenge Captain Fog'), X('Ia menunggu di Pulau Tengkorak.', 'He waits on Skull Isle.')];
+  if (!f.sail) return [X(`Kumpulkan ${BOSS_STARS}★`, `Collect ${BOSS_STARS}★`), X('Sailor Jack (10) bisa membuka jembatan ke Pulau Tengkorak.', 'Sailor Jack (10) can open the bridge to Skull Isle.')];
+  return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Captain Fog`, `Collect ${BOSS_STARS}★ to face Captain Fog`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
+}
+function refreshWorld2() {
+  const f = F2();
+  ['p_c1', 'p_c2', 'p_c3', 'p_x1', 'p_x2'].forEach((k) => { const done = k.includes('x') ? f.secrets.includes(k) : !!W2().stars[k]; NPC[k].userData.lid.rotation.x = done ? -1.1 : 0; });
+  PB.bridgeArea.on = f.sail; PB.bridgePlanks.forEach((pl, i) => { pl.visible = f.sail || i % 5 === 0; });
+  PB.vaultDoor.visible = !f.code; PB.gold.visible = f.code;
+  ['p_m1', 'p_m2', 'p_m3', 'p_boss'].forEach((k) => { const gone = k === 'p_boss' ? f.boss : !!f.monsters[k]; if (!(duel && duel.id === k)) NPC[k].visible = !gone; colliders.forEach((c) => { if (!c.rect && Math.abs(c.x - NPC[k].position.x) < 0.01 && Math.abs(c.z - NPC[k].position.z) < 0.01) c.off = gone; }); });
+  PB.shells.forEach((sh) => { sh.g.visible = !f.shells.includes(sh.k); });
+}
+const ROSA = () => ['Captain Rosa', X('Kepala pelabuhan', 'Harbour master'), '#bb527a'];
+function intro2() {
+  F2().intro = true; save(); refreshWorld();
+  talk([
+    P_(...ROSA(), X(`Selamat datang di Pirate Bay, ${S.name}! Kabut Lord Nebula juga sampai ke sini. Para pelaut lupa cara membaca peta, membagi muatan, dan menentukan arah.`, `Welcome to Pirate Bay, ${S.name}! Lord Nebula's fog reached us too. Sailors forgot how to read maps, share cargo and find directions.`)),
+    P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Captain Fog, pengawal setiaku, menyimpan Kristal Arah di Pulau Tengkorak. Tanpa peta, kamu tak akan pernah sampai!', 'Captain Fog, my loyal guard, keeps the Compass Crystal on Skull Isle. Without a map, you will never get there!')),
+    P_(...ROSA(), X(`Bantu warga pelabuhan, kumpulkan ${BOSS_STARS} bintang, lalu minta Sailor Jack memasang jembatan ke Pulau Tengkorak.`, `Help the harbour folk, collect ${BOSS_STARS} stars, then ask Sailor Jack to set up the bridge to Skull Isle.`))
+  ]);
+}
+function talkRosa() { if (!F2().intro) return intro2(); talk([P_(...ROSA(), X(`Bintangmu di Pirate Bay ${stars2Total()}/39. Butuh ${BOSS_STARS} untuk melawan Captain Fog.`, `Your Pirate Bay stars: ${stars2Total()}/39. You need ${BOSS_STARS} to face Captain Fog.`))]); }
+function talkMia() {
+  const f = F2(), M = ['Mia', X('Anak pelabuhan', 'Harbour kid'), '#e0a020'];
+  if (f.shellsQ === 0) { f.shellsQ = 1; save(); refreshWorld(); return talk([P_(...M, X('Ombak kabut menghanyutkan 5 kerang ajaibku ke pantai! Satu bahkan sampai ke Pulau Tengkorak. Bisa bantu cari?', 'The foggy waves washed my 5 magic shells along the beach! One even reached Skull Isle. Can you find them?'))]); }
+  if (f.shellsQ === 1 && f.shells.length === 5) { f.shellsQ = 2; gain(60, 40); S.inv.f50++; save(); refreshWorld(); return talk([P_(...M, X('Lengkap! Terima kasih! Ini 60 koin dan bantuan 50:50.', 'All of them! Thank you! Here are 60 coins and a 50:50 helper.'))]); }
+  if (f.shellsQ === 1) return talk([P_(...M, X(`Sudah ketemu ${f.shells.length}/5. Cek pojok-pojok pantai, ya.`, `Found ${f.shells.length}/5. Check the corners of the beach.`))]);
+  talk([P_(...M, X('Kerang-kerangku bersinar lagi!', 'My shells are shining again!'))]);
+}
+function talkLeo() { talk([P_('Navigator Leo', X('Ahli peta', 'Map expert'), '#4f86e8', X('Peta harta karun kami tinggal petunjuk arah. Mulai dari jangkar ⚓, ikuti langkahnya, lalu ketuk kotak tempat harta tersembunyi. Ingat: utara = atas peta.', 'Our treasure maps only have directions left. Start at the anchor ⚓, follow the steps, then tap the square where the treasure hides. Remember: north = top of the map.'))], [{ label: X('Cari harta', 'Find the treasure'), fn: runCoord }, { label: X('Nanti dulu', 'Later') }]); }
+function talkMartha() { talk([P_('Cook Martha', X('Juru masak kapal', 'Ship cook'), '#e9a070', X('Muatan kapal harus dibagi adil, tapi aku lupa cara menghitung pecahan! Bantu aku 3 kali, ya.', 'The cargo must be shared fairly, but I forgot fractions! Help me 3 times.'))], [{ label: X('Bantu bagi', 'Help share'), fn: runCargo }, { label: X('Nanti dulu', 'Later') }]); }
+function talkTom() { talk([P_('Baker Tom', X('Penjual roti pelabuhan', 'Harbour baker'), '#f2994a', X('Para pelaut antre belanja! Bantu aku menghitung harga dan kembalian.', 'Sailors are queuing up! Help me count prices and change.'))], [{ label: X('Ayo bantu', "Let's help"), fn: () => runMarket(who('Baker Tom', X('Penjual roti pelabuhan', 'Harbour baker'), '#f2994a'), 'p_market', [['Roti', 'Bread'], ['Ikan', 'Fish'], ['Kelapa', 'Coconut'], ['Tali', 'Rope'], ['Lampu', 'Lantern'], ['Garam', 'Salt'], ['Jeruk', 'Oranges'], ['Kue', 'Cake']]) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkAda() {
+  const G = window.PK_GAMES;
+  const qs = PK && G && G.PETA ? shuffle(G.PETA).slice(0, 5).map((r) => { const nmI = G.ISLANDS; return triple('pu', r[0], nmI[r[1]], shuffle(Object.keys(nmI).filter((k) => k !== r[1])).slice(0, 3).map((k) => nmI[k]), r[2]); }) : null;
+  runQuiz({ title: X('Peta Indonesia', 'Map of Indonesia'), qs: qs || undefined, kind: 'alam', whoHtml: who('Professor Ada', X('Penjaga mercusuar', 'Lighthouse keeper'), '#7b62d8'), onWin: (s) => setStars('p_peta', s) });
+}
+function talkNed() {
+  const mk = () => { const set = readingSet(); return set ? { title: X('Buku Kapten', "Captain's Log"), qs: set.qs, reading: set, whoHtml: who('Grandpa Ned', X('Pelaut tua', 'Old sailor'), '#3f6fd8'), onWin: (s) => setStars('p_read', s), regen: mk } : { title: X('Buku Kapten', "Captain's Log"), kind: 'kata', onWin: (s) => setStars('p_read', s) }; };
+  runQuiz(mk());
+}
+function talkJack() {
+  const J = ['Sailor Jack', X('Pelaut', 'Sailor'), '#3f8fd8'];
+  if (F2().sail) return talk([P_(...J, X(`Jembatan tali ke Pulau Tengkorak sudah terpasang. ${starStr(W2().stars.p_sail || 0)}`, `The rope bridge to Skull Isle is up. ${starStr(W2().stars.p_sail || 0)}`))], (W2().stars.p_sail || 0) < 3 ? [{ label: X('Main lagi untuk bintang', 'Play again for stars'), fn: runSail }, { label: X('Tidak', 'No') }] : null);
+  talk([P_(...J, X('Untuk memasang jembatan ke Pulau Tengkorak, aku harus menentukan arah, jarak, dan waktu berlayar. Bantu aku!', 'To rig the bridge to Skull Isle I need the direction, distance and sailing time. Help me!'))], [{ label: X('Ayo berlayar', "Let's sail"), fn: runSail }, { label: X('Nanti dulu', 'Later') }]);
+}
+function talkVault() {
+  const V = [X('Brankas Harta', 'Treasure Vault'), X('Terkunci kode pola', 'Locked by number codes'), '#7a7090'];
+  if (F2().code) return talk([P_(...V, X(`Brankas sudah terbuka, isinya emas berkilau! ${starStr(W2().stars.p_code || 0)}`, `The vault is open, full of shining gold! ${starStr(W2().stars.p_code || 0)}`))], (W2().stars.p_code || 0) < 3 ? [{ label: X('Pecahkan kode lagi', 'Crack codes again'), fn: () => runCode('p_code') }, { label: X('Tidak', 'No') }] : null);
+  talk([P_(...V, X('Tiga kode pola angka mengunci brankas Captain Fog.', "Three number-pattern codes lock Captain Fog's vault."))], [{ label: X('Pecahkan kode', 'Crack the code'), fn: () => runCode('p_code') }, { label: X('Nanti dulu', 'Later') }]);
+}
+function talkCaptain() {
+  const C = ['Captain Fog', X('Pengawal Lord Nebula', "Lord Nebula's guard"), '#3a2f5a'];
+  if (stars2Total() < BOSS_STARS) return talk([P_(...C, X(`Arrr! Kembali kalau sudah punya ${BOSS_STARS} bintang Pirate Bay (sekarang ${stars2Total()}).`, `Arrr! Come back with ${BOSS_STARS} Pirate Bay stars (now ${stars2Total()}).`))]);
+  talk([P_(...C, X('Arrr! Kau berani juga. Kalahkan aku, kalau bisa!', 'Arrr! Brave little sailor. Beat me, if you can!'))], [{ label: X('Mulai duel', 'Start duel'), fn: () => startDuel('p_boss') }, { label: X('Nanti dulu', 'Later') }]);
+}
+function bossWin2() {
+  refreshWorld(); updateHUD(); flash();
+  talk([
+    P_('Captain Fog', X('Pengawal Lord Nebula', "Lord Nebula's guard"), '#3a2f5a', X('Arrr… kabutku hilang. Ambillah Kristal Arah ini.', 'Arrr… my fog is gone. Take the Compass Crystal.')),
+    P_(...ROSA(), X('Pirate Bay kembali berwarna! Dua kristal sudah pulang. Crystal Cavern menunggu di versi berikutnya.', 'Pirate Bay has its colours back! Two crystals are home. Crystal Cavern awaits in the next version.'), sumHTML2()),
+    P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Grr… Di Crystal Cavern, teka-tekiku jauh lebih sulit!', 'Grr… In Crystal Cavern my riddles are much harder!'))
+  ]);
+}
+function sumHTML2() { return `<div class="sumgrid"><div><b>${stars2Total()}/39</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.coins}</b>${esc(X('koin', 'coins'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div></div>`; }
+function shipMenu(from) {
+  const b = [];
+  if (from !== 1) b.push({ label: X('Ke Emerald Forest', 'To Emerald Forest'), fn: () => travel(1) });
+  if (from !== 2 && F().boss) b.push({ label: X('Ke Pirate Bay', 'To Pirate Bay'), fn: () => travel(2) });
+  if (from !== 3 && F2().boss) b.push({ label: X('Ke Crystal Cavern', 'To Crystal Cavern'), fn: () => travel(3) });
+  if (from !== 4 && F3().boss) b.push({ label: X('Ke Frozen Peaks', 'To Frozen Peaks'), fn: () => travel(4) });
+  if (F4().boss) b.push({ label: X('Ancient Ruins (segera hadir)', 'Ancient Ruins (coming soon)'), fn: () => toast(X('Ancient Ruins hadir di versi berikutnya!', 'Ancient Ruins arrives in the next version!')) });
+  b.push({ label: X('Tutup', 'Close') });
+  talk([P_(X('Kapal Kensei', 'The Kensei'), X('Kapal antar pulau', 'Island ship'), '#3f8fd8', X('Mau berlayar ke mana?', 'Where shall we sail?'))], b);
+}
+function travel(w) {
+  if (w === 4) Object.assign(P, { x: 0, z: FZ + 25.5, rot: Math.PI }); else if (w === 3) Object.assign(P, { x: CX3, z: 25.5, rot: Math.PI }); else if (w === 2) Object.assign(P, { x: CX, z: 25.5, rot: Math.PI }); else Object.assign(P, { x: 4, z: -27, rot: 0 });
+  P.y = 0; P.vy = 0; P.safe = { x: P.x, z: P.z }; camReady = false; greyNow = -1; guide = null;
+  if (pet) pet.position.set(P.x + 1, 0, P.z + 1); flash(); refreshWorld(); updateHUD();
+  if (w === 2 && !F2().intro) setTimeout(intro2, 400);
+  if (w === 3 && !F3().intro) setTimeout(intro3, 400);
+  if (w === 4 && !F4().intro) setTimeout(intro4, 400);
+}
+/* treasure map: grid directions */
+const DIRS = { U: [0, -1], S: [0, 1], T: [1, 0], B: [-1, 0], TL: [1, -1], BL: [-1, -1], TG: [1, 1], BD: [-1, 1] };
+const DIRN = { U: ['utara', 'north'], S: ['selatan', 'south'], T: ['timur', 'east'], B: ['barat', 'west'], TL: ['timur laut', 'north-east'], BL: ['barat laut', 'north-west'], TG: ['tenggara', 'south-east'], BD: ['barat daya', 'south-west'] };
+function coordRound() {
+  const n = 6, L = S.level, keys = L === 3 ? ['U', 'S', 'T', 'B', 'TL', 'BL', 'TG', 'BD'] : ['U', 'S', 'T', 'B'];
+  for (let tries = 0; tries < 200; tries++) {
+    const sx = R(0, n - 1), sy = R(0, n - 1); let x = sx, y = sy; const steps = [];
+    const count = L === 1 ? 2 : 3; let ok = true;
+    for (let i = 0; i < count; i++) { const k = pick(keys), d = R(1, L === 1 ? 3 : 2); x += DIRS[k][0] * d; y += DIRS[k][1] * d; if (x < 0 || y < 0 || x >= n || y >= n) { ok = false; break; } steps.push([k, d]); }
+    if (!ok || (x === sx && y === sy)) continue;
+    const txt = steps.map(([k, d]) => X(`${d} langkah ke ${DIRN[k][0]}`, `${d} step${d > 1 ? 's' : ''} ${DIRN[k][1]}`)).join(', ');
+    return { q: X(`Dari jangkar ⚓: ${txt}. Di kotak mana hartanya?`, `From the anchor ⚓: ${txt}. Which square hides the treasure?`), grid: { n, start: [sx, sy], target: [x, y] }, a: 0,
+      hint: X('Utara = ke atas, selatan = ke bawah, timur = ke kanan, barat = ke kiri. Timur laut = serong kanan-atas.', 'North = up, south = down, east = right, west = left. North-east = up-right.'), exp: X(`Hartanya di ${'ABCDEF'[x]}${y + 1}.`, `The treasure is at ${'ABCDEF'[x]}${y + 1}.`) };
+  }
+}
+function runCoord() { keypadPuzzle({ title: X('Peta Harta Karun', 'Treasure Map'), rounds: [coordRound(), coordRound(), coordRound()], whoHtml: who('Navigator Leo', X('Ahli peta', 'Map expert'), '#4f86e8'), winTitle: X('Harta ditemukan!', 'Treasure found!'), winText: X('Leo bisa membaca peta lagi.', 'Leo can read maps again.'), onWin: (s) => setStars('p_coord', s) }); }
+/* cargo: fractions */
+function fracBar(a, b) { return `<div class="planks">${Array.from({ length: b }, (_, i) => `<i style="width:${Math.max(12, Math.min(26, 240 / b))}px;height:30px;${i < a ? 'background:#ffcb59;border-color:#c98a1a' : ''}" class="${i < a ? '' : 'miss'}"></i>`).join('')}</div>`; }
+function runCargo() {
+  const L = S.level, rounds = [];
+  const b1 = pick([3, 4, 5, 6, 8]), a1 = R(1, b1 - 1), k1 = R(2, L === 1 ? 4 : 8), N = b1 * k1;
+  rounds.push({ q: X(`Ada ${N} karung beras. ${a1}/${b1} bagian untuk dapur kapal. Berapa karung untuk dapur?`, `There are ${N} sacks of rice. ${a1}/${b1} goes to the galley. How many sacks?`), a: a1 * k1, hint: X(`Bagi dulu ${N} menjadi ${b1} bagian, lalu ambil ${a1} bagian.`, `Split ${N} into ${b1} parts, then take ${a1}.`), exp: `${N} : ${b1} = ${k1}, ${k1} × ${a1} = ${a1 * k1}`, visual: fracBar(a1, b1) });
+  if (L === 1) { const opts = ['1/2', '1/3', '1/4', '1/6']; const sh = shuffle(opts); rounds.push({ q: X('Peti mana yang isinya PALING BANYAK jika semua peti sama besar?', 'Which crate holds the MOST if all crates are the same size?'), opts: sh, a: sh.indexOf('1/2'), hint: X('Penyebut makin kecil, bagiannya makin besar.', 'The smaller the denominator, the bigger the part.'), exp: X('1/2 adalah bagian terbesar.', '1/2 is the biggest part.') }); }
+  else { const d = pick([4, 6, 8, 10, 12]), x1 = R(1, d / 2 - 1), x2 = R(1, d / 2); const g = (a, b) => { while (b) [a, b] = [b, a % b]; return a; }; const sum = x1 + x2, gg = g(sum, d), right = `${sum / gg}/${d / gg}`; const wrongs = [`${sum}/${d * 2}`, `${x1 + x2 + 1}/${d}`, `${sum}/${d + d}`].filter((w) => w !== right); const sh = shuffle([right, ...new Set(wrongs)].slice(0, 4)); rounds.push({ q: X(`Kapal A memuat ${x1}/${d} muatan, kapal B memuat ${x2}/${d}. Berapa bagian muatan keduanya? (bentuk paling sederhana)`, `Ship A carries ${x1}/${d} of the cargo and ship B ${x2}/${d}. Together? (simplest form)`), opts: sh, a: sh.indexOf(right), hint: X('Penyebut sama: jumlahkan pembilangnya, lalu sederhanakan.', 'Same denominator: add the numerators, then simplify.'), exp: `${x1}/${d} + ${x2}/${d} = ${sum}/${d} = ${right}` }); }
+  if (L === 1) { const k = R(2, 6) * 3; rounds.push({ q: X(`1/3 dari ${k} tong air dipakai untuk mencuci dek. Berapa tong?`, `1/3 of ${k} water barrels are used to wash the deck. How many barrels?`), a: k / 3, hint: X('Bagi dengan 3.', 'Divide by 3.'), exp: `${k} : 3 = ${k / 3}` }); }
+  else { const b = pick([4, 5, 8]), a = R(1, b - 1), unit = R(3, 9) * (L === 3 ? 3 : 1), part = a * unit; rounds.push({ q: X(`${a}/${b} muatan kapal sama dengan ${part} peti. Berapa peti muatan penuhnya?`, `${a}/${b} of the cargo equals ${part} crates. How many crates is the full cargo?`), a: unit * b, hint: X(`Cari dulu 1/${b} bagian: ${part} : ${a}.`, `First find 1/${b}: ${part} : ${a}.`), exp: `${part} : ${a} = ${unit}, ${unit} × ${b} = ${unit * b}`, visual: fracBar(a, b) }); }
+  keypadPuzzle({ title: X('Bagi Muatan', 'Share the Cargo'), rounds, whoHtml: who('Cook Martha', X('Juru masak kapal', 'Ship cook'), '#e9a070'), winTitle: X('Muatan terbagi adil!', 'Cargo shared fairly!'), winText: X('Martha ingat lagi cara menghitung pecahan.', 'Martha remembers her fractions.'), onWin: (s) => setStars('p_cargo', s) });
+}
+/* sailing: direction, scale, time */
+function compassSVG(dirKey) {
+  const v = DIRS[dirKey]; const cx = 110, cy = 80;
+  const ix = cx + v[0] * 58, iy = cy + v[1] * 52;
+  return `<svg viewBox="0 0 220 160" style="width:100%;max-width:300px;display:block;margin:6px auto;background:#bfe6f7;border-radius:14px" role="img" aria-label="${esc(X('Peta laut', 'Sea chart'))}"><text x="110" y="16" text-anchor="middle" font-size="13" font-weight="900" fill="#14324a">${esc(X('U', 'N'))}</text><path d="M110 22 L104 34 L116 34 Z" fill="#14324a"/><rect x="${cx - 12}" y="${cy - 7}" width="24" height="14" rx="4" fill="#8a5a34"/><rect x="${cx - 2}" y="${cy - 22}" width="4" height="16" fill="#5a3a28"/><path d="M${cx + 2} ${cy - 21} l12 8 l-12 4 z" fill="#fff"/><circle cx="${ix}" cy="${iy}" r="14" fill="#eedaa0" stroke="#14324a" stroke-width="2"/><circle cx="${ix - 4}" cy="${iy - 3}" r="2.5" fill="#14324a"/><circle cx="${ix + 4}" cy="${iy - 3}" r="2.5" fill="#14324a"/></svg>`;
+}
+function runSail() {
+  const L = S.level, rounds = [];
+  const keys = L === 1 ? ['U', 'S', 'T', 'B'] : ['U', 'S', 'T', 'B', 'TL', 'BL', 'TG', 'BD'];
+  const k = pick(keys); const opts = shuffle([k, ...shuffle(keys.filter((x) => x !== k)).slice(0, 3)]);
+  rounds.push({ q: X('Pulau Tengkorak ada di arah mana dari kapal?', 'In which direction is Skull Isle from the ship?'), opts: opts.map((o) => X(cap(DIRN[o][0]), cap(DIRN[o][1]))), a: opts.indexOf(k), visual: compassSVG(k), hint: X('Lihat panah U (utara) di atas peta.', 'Look at the N (north) arrow at the top.'), exp: X(`Pulau ada di ${DIRN[k][0]}.`, `The island is to the ${DIRN[k][1]}.`) });
+  if (L === 1) { const per = pick([2, 3, 5]), n = R(3, 9); rounds.push({ q: X(`Di peta, 1 kotak = ${per} km. Pulau berjarak ${n} kotak. Berapa km jaraknya?`, `On the chart 1 square = ${per} km. The island is ${n} squares away. How many km?`), a: per * n, hint: X('Kalikan jumlah kotak dengan km per kotak.', 'Multiply squares by km per square.'), exp: `${n} × ${per} = ${per * n} km` }); }
+  else if (L === 2) { const per = pick([2, 5, 10]), cm = R(3, 9); rounds.push({ q: X(`Skala peta 1 cm : ${per} km. Jarak di peta ${cm} cm. Berapa km jarak sebenarnya?`, `Map scale 1 cm : ${per} km. The chart distance is ${cm} cm. Real distance in km?`), a: per * cm, hint: X('Kalikan jarak di peta dengan skalanya.', 'Multiply the chart distance by the scale.'), exp: `${cm} × ${per} = ${per * cm} km` }); }
+  else { const sc = pick([100000, 200000, 500000]), cm = R(2, 8); rounds.push({ q: X(`Skala peta 1 : ${sc.toLocaleString('id-ID')}. Jarak di peta ${cm} cm. Berapa km jarak sebenarnya?`, `Scale 1 : ${sc.toLocaleString('en-US')}. Chart distance ${cm} cm. Real distance in km?`), a: cm * sc / 100000, hint: X('1 km = 100.000 cm. Kalikan dulu, lalu ubah ke km.', '1 km = 100,000 cm. Multiply, then convert to km.'), exp: `${cm} × ${sc.toLocaleString('id-ID')} cm = ${(cm * sc).toLocaleString('id-ID')} cm = ${cm * sc / 100000} km` }); }
+  if (L === 1) { const sp = R(4, 9), h = R(2, 5); rounds.push({ q: X(`Kapal melaju ${sp} km setiap jam selama ${h} jam. Berapa km yang ditempuh?`, `The ship sails ${sp} km every hour for ${h} hours. How far?`), a: sp * h, hint: X('Kecepatan × waktu.', 'Speed × time.'), exp: `${sp} × ${h} = ${sp * h} km` }); }
+  else { const sp = pick([10, 12, 15, 20]), h = R(2, 6); rounds.push({ q: X(`Kapal melaju ${sp} km/jam. Jaraknya ${sp * h} km. Berapa jam perjalanannya?`, `The ship sails at ${sp} km/h. The distance is ${sp * h} km. How many hours?`), a: h, hint: X('Waktu = jarak : kecepatan.', 'Time = distance : speed.'), exp: `${sp * h} : ${sp} = ${h} ${X('jam', 'hours')}` }); }
+  keypadPuzzle({ title: X('Berlayar', 'Set Sail'), rounds, whoHtml: who('Sailor Jack', X('Pelaut', 'Sailor'), '#3f8fd8'), winTitle: X('Jembatan tali terpasang!', 'Rope bridge rigged!'), winText: X('Sekarang kamu bisa menyeberang ke Pulau Tengkorak.', 'You can now cross to Skull Isle.'), onWin: (s) => { F2().sail = true; setStars('p_sail', s); }, after: () => { flash(); toast(X('Jembatan ke Pulau Tengkorak terbuka!', 'The bridge to Skull Isle is open!')); } });
+}
+
+/* ================= WORLD 3 · CRYSTAL CAVERN ================= */
+const CX3 = 300; const CV = {};
+const stones3 = []; let path3Run = null;
+function crystalCluster(x, z, s = 1, col = 0x8de1ef) { const g = grp(x, 0, z); gem(g, 0, 0.9 * s, 0, 0.9 * s, col); gem(g, 0.6 * s, 0.55 * s, 0.3 * s, 0.55 * s, 0xb6a0ff); gem(g, -0.5 * s, 0.4 * s, 0.2 * s, 0.45 * s, 0x7de0b0); circ(x, z, 0.7 * s); return g; }
+function buildCavern() {
+  area(CX3 - 28, CX3 + 28, -24, 24, 'cavern'); area(CX3 - 3, CX3 + 3, 24, 31, 'dock3');
+  box(scene, CX3, -1.4, 0, 56, 2.6, 48, 0x4a4466); box(scene, CX3, -0.15, 0, 56, 0.3, 48, 0x6c6784);
+  for (const [x, z, w, d] of [[288, 12, 18, 12], [316, 6, 14, 14], [286, -6, 14, 12], [310, -20, 24, 8]]) box(scene, x, 0.0, z, w, 0.06, d, 0x5d6f7a, false);
+  for (let i = 0; i < 26; i++) box(scene, CX3 - 26 + rnd() * 52, 0.03, -22 + rnd() * 44, 0.6 + rnd(), 0.05, 0.6 + rnd(), 0x4fb38a, false, { emissive: 0x3fa070, emissiveIntensity: 0.4 }, true);
+  for (let i = 0; i < 12; i++) box(scene, CX3, 0.05, 24.5 + i * 0.55, 6, 0.18, 0.5, i % 2 ? 0xa0805a : 0x8a6a4a);
+  CV.ship = shipModel(CX3, 35, 0);
+  // cavern walls around north and sides
+  const walls = grp(0, 0, 0); occl.push(walls);
+  for (let i = 0; i < 14; i++) { const h = 5 + rnd() * 5; box(walls, 274 + i * 4, h / 2, -25.5, 4.2, h, 2.5, i % 2 ? 0x57516f : 0x4c4664); }
+  for (let i = 0; i < 11; i++) { const h = 4 + rnd() * 4; if (i !== 5) box(walls, 270.5, h / 2, -22 + i * 4.2, 2.6, h, 4.4, 0x524c6a); box(walls, 329.5, h / 2, -22 + i * 4.2, 2.6, h, 4.4, 0x524c6a); }
+  // rock ridge so the lake is the only way north
+  for (const [x0, x1] of [[272, 296], [314, 328]]) { const w = x1 - x0; box(walls, (x0 + x1) / 2, 1.4, -16, w, 2.8, 1.2, 0x5a5574); solid(x0, x1, -16.6, -15.4); }
+  // underground lake
+  waters.push({ x0: 296, x1: 314, z0: -16, z1: -8 }); box(scene, 305, 0.01, -12, 18, 0.08, 8, 0x4fa3d8, false, { roughness: 0.2, emissive: 0x2a6a9a, emissiveIntensity: 0.25 }, true);
+  const cols = [303.6, 305, 306.4], rowsZ = [-8.8, -10.1, -11.4, -12.7, -14.0, -15.3];
+  rowsZ.forEach((z, r) => cols.forEach((x, c) => { const pl = plat(x, z, 1.1, 1.1, 0.35, 0xd3d0e0, 0x9c97b2, { stone: true, r, c, bad: false, sunk: false }); pl.on = false; pl.mesh.position.y = -0.45; stones3.push(pl); }));
+  // mining camp
+  for (const [x, z, c] of [[288, 17, 0xd88a6a], [312, 17, 0x5aa070]]) { const t = grp(x, 0, z); occl.push(t); box(t, 0, 1, 0, 5, 2, 4, c); box(t, 0, 2.3, 0, 4, 0.6, 3.4, c); box(t, 0, 2.8, 0, 2.6, 0.4, 2.4, c); box(t, 0, 0.9, -2.02, 1.2, 1.8, 0.05, 0x2c2f45, false); solid(x - 2.5, x + 2.5, z - 2, z + 2); }
+  for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffc870, 5, 12); l.position.set(282 + i * 12, 3, 13); scene.add(l); box(scene, 282 + i * 12, 1.5, 13.6, 0.15, 3, 0.15, 0x6b4a2a); box(scene, 282 + i * 12, 3.05, 13.6, 0.35, 0.35, 0.35, 0xffd080, false, { emissive: 0xffc060, emissiveIntensity: 1 }, true); }
+  for (const [x, z] of [[290, -12], [318, -12], [300, -20], [284, 4], [320, 4]]) { const l = new THREE.PointLight(0xb6a0ff, 7, 15); l.position.set(x, 3, z); scene.add(l); }
+  // mine rails loop with moving cart
+  const rail = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0); for (const o of [-0.5, 0.5]) box(scene, (x0 + x1) / 2 + (horiz ? 0 : o), 0.08, (z0 + z1) / 2 + (horiz ? o : 0), horiz ? len : 0.1, 0.08, horiz ? 0.1 : len, 0x8a8a9a, false); for (let i = 0; i <= len; i += 1.2) box(scene, horiz ? Math.min(x0, x1) + i : x0, 0.04, horiz ? z0 : Math.min(z0, z1) + i, horiz ? 0.2 : 1.4, 0.06, horiz ? 1.4 : 0.2, 0x6b4a2a, false); };
+  CV.loop = [[280, 8], [320, 8], [320, 0], [280, 0]]; for (let i = 0; i < 4; i++) rail(...CV.loop[i], ...CV.loop[(i + 1) % 4]);
+  CV.cart = grp(280, 0, 8); box(CV.cart, 0, 0.6, 0, 1.4, 0.8, 1.0, 0x6c6784); box(CV.cart, 0, 1.05, 0, 1.2, 0.2, 0.8, 0xffd978, false, {}, true); for (const [x, z] of [[-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, -0.5]]) box(CV.cart, x, 0.2, z, 0.3, 0.3, 0.1, 0x2c2f45);
+  // crystals everywhere
+  [[276, 22, 1], [326, 21, 0.9], [276, 10, 0.8], [326, 12, 1.1], [278, -10, 1.2], [324, -8, 1], [292, 2, 0.6], [310, -4, 0.7], [276, -20, 1.1], [324, -21, 1.2], [292, -21, 0.8], [316, 13, 0.6]].forEach(([x, z, sc]) => crystalCluster(x, z, sc, pick([0x8de1ef, 0xb6a0ff, 0x7de0b0])));
+  // crystal engine (north) with 4 sockets
+  const eng = grp(300, 0, -22); occl.push(eng); box(eng, 0, 1.5, 0, 8, 3, 4, 0x5a5574); box(eng, 0, 3.6, 0, 6, 1.2, 3, 0x6c6784); CV.core = gem(eng, 0, 5.2, 0, 1.0, 0x8261d8, true); CV.sockets = [-3, -1, 1, 3].map((x) => box(eng, x, 3.2, 2.05, 0.7, 0.7, 0.12, 0x3a3456, false, {}, true)); solid(296, 304, -24, -20);
+  // pillar steps + secret room
+  plat(325, -2, 3, 3, 2.6, 0xb6b3c4, 0x8f8aa6); plat(322.2, 0.2, 1.6, 1.6, 0.9, 0xc9c6d6, 0x9c97b2); plat(322.2, -2.2, 1.6, 1.6, 1.8, 0xc9c6d6, 0x9c97b2);
+  areas.push(CV.room = { x0: 262, x1: 272.4, z0: -8, z1: 4, tag: 'secretroom', on: false });
+  box(scene, 267, -0.25, -2, 10.4, 0.5, 12, 0x4a4466); const rw = grp(0, 0, 0); for (const [x, z, w, d] of [[267, -8.3, 10.4, 0.6], [267, 4.3, 10.4, 0.6], [261.7, -2, 0.6, 12.6]]) box(rw, x, 1.2, z, w, 2.4, d, 0x524c6a);
+  CV.door = box(scene, 271.3, 1.5, -2, 0.6, 3, 2.6, 0x7a5338); box(scene, 271.0, 2.2, -2, 0.1, 0.5, 0.5, 0x7de0b0, false, { emissive: 0x7de0b0, emissiveIntensity: 0.7 }, true);
+  crystalCluster(264, 2, 0.8, 0xffd978);
+  // NPCs
+  const npc = (id, x, z, spec, kind, rot = 0) => { const g = character(spec, kind); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); circ(x, z, 0.6); NPC[id] = g; return g; };
+  npc('gus', 300, 19.5, { skin: 0xc98d64, hair: 0x5a3a28, shirt: 0xc89b5a, pants: 0x4a4a5a, acc: 0, hat: '' }, 'hatnpc', 0);
+  npc('opal', 306, 11, { skin: 0xf1c9a5, hair: 0x2b2429, shirt: 0x7b62d8, pants: 0x4b3f8a, acc: 0, hat: '' }, '', 0.2);
+  npc('lena', 284, 10.5, { skin: 0xe9b991, hair: 0xd9b46a, shirt: 0xf2994a, pants: 0x3d4f6b, acc: 0, hat: '' }, 'hatnpc', 0.4);
+  npc('bolt', 292, -3.5, { skin: 0xd9a07a, hair: 0xd9d4cc, shirt: 0x8e89a6, pants: 0x4a4a5a, acc: 0, hat: '' }, 'elder', 0.2);
+  npc('iris', 314, 6, { skin: 0xa86b4c, hair: 0x2b2429, shirt: 0x30364a, pants: 0x23262f, acc: 0, hat: '' }, 'hatnpc', -0.3);
+  npc('quartz', 318, -5, { skin: 0xe6b287, hair: 0xdfe2f7, shirt: 0x3f8fd8, pants: 0x3d4f6b, acc: 0, hat: '' }, '', -0.4);
+  npc('pearl', 282, -12, { skin: 0xe2ad84, hair: 0xeeeeee, shirt: 0xd66ba0, pants: 0x6a5a8a, acc: 0, hat: '' }, 'elder', 0.4);
+  npc('sam', 303, -6.6, { skin: 0xc98d64, hair: 0x2b2429, shirt: 0x5aa070, pants: 0x3d4f6b, acc: 0, hat: '' }, 'hatnpc', 0);
+  npc('kit', 322, 18, { skin: 0xf1c9a5, hair: 0x8a5a34, shirt: 0x4f86e8, pants: 0x3d4f6b, acc: 0, hat: '' }, 'apron', -0.2);
+  const mon = (id, kind, x, z, rot = 0, sc = 1) => { const g = monsterModel(kind); g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(sc); scene.add(g); NPC[id] = g; circ(x, z, kind === 'vex' ? 1.6 : 1.2); return g; };
+  mon('c_m1', 'bat', 292, 6, 0.3); mon('c_m2', 'spider', 316, -1, -0.3); mon('c_m3', 'cgolem', 286, -20, 0.2); mon('c_boss', 'vex', 307, -19.5, -0.3);
+  const chest = (x, z, y = 0, secret = false) => { const g = grp(x, y, z); if (!secret) box(g, 0, 0.1, 0, 2.4, 0.2, 2.0, 0xe4b75b); box(g, 0, 0.62, 0, 1.6, 0.8, 1.05, secret ? 0x5a4a8a : 0x8d5639); const lid = grp(0, 1.02, -0.52, g); box(lid, 0, 0.12, 0.52, 1.66, 0.28, 1.1, secret ? 0x7a68b8 : 0xbc7947); for (const xx of [-0.6, 0.6]) box(g, xx, 0.64, 0.54, 0.16, 0.86, 0.08, 0xf4c355); box(g, 0, 0.8, 0.56, 0.26, 0.3, 0.1, 0xffda72); g.userData.lid = lid; if (!y) circ(x, z, 0.9); return g; };
+  NPC.c_c1 = chest(279, 21); NPC.c_c2 = chest(322, -12); NPC.c_x1 = chest(325, -2, 2.6, true); NPC.c_x2 = chest(265, -6, 0, true);
+  CV.cores = [[275.5, 16], [325, -2, 3.8], [281, -21.5], [266, 2]].map(([x, z, y = 1.1], k) => { const g = grp(x, y, z); const m = gem(g, 0, 0, 0, 0.4, 0x7de0f0); return { k, g, m, x, z, y }; });
+}
+function defineTargets3() {
+  const st = (id) => !W3().stars[id];
+  const T3 = (o) => { o.w = 3; return T(o); };
+  T3({ id: 'c_gus', x: 300, z: 19.5, mark: () => !F3().intro || (F3().coresQ === 1 && F3().cores.length === 4), label: () => X('Foreman Gus · bicara', 'Foreman Gus · talk'), act: talkGus });
+  T3({ id: 'c_shop', x: 322, z: 18, label: () => X('Trader Kit · Toko', 'Trader Kit · Shop'), act: openShop });
+  T3({ id: 'c_ship', x: CX3, z: 28.5, r: 3.4, label: () => X('Kapal · berlayar', 'Ship · sail'), act: () => shipMenu(3) });
+  T3({ id: 'c_c1', x: 279, z: 21, num: 1, mark: () => st('c_c1'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('c_c1') });
+  T3({ id: 'c_pattern', x: 306, z: 11, num: 2, mark: () => st('c_pattern'), label: () => X('Gemologist Opal · Pola Kristal', 'Gemologist Opal · Crystal Patterns'), act: talkOpal });
+  T3({ id: 'c_cart', x: 284, z: 10.5, num: 3, mark: () => st('c_cart'), label: () => X('Miner Lena · Rute Gerobak', 'Miner Lena · Cart Route'), act: talkLena });
+  T3({ id: 'c_m1', x: 292, z: 6, num: 4, r: 3, mark: () => !F3().monsters.c_m1, avail: () => !F3().monsters.c_m1, label: () => X('Kelelawar Kabut · duel', 'Fog Bat · duel'), act: () => startDuel('c_m1') });
+  T3({ id: 'c_logic', x: 314, z: 6, num: 5, mark: () => st('c_logic'), label: () => X('Detective Iris · Kasus Tambang', 'Detective Iris · Mine Case'), act: talkIris });
+  T3({ id: 'c_scale', x: 292, z: -3.5, num: 6, mark: () => st('c_scale'), label: () => X('Old Bolt · Timbangan Kristal', 'Old Bolt · Crystal Scale'), act: talkBolt });
+  T3({ id: 'c_door', x: 273.5, z: -2, num: 7, r: 3, mark: () => !F3().door, label: () => X('Pintu Lorong · kode', 'Tunnel Door · code'), act: talkDoor });
+  T3({ id: 'c_m2', x: 316, z: -1, num: 8, r: 3, mark: () => !F3().monsters.c_m2, avail: () => !F3().monsters.c_m2, label: () => X('Laba-laba Kristal · duel', 'Crystal Spider · duel'), act: () => startDuel('c_m2') });
+  T3({ id: 'c_mirror', x: 318, z: -5, num: 9, mark: () => st('c_mirror'), label: () => X('Professor Quartz · Cermin Cahaya', 'Professor Quartz · Light Mirrors'), act: talkQuartz });
+  T3({ id: 'c_read', x: 282, z: -12, num: 10, mark: () => st('c_read'), label: () => X('Grandma Pearl · Jurnal Tambang', "Grandma Pearl · Miner's Journal"), act: talkPearl });
+  T3({ id: 'c_c2', x: 322, z: -12, num: 11, mark: () => st('c_c2'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('c_c2') });
+  T3({ id: 'c_path', x: 303, z: -6.6, num: 12, mark: () => !F3().path, label: () => X('Ferryman Sam · Batu Danau', 'Ferryman Sam · Lake Stones'), act: talkSam });
+  T3({ id: 'c_m3', x: 286, z: -20, num: 13, r: 3.2, mark: () => !F3().monsters.c_m3, avail: () => !F3().monsters.c_m3, label: () => X('Golem Kristal · duel', 'Crystal Golem · duel'), act: () => startDuel('c_m3') });
+  T3({ id: 'c_x1', x: 325, z: -2, y: 2.6, mark: () => !F3().secrets.includes('c_x1'), avail: () => !F3().secrets.includes('c_x1'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('c_x1') });
+  T3({ id: 'c_x2', x: 265, z: -6, mark: () => !F3().secrets.includes('c_x2'), avail: () => !F3().secrets.includes('c_x2'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('c_x2') });
+  T3({ id: 'c_boss', x: 307, z: -19.5, r: 4, mark: () => !F3().boss && stars3Total() >= BOSS_STARS, avail: () => !F3().boss, label: () => X('Gemlord Vex · bos', 'Gemlord Vex · boss'), act: talkVex });
+  targets.filter((t) => t.w === 3 && t.mark).forEach(addMarker);
+}
+function objective3() {
+  const f = F3();
+  if (!f.intro) return [X('Temui Foreman Gus', 'Meet Foreman Gus'), X('Ia menunggu di kemah tambang.', 'He waits at the mining camp.')];
+  if (f.boss) return [X('Kristal Logika kembali!', 'Logic Crystal restored!'), X('Frozen Peaks segera hadir.', 'Frozen Peaks is coming soon.')];
+  if (stars3Total() >= BOSS_STARS) return [X('Tantang Gemlord Vex', 'Challenge Gemlord Vex'), X('Ia menjaga Mesin Kristal di utara danau.', 'He guards the Crystal Engine north of the lake.')];
+  if (!f.path) return [X(`Kumpulkan ${BOSS_STARS}★`, `Collect ${BOSS_STARS}★`), X('Ferryman Sam (12) membuka jalan menyeberangi danau.', 'Ferryman Sam (12) opens the way across the lake.')];
+  return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Gemlord Vex`, `Collect ${BOSS_STARS}★ to face Gemlord Vex`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
+}
+function refreshWorld3() {
+  const f = F3();
+  ['c_c1', 'c_c2', 'c_x1', 'c_x2'].forEach((k) => { const done = k.includes('x') ? f.secrets.includes(k) : !!W3().stars[k]; NPC[k].userData.lid.rotation.x = done ? -1.1 : 0; });
+  CV.room.on = f.door; CV.door.visible = !f.door;
+  ['c_m1', 'c_m2', 'c_m3', 'c_boss'].forEach((k) => { const gone = k === 'c_boss' ? f.boss : !!f.monsters[k]; if (!(duel && duel.id === k)) NPC[k].visible = !gone; colliders.forEach((c) => { if (!c.rect && Math.abs(c.x - NPC[k].position.x) < 0.01 && Math.abs(c.z - NPC[k].position.z) < 0.01) c.off = gone; }); });
+  CV.cores.forEach((co) => { co.g.visible = !f.cores.includes(co.k); });
+  CV.sockets.forEach((so, i) => { so.material = mat(f.cores.length > i ? 0x7de0f0 : 0x3a3456, f.cores.length > i ? { emissive: 0x7de0f0, emissiveIntensity: 0.8 } : {}, true); });
+  CV.core.material = mat(f.boss ? 0x7de0b0 : 0x8261d8, { emissive: f.boss ? 0x7de0b0 : 0x5a3f8a, emissiveIntensity: f.boss ? 1 : 0.3 }, true);
+  stones3.forEach((st) => { if (f.path && !path3Run) { st.on = true; st.sunk = false; st.bad = false; st.mesh.position.y = 0; if (st.label) { st.mesh.remove(st.label); st.label = null; } } else if (!path3Run) { st.on = false; st.mesh.position.y = -0.45; } });
+}
+const GUS = () => ['Foreman Gus', X('Kepala tambang', 'Mine foreman'), '#c89b5a'];
+function intro3() {
+  F3().intro = true; F3().coresQ = 1; save(); refreshWorld();
+  talk([
+    P_(...GUS(), X(`${S.name}! Selamat datang di Crystal Cavern. Dulu gua ini terang benderang, tapi Gemlord Vex mencuri Kristal Logika dan Mesin Kristal kami padam.`, `${S.name}! Welcome to Crystal Cavern. It used to glow brightly, but Gemlord Vex stole the Logic Crystal and our Crystal Engine went dark.`)),
+    P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Di gua ini, pola dan teka-teki adalah segalanya. Tanpa logika, kau akan tersesat selamanya!', 'In this cavern, patterns and riddles are everything. Without logic, you will be lost forever!')),
+    P_(...GUS(), X(`Bantu para penambang, kumpulkan ${BOSS_STARS} bintang, dan carikan 4 Inti Kristal untuk menyalakan mesin. Ferryman Sam akan membantumu menyeberangi danau.`, `Help the miners, collect ${BOSS_STARS} stars, and find 4 Crystal Cores to power the engine. Ferryman Sam will help you cross the lake.`))
+  ]);
+}
+function talkGus() {
+  const f = F3(); if (!f.intro) return intro3();
+  if (f.coresQ === 1 && f.cores.length === 4) { f.coresQ = 2; gain(80, 50); S.inv.shield++; save(); refreshWorld(); return talk([P_(...GUS(), X('Keempat Inti Kristal terpasang! Mesin mulai berdengung. Ini 80 koin dan sebuah Perisai.', 'All four Crystal Cores are in! The engine hums again. Here are 80 coins and a Shield.'))]); }
+  talk([P_(...GUS(), X(`Bintang Crystal Cavern ${stars3Total()}/39. Inti Kristal ${f.cores.length}/4 (lihat di peta).`, `Crystal Cavern stars ${stars3Total()}/39. Crystal Cores ${f.cores.length}/4 (see the map).`))]);
+}
+const COLS = [['#ff8a8a', 'merah', 'red'], ['#6ec6f2', 'biru', 'blue'], ['#8ee08a', 'hijau', 'green'], ['#ffd978', 'kuning', 'yellow'], ['#b59bff', 'ungu', 'purple']];
+const gemIcon = (c, n = 1) => `<span style="display:inline-flex;gap:2px;vertical-align:middle">${Array.from({ length: n }, () => `<svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true"><path d="M9 1 L17 9 L9 23 L1 9 Z" fill="${c}" stroke="#14324a" stroke-width="1.5"/></svg>`).join('')}</span>`;
+function patternRound() {
+  const L = S.level, cs = shuffle(COLS).slice(0, 3);
+  const motifs = L === 1 ? [[0, 1], [0, 1, 2]] : L === 2 ? [[0, 0, 1], [0, 1, 1, 2], [0, 1, 2, 1]] : [[0, 1], [0, 0, 1], [0, 1, 2]];
+  const m = pick(motifs), len = m.length * 2 + 1, seq = Array.from({ length: len + 1 }, (_, i) => m[i % m.length]);
+  const counts = L === 3 ? Array.from({ length: len + 1 }, (_, i) => (i % 3) + 1) : null;
+  const icon = (i) => gemIcon(cs[seq[i]][0], counts ? counts[i] : 1);
+  const ansC = seq[len], ansN = counts ? counts[len] : 1;
+  const optsRaw = [[ansC, ansN]]; while (optsRaw.length < 4) { const o = [R(0, 2), counts ? R(1, 3) : 1]; if (!optsRaw.some((q) => q[0] === o[0] && q[1] === o[1])) optsRaw.push(o); if (!counts && optsRaw.length === 3) break; }
+  const sh = shuffle(optsRaw);
+  return { q: X('Kristal apa yang muncul berikutnya?', 'Which crystal comes next?'), visual: `<div class="vis" style="font-size:16px">${Array.from({ length: len }, (_, i) => icon(i)).join(' ')} <b style="font-size:22px">?</b></div>`, opts: sh.map(([c, n]) => gemIcon(cs[c][0], n)), html: true, a: sh.findIndex(([c, n]) => c === ansC && n === ansN),
+    hint: X('Cari bagian yang berulang dari awal.', 'Find the part that repeats from the start.'), exp: X(`Polanya berulang setiap ${m.length} kristal${counts ? ', dan jumlahnya 1-2-3 berulang' : ''}.`, `The pattern repeats every ${m.length} crystals${counts ? ', and the count goes 1-2-3' : ''}.`) };
+}
+function talkOpal() { talk([P_('Gemologist Opal', X('Ahli batu mulia', 'Gem expert'), '#7b62d8', X('Kristal-kristal di gua ini menyala berpola. Bantu aku menebak kristal berikutnya!', 'The crystals here glow in patterns. Help me guess the next one!'))], [{ label: X('Ayo tebak', "Let's guess"), fn: () => keypadPuzzle({ title: X('Pola Kristal', 'Crystal Patterns'), rounds: [patternRound(), patternRound(), patternRound()], whoHtml: who('Gemologist Opal', X('Ahli batu mulia', 'Gem expert'), '#7b62d8'), winTitle: X('Kristal menyala!', 'Crystals glowing!'), winText: X('Polanya terpecahkan.', 'Patterns solved.'), onWin: (sv) => setStars('c_pattern', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function cartRound() {
+  const L = S.level;
+  const mk = () => { if (L === 1) { const a = R(2, 12), b = R(2, 12), c = R(2, 12); return [`${a} + ${b} + ${c}`, a + b + c]; } if (L === 2) { const a = R(2, 9), b = R(2, 9), c = R(1, 15); return [`${a} × ${b} + ${c}`, a * b + c]; } const a = R(2, 20), b = R(2, 9), c = R(2, 9); return [`${a} + ${b} × ${c}`, a + b * c]; };
+  const right = mk(); const opts = [right]; let guard = 0; while (opts.length < 4 && guard++ < 50) { const o = mk(); if (o[1] !== right[1] && !opts.some((q) => q[0] === o[0])) opts.push(o); }
+  const sh = shuffle(opts);
+  return { q: X(`Gerobak harus membawa tepat ${right[1]} kg batu kristal. Rute mana yang benar?`, `The cart must carry exactly ${right[1]} kg of crystal ore. Which route is right?`), opts: sh.map((o, i) => X(`Rute ${'ABCD'[i]}: ${o[0]}`, `Route ${'ABCD'[i]}: ${o[0]}`)), a: sh.indexOf(right),
+    hint: L === 3 ? X('Kerjakan perkalian dulu, baru penjumlahan.', 'Multiply first, then add.') : X('Hitung setiap rute satu per satu.', 'Work out each route one by one.'), exp: `${right[0]} = ${right[1]} kg` };
+}
+function talkLena() { talk([P_('Miner Lena', X('Masinis gerobak', 'Cart driver'), '#f2994a', X('Gerobak tambang harus lewat rute yang muatannya pas. Pilih rute yang benar 3 kali!', 'The mine cart must take the route with the exact load. Pick the right route 3 times!'))], [{ label: X('Atur rute', 'Plan routes'), fn: () => keypadPuzzle({ title: X('Rute Gerobak', 'Cart Route'), rounds: [cartRound(), cartRound(), cartRound()], whoHtml: who('Miner Lena', X('Masinis gerobak', 'Cart driver'), '#f2994a'), winTitle: X('Gerobak melaju!', 'The cart rolls on!'), winText: X('Semua muatan sampai tepat.', 'Every load arrived exactly.'), onWin: (sv) => setStars('c_cart', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function scaleSVG(left, right) { return `<svg viewBox="0 0 240 120" style="width:100%;max-width:300px;display:block;margin:6px auto" role="img" aria-label="${esc(X('Timbangan', 'Scale'))}"><rect x="116" y="30" width="8" height="70" fill="#6c6784"/><rect x="80" y="100" width="80" height="10" rx="4" fill="#5a5574"/><rect x="20" y="28" width="200" height="6" rx="3" fill="#8e89a6"/><rect x="20" y="60" width="80" height="8" rx="3" fill="#b6b3c4"/><rect x="140" y="60" width="80" height="8" rx="3" fill="#b6b3c4"/><line x1="30" y1="34" x2="30" y2="60" stroke="#8e89a6" stroke-width="2"/><line x1="90" y1="34" x2="90" y2="60" stroke="#8e89a6" stroke-width="2"/><line x1="150" y1="34" x2="150" y2="60" stroke="#8e89a6" stroke-width="2"/><line x1="210" y1="34" x2="210" y2="60" stroke="#8e89a6" stroke-width="2"/><text x="60" y="54" text-anchor="middle" font-size="15" font-weight="900" fill="#14324a">${esc(left)}</text><text x="180" y="54" text-anchor="middle" font-size="15" font-weight="900" fill="#14324a">${esc(right)}</text></svg>`; }
+function scaleRound() {
+  const L = S.level; let q, a, l, r, exp, hint;
+  if (L === 1) { const x = R(2, 15), b = R(2, 15); l = `◆ + ${b}`; r = `${x + b}`; a = x; q = X(`Timbangan seimbang: ◆ + ${b} = ${x + b}. Berapa berat ◆?`, `The scale balances: ◆ + ${b} = ${x + b}. What does ◆ weigh?`); hint = X('Kurangi kedua sisi dengan angka yang sama.', 'Subtract the same number from both sides.'); exp = `◆ = ${x + b} − ${b} = ${x}`; }
+  else if (L === 2) { const x = R(2, 12), k = R(2, 5), b = R(1, 12); l = `${k}◆ + ${b}`; r = `${k * x + b}`; a = x; q = X(`${k} kristal ◆ ditambah ${b} = ${k * x + b}. Berapa berat satu ◆?`, `${k} crystals ◆ plus ${b} = ${k * x + b}. What does one ◆ weigh?`); hint = X(`Kurangi ${b} dulu, lalu bagi ${k}.`, `Subtract ${b}, then divide by ${k}.`); exp = `(${k * x + b} − ${b}) : ${k} = ${x}`; }
+  else { const o = R(2, 9), x = R(2, 12), k = R(2, 4); l = `${k}◆ + ●`; r = `${k * x + o}`; a = x; q = X(`${k}◆ + ● = ${k * x + o}, dan ● = ${o}. Berapa nilai ◆?`, `${k}◆ + ● = ${k * x + o}, and ● = ${o}. What is ◆?`); hint = X('Ganti ● dengan nilainya, lalu selesaikan.', 'Replace ● with its value, then solve.'); exp = `${k}◆ = ${k * x + o} − ${o} = ${k * x}, ◆ = ${x}`; }
+  return { q, a, hint, exp, visual: scaleSVG(l, r) };
+}
+function talkBolt() { talk([P_('Old Bolt', X('Penjaga timbangan', 'Scale keeper'), '#8e89a6', X('Timbangan kristal ini harus seimbang. Temukan berat kristal yang hilang!', 'This crystal scale must balance. Find the missing weight!'))], [{ label: X('Timbang', 'Weigh'), fn: () => keypadPuzzle({ title: X('Timbangan Kristal', 'Crystal Scale'), rounds: [scaleRound(), scaleRound(), scaleRound()], whoHtml: who('Old Bolt', X('Penjaga timbangan', 'Scale keeper'), '#8e89a6'), winTitle: X('Seimbang!', 'Balanced!'), winText: X('Old Bolt tersenyum lebar.', 'Old Bolt grins.'), onWin: (sv) => setStars('c_scale', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkDoor() {
+  const D = [X('Pintu Lorong', 'Tunnel Door'), X('Lorong rahasia', 'Secret tunnel'), '#7a7090'];
+  if (F3().door) return talk([P_(...D, X(`Lorong rahasia sudah terbuka. ${starStr(W3().stars.c_door || 0)}`, `The secret tunnel is open. ${starStr(W3().stars.c_door || 0)}`))], (W3().stars.c_door || 0) < 3 ? [{ label: X('Pecahkan kode lagi', 'Crack codes again'), fn: runDoor }, { label: X('Tidak', 'No') }] : null);
+  talk([P_(...D, X('Ada lorong rahasia di balik pintu ini! Pecahkan tiga kode pola untuk membukanya.', 'A secret tunnel hides behind this door! Crack three pattern codes to open it.'))], [{ label: X('Pecahkan kode', 'Crack the code'), fn: runDoor }, { label: X('Nanti dulu', 'Later') }]);
+}
+function runDoor() { keypadPuzzle({ title: X('Pintu Lorong', 'Tunnel Door'), rounds: [seqRound(), seqRound(), seqRound()], whoHtml: who(X('Pintu Lorong', 'Tunnel Door'), X('Lorong rahasia', 'Secret tunnel'), '#7a7090'), winTitle: X('Pintu terbuka!', 'The door opens!'), winText: X('Masuklah ke lorong rahasia di sebelah barat.', 'Step into the secret tunnel to the west.'), onWin: (sv) => { F3().door = true; setStars('c_door', sv); }, after: () => { flash(); toast(X('Lorong rahasia terbuka!', 'Secret tunnel opened!')); } }); }
+function talkIris() { runQuiz({ title: X('Kasus Tambang', 'Mine Case'), kind: 'logika', whoHtml: who('Detective Iris', X('Detektif tambang', 'Mine detective'), '#30364a'), onWin: (sv) => setStars('c_logic', sv) }); }
+function mirrorRound(i) {
+  const L = S.level;
+  if (i === 0) { const ang = pick([20, 30, 35, 40, 45, 50, 60]); return { q: X(`Sinar cahaya mengenai cermin dengan sudut datang ${ang}°. Berapa sudut pantulnya?`, `A light ray hits a mirror at an angle of incidence of ${ang}°. What is the angle of reflection?`), a: ang, hint: X('Sudut datang sama dengan sudut pantul.', 'The angle of incidence equals the angle of reflection.'), exp: X(`Sudut pantul = sudut datang = ${ang}°.`, `Reflection = incidence = ${ang}°.`), visual: `<svg viewBox="0 0 220 110" style="width:100%;max-width:280px;display:block;margin:6px auto"><rect x="20" y="92" width="180" height="8" fill="#8de1ef"/><line x1="110" y1="92" x2="110" y2="20" stroke="#5d7385" stroke-dasharray="4 4"/><line x1="50" y1="30" x2="110" y2="92" stroke="#ffcb59" stroke-width="4"/><line x1="110" y1="92" x2="170" y2="30" stroke="#ffcb59" stroke-width="4" stroke-dasharray="6 4"/><text x="88" y="60" font-size="12" font-weight="900" fill="#14324a">${ang}°</text><text x="122" y="60" font-size="12" font-weight="900" fill="#14324a">?</text></svg>` }; }
+  if (i === 1) { const ang = pick([25, 40, 60, 90, 110, 135, 150]); const kinds = [X('Lancip', 'Acute'), X('Siku-siku', 'Right'), X('Tumpul', 'Obtuse'), X('Lurus', 'Straight')]; const a = ang < 90 ? 0 : ang === 90 ? 1 : 2; return { q: X(`Sudut ${ang}° termasuk sudut …`, `A ${ang}° angle is …`), opts: kinds, a, hint: X('Lancip < 90°, siku-siku = 90°, tumpul antara 90° dan 180°.', 'Acute < 90°, right = 90°, obtuse between 90° and 180°.'), exp: X(`${ang}° adalah sudut ${kinds[a].toLowerCase()}.`, `${ang}° is ${kinds[a].toLowerCase()}.`) }; }
+  const tot = L === 1 ? 90 : pick([90, 180]); const a1 = R(15, tot - 15); return { q: X(`Dua sudut cermin jumlahnya ${tot}°. Sudut pertama ${a1}°. Berapa sudut kedua?`, `Two mirror angles add up to ${tot}°. The first is ${a1}°. What is the second?`), a: tot - a1, hint: X(`Kurangi ${tot}° dengan ${a1}°.`, `Subtract ${a1}° from ${tot}°.`), exp: `${tot}° − ${a1}° = ${tot - a1}°` };
+}
+function talkQuartz() { talk([P_('Professor Quartz', X('Ilmuwan cahaya', 'Light scientist'), '#3f8fd8', X('Cermin-cermin kristal harus diarahkan agar cahaya sampai ke Mesin Kristal. Bantu aku menghitung sudutnya!', 'The crystal mirrors must guide light to the Crystal Engine. Help me with the angles!'))], [{ label: X('Atur cermin', 'Aim the mirrors'), fn: () => keypadPuzzle({ title: X('Cermin Cahaya', 'Light Mirrors'), rounds: [mirrorRound(0), mirrorRound(1), mirrorRound(2)], whoHtml: who('Professor Quartz', X('Ilmuwan cahaya', 'Light scientist'), '#3f8fd8'), winTitle: X('Cahaya sampai!', 'The light gets through!'), winText: X('Cahaya memantul menuju Mesin Kristal.', 'Light bounces toward the Crystal Engine.'), onWin: (sv) => setStars('c_mirror', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkPearl() { const mk = () => { const set = readingSet(); return set ? { title: X('Jurnal Tambang', "Miner's Journal"), qs: set.qs, reading: set, whoHtml: who('Grandma Pearl', X('Penulis jurnal', 'Journal keeper'), '#d66ba0'), onWin: (sv) => setStars('c_read', sv), regen: mk } : { title: X('Jurnal Tambang', "Miner's Journal"), kind: 'kata', onWin: (sv) => setStars('c_read', sv) }; }; runQuiz(mk()); }
+function talkVex() {
+  const V = ['Gemlord Vex', X('Panglima Lord Nebula', "Lord Nebula's general"), '#5a3f8a'];
+  if (stars3Total() < BOSS_STARS) return talk([P_(...V, X(`Kristal-kristalku tak takut padamu. Kembali dengan ${BOSS_STARS} bintang (sekarang ${stars3Total()}).`, `My crystals do not fear you. Return with ${BOSS_STARS} stars (now ${stars3Total()}).`))]);
+  talk([P_(...V, X('Logikamu tajam juga… tapi bisakah kau mengalahkanku?', 'Your logic is sharp… but can you beat me?'))], [{ label: X('Mulai duel', 'Start duel'), fn: () => startDuel('c_boss') }, { label: X('Nanti dulu', 'Later') }]);
+}
+function bossWin3() {
+  refreshWorld(); updateHUD(); flash();
+  talk([
+    P_('Gemlord Vex', X('Panglima Lord Nebula', "Lord Nebula's general"), '#5a3f8a', X('Tidak mungkin… kristal-kristalku retak. Ambillah Kristal Logika itu.', 'Impossible… my crystals are cracking. Take the Logic Crystal.')),
+    P_(...GUS(), X('Mesin Kristal menyala lagi! Tiga kristal sudah pulang. Frozen Peaks menunggu di versi berikutnya.', 'The Crystal Engine shines again! Three crystals are home. Frozen Peaks awaits in the next version.'), sumHTML3()),
+    P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Hmph! Di Frozen Peaks, dinginnya akan membekukan ingatanmu!', 'Hmph! In Frozen Peaks the cold will freeze your memory!'))
+  ]);
+}
+function sumHTML3() { return `<div class="sumgrid"><div><b>${stars3Total()}/39</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.coins}</b>${esc(X('koin', 'coins'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div></div>`; }
+/* lake stones: rule depends on level */
+function talkSam() {
+  const Sm = ['Ferryman Sam', X('Penjaga danau', 'Lake keeper'), '#5aa070'];
+  if (F3().path) return talk([P_(...Sm, X('Batu danau sudah aman. Main lagi untuk bintang?', 'The lake stones are safe now. Play again for stars?'))], [{ label: X('Main lagi', 'Play again'), fn: startPath3 }, { label: X('Tidak', 'No') }]);
+  startPath3();
+}
+function startPath3() {
+  const L = S.level; const isPrime = (n) => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+  const rule = L === 1 ? { ok: (n) => n % 2 === 0, name: X('bilangan genap', 'even numbers'), gen: () => R(1, 40) * 2, bad: () => R(0, 39) * 2 + 1 } : L === 2 ? { ok: (n) => n % 6 === 0, name: X('kelipatan 6', 'multiples of 6'), gen: () => R(2, 15) * 6, bad: () => { let v; do { v = R(7, 90); } while (v % 6 === 0); return v; } } : { ok: isPrime, name: X('bilangan prima', 'prime numbers'), gen: () => pick([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]), bad: () => pick([4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 22, 25, 27, 33, 35, 39, 49, 51]) };
+  const rows = 6; let c = R(0, 2); const good = new Set();
+  for (let r = 0; r < rows; r++) { good.add(r * 3 + c); c = Math.max(0, Math.min(2, c + pick([-1, 0, 1]))); }
+  path3Run = { rule, mistakes: 0 };
+  stones3.forEach((st, i) => { st.bad = !good.has(i); st.on = true; st.sunk = false; st.mesh.position.y = 0; st.val = st.bad ? rule.bad() : rule.gen(); if (st.label) st.mesh.remove(st.label); st.label = sprite(String(st.val), '#ffffff', '#14324a', 0.9); st.label.position.set(0, 1.1, 0); st.mesh.add(st.label); });
+  Object.assign(P, { x: 305, z: -7, y: 0, vy: 0, rot: Math.PI }); P.safe = { x: 305, z: -7 };
+  talk([P_('Ferryman Sam', X('Penjaga danau', 'Lake keeper'), '#5aa070', X(`Injak HANYA batu bertuliskan ${rule.name}. Batu yang salah tenggelam dan kamu kembali ke tepi. Sampai ke utara untuk menang!`, `Step ONLY on ${rule.name}. Wrong stones sink and you return to the shore. Reach the north side to win!`))]);
+}
+function checkPath3() {
+  if (!path3Run) return;
+  if (P.ground && P.plat && P.plat.stone && stones3.includes(P.plat) && P.plat.bad && !P.plat.sunk) {
+    const st = P.plat; st.sunk = true; st.on = false; anims.push({ t: 0, d: 0.5, f: (q) => { st.mesh.position.y = -0.6 * q; } });
+    path3Run.mistakes++; S.mastery.logika[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 305, z: -7 }; quietSplash = true;
+    toast(X(`${st.val} bukan ${path3Run.rule.name}. Kembali ke tepi!`, `${st.val} is not one of the ${path3Run.rule.name}. Back to the shore!`));
+  }
+  if (P.z < -16.4 && P.x > 302 && P.x < 308 && P.ground) {
+    const sv = path3Run.mistakes === 0 ? 3 : path3Run.mistakes <= 2 ? 2 : 1; const nm2 = path3Run.rule.name; path3Run = null;
+    F3().path = true; setStars('c_path', sv); gain(25, 30); S.mastery.logika[0]++; S.mastery.logika[1]++; dailyHit('puzzle'); refreshWorld(); updateHUD(); flash();
+    talk([P_('Ferryman Sam', X('Penjaga danau', 'Lake keeper'), '#5aa070', X(`Hebat! Kamu menyeberang dengan ${nm2}. ${starStr(sv)}\nSekarang batu-batunya aman.`, `Great! You crossed on ${nm2}. ${starStr(sv)}\nThe stones are safe now.`))]);
+  }
+}
+/* free practice */
+function openTraining() {
+  openSheet({
+    render() { return `<div class="toprow"><div><div class="eyebrow">${esc(X('Latihan bebas', 'Free practice'))}</div><div class="h2">${esc(X('Pilih jurus', 'Pick a skill'))}</div></div><button class="lang" data-a="close">${esc(X('Tutup', 'Close'))}</button></div><p class="sub">${esc(X('10 soal tanpa bintang. Bagus untuk melatih jurus yang masih lemah.', '10 questions, no stars. Great for training a weak skill.'))}</p><div class="jurus">${Object.entries(JURUS).map(([k, j]) => { const [c, t] = S.mastery[k]; return `<button data-a="go" data-v="${k}" style="background:${j.c}">${esc(X(j.n[0], j.n[1]))}<small>${t ? Math.round(c / t * 100) + '%' : '—'}</small></button>`; }).join('')}</div>`; },
+    on(a, v) { if (a === 'close') return closeSheet(); if (a === 'go') { closeSheet(); setTimeout(() => runQuiz({ title: X('Latihan ', 'Practice: ') + X(JURUS[v].n[0], JURUS[v].n[1]), kind: v, n: 10, pass: 1, bonus: 10 }), 50); } }
+  });
+}
+
+/* ================= WORLD 4 · FROZEN PEAKS (+ Thunder Volcano) ================= */
+const FZ = 300; const FP = {}; const stones4 = []; let path4Run = null;
+function chalet(x, z, roof) { const g = grp(x, 0, z); occl.push(g); box(g, 0, 1.4, 0, 5, 2.8, 4, 0xb9844c); box(g, 0, 3.0, 0, 5.8, 0.5, 4.8, 0xffffff); box(g, 0, 3.5, 0, 4.4, 0.5, 3.6, roof); box(g, 0, 3.95, 0, 3, 0.4, 2.4, 0xffffff); box(g, 0, 1.0, -2.02, 1.1, 2, 0.06, 0x6b4a2a, false); for (const xx of [-1.6, 1.6]) box(g, xx, 1.7, -2.02, 0.8, 0.7, 0.05, 0xffe9a8, false, { emissive: 0xffd080, emissiveIntensity: 0.4 }, true); solid(x - 2.5, x + 2.5, z - 2, z + 2); }
+function snowPine(x, z, s = 1) { const g = grp(x, 0, z); occl.push(g); g.scale.setScalar(s); box(g, 0, 1, 0, 0.6, 2, 0.6, 0x7a5338); box(g, 0, 2.3, 0, 2.6, 1, 2.6, 0x2f8a58); box(g, 0, 2.85, 0, 2.7, 0.15, 2.7, 0xffffff); box(g, 0, 3.2, 0, 1.9, 0.9, 1.9, 0x3ea067); box(g, 0, 3.7, 0, 2.0, 0.15, 2.0, 0xffffff); box(g, 0, 4.1, 0, 1.1, 0.8, 1.1, 0x55b878); box(g, 0, 4.55, 0, 1.2, 0.2, 1.2, 0xffffff); circ(x, z, 0.6 * s); }
+function penguin() { const g = new THREE.Group(); box(g, 0, 0.4, 0, 0.5, 0.7, 0.4, 0x2b2d36); box(g, 0, 0.4, 0.17, 0.36, 0.55, 0.1, 0xffffff); box(g, 0, 0.85, 0, 0.4, 0.34, 0.36, 0x2b2d36); box(g, 0, 0.82, 0.22, 0.14, 0.08, 0.12, 0xffb03a); for (const x of [-0.1, 0.1]) box(g, x, 0.9, 0.185, 0.05, 0.06, 0.02, 0xffffff, false); for (const x of [-0.12, 0.12]) box(g, x, 0.04, 0.08, 0.14, 0.08, 0.2, 0xffb03a); return g; }
+function buildFrozen() {
+  area(-28, 28, FZ - 24, FZ + 24, 'frozen'); area(-3, 3, FZ + 24, FZ + 31, 'dock4');
+  box(scene, 0, -1.4, FZ, 56, 2.6, 48, 0x9fb6c8); box(scene, 0, -0.15, FZ, 56, 0.3, 48, 0xf4f8fc);
+  box(scene, 20, 0.0, FZ, 16, 0.06, 48, 0x4a4048, false); for (let i = 0; i < 18; i++) box(scene, 15 + rnd() * 12, 0.05, FZ - 22 + rnd() * 44, 0.5, 0.05, 0.5, 0xff8a3a, false, { emissive: 0xff6a1a, emissiveIntensity: 0.8 }, true);
+  box(scene, -8, 0.02, FZ + 2, 10, 0.05, 8, 0xbfe6f7, false, { roughness: 0.15, metalness: 0.1 });
+  for (let i = 0; i < 12; i++) box(scene, 0, 0.05, FZ + 24.5 + i * 0.55, 6, 0.18, 0.5, i % 2 ? 0xd9a76c : 0xc89660);
+  FP.ship = shipModel(0, FZ + 35, 0);
+  path(-4, FZ + 18, 3.2, 12, 0xdfe8f2); path(-10, FZ + 10, 24, 3.2, 0xdfe8f2); path(-10, FZ - 2, 3.2, 22, 0xdfe8f2); path(-2, FZ - 12, 18, 3.2, 0xdfe8f2);
+  // lava river (Thunder Volcano border)
+  waters.push({ x0: 6, x1: 14, z0: FZ - 24, z1: FZ + 24, lava: true }); FP.lava = box(scene, 10, 0.02, FZ, 8, 0.1, 48, 0xff7a2a, false, { emissive: 0xff5a10, emissiveIntensity: 0.9, roughness: 0.6 }, true);
+  const cols = [6.8, 8.1, 9.4, 10.7, 12.0, 13.3], rowsZ = [FZ - 1.3, FZ, FZ + 1.3];
+  cols.forEach((x, c) => rowsZ.forEach((z, r) => { const pl = plat(x, z, 1.1, 1.1, 0.35, 0x6c6070, 0x4a4048, { stone: true, r, c, bad: false, sunk: false }); pl.on = false; pl.mesh.position.y = -0.45; stones4.push(pl); }));
+  // snow peaks (NW) + cable car
+  const pk = grp(-18, 0, FZ - 18); occl.push(pk);
+  for (const [x, z, w, d, h, c] of [[0, 0, 20, 12, 5, 0xc9d6e6], [-3, -1, 13, 9, 9, 0xdfe8f2], [3, -2, 7, 6, 12.5, 0xffffff], [-7, 1, 6, 6, 7, 0xd3dfeb]]) box(pk, x, h / 2, z, w, h, d, c);
+  solid(-28, -8, FZ - 24, FZ - 12);
+  for (const z of [FZ - 4, FZ - 10]) box(scene, -22, 3.5, z, 0.4, 7, 0.4, 0x6c6784);
+  FP.cable = grp(-22, 6.6, FZ - 4); box(FP.cable, 0, 0, 0, 1.6, 1.3, 1.6, 0xd96b6b); box(FP.cable, 0, 0.1, 0.81, 1.2, 0.6, 0.02, 0xbfe6ff, false); box(scene, -22, 7.5, FZ - 9, 0.08, 0.08, 14, 0x2c2f45, false);
+  // volcano (NE)
+  const vo = grp(21, 0, FZ - 13); occl.push(vo);
+  for (const [w, h, y, c] of [[14, 3, 1.5, 0x4a4048], [10, 3, 4.5, 0x3e3540], [6, 3, 7.5, 0x352d36]]) box(vo, 0, y, 0, w, h, w * 0.85, c);
+  box(vo, 0, 9.1, 0, 3.4, 0.3, 2.8, 0xff7a2a, false, { emissive: 0xff5a10, emissiveIntensity: 1.2 }, true); FP.vlight = new THREE.PointLight(0xff8a3a, 12, 26); FP.vlight.position.set(21, 11, FZ - 13); scene.add(FP.vlight);
+  solid(14, 28, FZ - 19, FZ - 7);
+  plat(26, FZ - 2, 3, 3, 3, 0x6c6070, 0x4a4048); plat(23.2, FZ + 0.2, 1.6, 1.6, 1, 0x7a6e80, 0x4a4048); plat(23.2, FZ - 2.2, 1.6, 1.6, 2, 0x7a6e80, 0x4a4048);
+  // ice room behind the north door
+  areas.push(FP.room = { x0: -6, x1: 6, z0: FZ - 34, z1: FZ - 23.6, tag: 'iceroom', on: false });
+  box(scene, 0, -0.25, FZ - 29, 12, 0.5, 11, 0xd9f3ff); const iw = grp(0, 0, 0); for (const [x, z, w, d] of [[0, FZ - 34.3, 12.6, 0.6], [-6.3, FZ - 29, 0.6, 11], [6.3, FZ - 29, 0.6, 11]]) box(iw, x, 1.4, z, w, 2.8, d, 0xa9ddf5, true, { transparent: true, opacity: 0.85 });
+  FP.door = box(scene, 0, 1.5, FZ - 23.7, 3, 3, 0.4, 0x8fd0f0, true, { emissive: 0x6ec6f2, emissiveIntensity: 0.4 }, true); for (const x of [-2, 2]) box(scene, x, 1.8, FZ - 23.7, 0.8, 3.6, 0.8, 0xc9d6e6);
+  for (let i = 0; i < 6; i++) gem(scene, -4 + rnd() * 8, 0.6, FZ - 32 + rnd() * 6, 0.5, 0xd9f3ff);
+  // village
+  chalet(-16, FZ + 17, 0xd96b6b); chalet(-24, FZ + 8, 0x3f8fd8); chalet(-2, FZ + 22.5, 0x5aa070);
+  const st = grp(-14, 0, FZ + 13.4); box(st, 0, 0.5, 0, 3.4, 1, 1.4, 0xb9844c); for (const x of [-1.6, 1.6]) box(st, x, 1.5, 0.6, 0.14, 3, 0.14, 0x7a5338); box(st, 0, 3, 0.4, 3.8, 0.2, 2, 0xd96b6b); box(st, 0, 3.12, 0.4, 3.8, 0.06, 0.4, 0xffffff); solid(-15.8, -12.2, FZ + 12.6, FZ + 14.2);
+  const ws = grp(-21, 0, FZ + 1); occl.push(ws); box(ws, 0, 1.2, 0, 3, 2.4, 3, 0xdfe8f2); box(ws, 0, 3.4, 0, 0.2, 2, 0.2, 0x6c6784); box(ws, 0.5, 4.2, 0, 1, 0.2, 0.2, 0x6c6784); solid(-22.5, -19.5, FZ - 0.5, FZ + 2.5);
+  const lodge = grp(-6, 0, FZ + 5); occl.push(lodge); box(lodge, 0, 0.4, 0, 6, 0.8, 4, 0xb9844c); for (const [x, z] of [[-2.8, -1.8], [2.8, -1.8], [-2.8, 1.8], [2.8, 1.8]]) box(lodge, x, 1.8, z, 0.3, 2.8, 0.3, 0x8a5a34); box(lodge, 0, 3.2, 1.8, 6, 0.2, 0.3, 0x8a5a34); solid(-9, -3, FZ + 3, FZ + 7);
+  [[-26, FZ + 22, 1], [-20, FZ + 23, 0.9], [-27, FZ - 2, 0.9], [-4, FZ - 18, 1], [3, FZ - 20, 0.9], [-26, FZ + 14, 0.85], [4, FZ + 14, 0.8], [-12, FZ - 8, 0.9], [2, FZ - 6, 0.85]].forEach((q) => snowPine(...q));
+  for (let i = 0; i < 8; i++) { const x = -26 + rnd() * 30, z = FZ - 10 + rnd() * 32; box(scene, x, 0.25, z, 0.8, 0.5, 0.8, 0xffffff); }
+  // NPCs
+  const npc = (id, x, z, spec, kind, rot = 0) => { const g = character(spec, kind); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); circ(x, z, 0.6); NPC[id] = g; return g; };
+  npc('bjorn', -4, FZ + 18.5, { skin: 0xe8b48a, hair: 0xd9b46a, shirt: 0x3f6fd8, pants: 0x3d4f6b, acc: 0, hat: '' }, 'hatnpc', 0);
+  npc('penny', -9, FZ + 21, { skin: 0xf1c9a5, hair: 0x2b2429, shirt: 0xd66ba0, pants: 0x6a8ad8, acc: 0, hat: '' }, '', -0.3); NPC.penny.scale.setScalar(0.8);
+  npc('clara', -14, FZ + 11.6, { skin: 0xc98d64, hair: 0x5a2a20, shirt: 0xffffff, pants: 0x6a5a8a, acc: 0, hat: '' }, 'apron', 0);
+  npc('celsius', -21, FZ - 1.2, { skin: 0xf1c9a5, hair: 0xdfe2f7, shirt: 0xffffff, pants: 0x4b3f8a, acc: 0, hat: '' }, '', 0.2);
+  npc('otto', -22, FZ - 6.5, { skin: 0xa86b4c, hair: 0x2b2429, shirt: 0xd96b6b, pants: 0x3d4f6b, acc: 0, hat: '' }, 'hatnpc', 0.3);
+  npc('inga', -6, FZ + 8, { skin: 0xe9b991, hair: 0xc0563a, shirt: 0xf2994a, pants: 0x3d4f6b, acc: 0, hat: '' }, 'hatnpc', 0);
+  npc('nils', 3, FZ + 10, { skin: 0xe2ad84, hair: 0xeeeeee, shirt: 0x8a6a4a, pants: 0x5a4a3a, acc: 0, hat: '' }, 'elder', -0.3);
+  npc('freya', -14, FZ - 3, { skin: 0xd9a07a, hair: 0x3b2a20, shirt: 0x2f7f5a, pants: 0x6b4f36, acc: 0, hat: '' }, 'hatnpc', 0.2);
+  npc('ash', 4, FZ + 2.5, { skin: 0xc98d64, hair: 0x2b2429, shirt: 0xe0703a, pants: 0x3a3038, acc: 0, hat: '' }, 'hatnpc', -0.5);
+  npc('sven', -20, FZ + 20, { skin: 0xe6b287, hair: 0x8a5a34, shirt: 0x4f86e8, pants: 0x3d4f6b, acc: 0, hat: '' }, 'apron', 0.2);
+  const mon = (id, kind, x, z, rot = 0, sc = 1) => { const g = monsterModel(kind); g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(sc); scene.add(g); NPC[id] = g; circ(x, z, kind === 'wyrm' ? 2.2 : 1.2); return g; };
+  mon('f_m1', 'snowwolf', -1, FZ - 1, 0.4); mon('f_m2', 'yeti', -17, FZ - 9, 0.2); mon('f_m3', 'lavagolem', 19, FZ + 4, -0.3); mon('f_boss', 'wyrm', 0, FZ - 16, 0);
+  const chest = (x, z, y = 0, secret = false) => { const g = grp(x, y, z); if (!secret) box(g, 0, 0.1, 0, 2.4, 0.2, 2.0, 0xe4b75b); box(g, 0, 0.62, 0, 1.6, 0.8, 1.05, secret ? 0x5a4a8a : 0x8d5639); const lid = grp(0, 1.02, -0.52, g); box(lid, 0, 0.12, 0.52, 1.66, 0.28, 1.1, secret ? 0x7a68b8 : 0xbc7947); for (const xx of [-0.6, 0.6]) box(g, xx, 0.64, 0.54, 0.16, 0.86, 0.08, 0xf4c355); box(g, 0, 0.8, 0.56, 0.26, 0.3, 0.1, 0xffda72); g.userData.lid = lid; if (!y) circ(x, z, 0.9); return g; };
+  NPC.f_c1 = chest(-26, FZ + 4); NPC.f_c2 = chest(23, FZ + 15); NPC.f_x1 = chest(26, FZ - 2, 3, true); NPC.f_x2 = chest(3.5, FZ - 31, 0, true);
+  FP.peng = [[-26, FZ + 24], [-26.5, FZ - 6], [4, FZ - 21.5], [-12, FZ + 23.5], [-1, FZ + 7.5]].map(([x, z], k) => { const g = penguin(); g.position.set(x, 0, z); g.rotation.y = rnd() * 6; scene.add(g); return { k, g, x, z }; });
+  // falling snow near the player
+  FP.snow = []; for (let i = 0; i < 70; i++) { const b = box(scene, 0, -50, 0, 0.12, 0.12, 0.12, 0xffffff, false, {}, true); FP.snow.push({ b, ox: (rnd() - 0.5) * 34, oz: (rnd() - 0.5) * 30, y: rnd() * 14, sp: 1 + rnd() * 1.5 }); }
+}
+function defineTargets4() {
+  const st = (id) => !W4().stars[id];
+  const T4 = (o) => { o.w = 4; return T(o); };
+  T4({ id: 'f_bjorn', x: -4, z: FZ + 18.5, mark: () => !F4().intro, label: () => X('Mayor Bjorn · bicara', 'Mayor Bjorn · talk'), act: talkBjorn });
+  T4({ id: 'f_penny', x: -9, z: FZ + 21, mark: () => F4().intro && (F4().pengQ === 0 || (F4().pengQ === 1 && F4().peng.length === 5)), label: () => X('Penny · bicara', 'Penny · talk'), act: talkPenny });
+  T4({ id: 'f_shop', x: -20, z: FZ + 20, label: () => X('Trader Sven · Toko', 'Trader Sven · Shop'), act: openShop });
+  T4({ id: 'f_ship', x: 0, z: FZ + 28.5, r: 3.4, label: () => X('Kapal · berlayar', 'Ship · sail'), act: () => shipMenu(4) });
+  T4({ id: 'f_c1', x: -26, z: FZ + 4, num: 1, mark: () => st('f_c1'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('f_c1') });
+  T4({ id: 'f_market', x: -14, z: FZ + 11.6, num: 2, mark: () => st('f_market'), label: () => X('Cocoa Clara · Kedai Cokelat', 'Cocoa Clara · Cocoa Hut'), act: talkClara });
+  T4({ id: 'f_measure', x: -6, z: FZ + 8, num: 3, mark: () => st('f_measure'), label: () => X('Builder Inga · Ukur Pondok', 'Builder Inga · Measure the Lodge'), act: talkInga });
+  T4({ id: 'f_read', x: 3, z: FZ + 10, num: 4, mark: () => st('f_read'), label: () => X('Grandpa Nils · Dongeng Salju', 'Grandpa Nils · Snow Tale'), act: talkNils });
+  T4({ id: 'f_thermo', x: -21, z: FZ - 1.2, num: 5, mark: () => st('f_thermo'), label: () => X('Dr. Celsius · Termometer', 'Dr. Celsius · Thermometer'), act: talkCelsius });
+  T4({ id: 'f_m1', x: -1, z: FZ - 1, num: 6, r: 3, mark: () => !F4().monsters.f_m1, avail: () => !F4().monsters.f_m1, label: () => X('Serigala Salju · duel', 'Snow Wolf · duel'), act: () => startDuel('f_m1') });
+  T4({ id: 'f_science', x: -14, z: FZ - 3, num: 7, mark: () => st('f_science'), label: () => X('Ranger Freya · Sains Alam', 'Ranger Freya · Nature Science'), act: talkFreya });
+  T4({ id: 'f_time', x: -22, z: FZ - 6.5, num: 8, mark: () => st('f_time'), label: () => X('Conductor Otto · Jadwal Kereta Gantung', 'Conductor Otto · Cable Car Times'), act: talkOtto });
+  T4({ id: 'f_m2', x: -17, z: FZ - 9, num: 9, r: 3, mark: () => !F4().monsters.f_m2, avail: () => !F4().monsters.f_m2, label: () => X('Yeti Kabut · duel', 'Fog Yeti · duel'), act: () => startDuel('f_m2') });
+  T4({ id: 'f_path', x: 4, z: FZ + 2.5, num: 10, mark: () => !F4().path, label: () => X('Firekeeper Ash · Batu Lava', 'Firekeeper Ash · Lava Stones'), act: talkAsh });
+  T4({ id: 'f_m3', x: 19, z: FZ + 4, num: 11, r: 3.2, mark: () => !F4().monsters.f_m3, avail: () => !F4().monsters.f_m3, label: () => X('Golem Lava · duel', 'Lava Golem · duel'), act: () => startDuel('f_m3') });
+  T4({ id: 'f_c2', x: 23, z: FZ + 15, num: 12, mark: () => st('f_c2'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('f_c2') });
+  T4({ id: 'f_code', x: 0, z: FZ - 22, num: 13, r: 3, mark: () => !F4().door, label: () => X('Pintu Es · kode', 'Ice Door · code'), act: talkIceDoor });
+  T4({ id: 'f_x1', x: 26, z: FZ - 2, y: 3, mark: () => !F4().secrets.includes('f_x1'), avail: () => !F4().secrets.includes('f_x1'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('f_x1') });
+  T4({ id: 'f_x2', x: 3.5, z: FZ - 31, mark: () => !F4().secrets.includes('f_x2'), avail: () => !F4().secrets.includes('f_x2'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('f_x2') });
+  T4({ id: 'f_boss', x: 0, z: FZ - 16, r: 4.4, mark: () => !F4().boss && stars4Total() >= BOSS_STARS, avail: () => !F4().boss, label: () => X('Blizzard Wyrm · bos', 'Blizzard Wyrm · boss'), act: talkWyrm });
+  targets.filter((t) => t.w === 4 && t.mark).forEach(addMarker);
+}
+function objective4() {
+  const f = F4();
+  if (!f.intro) return [X('Temui Mayor Bjorn', 'Meet Mayor Bjorn'), X('Ia menunggu di desa salju.', 'He waits in the snow village.')];
+  if (f.boss) return [X('Kristal Ukur kembali!', 'Measure Crystal restored!'), X('Ancient Ruins segera hadir.', 'Ancient Ruins is coming soon.')];
+  if (stars4Total() >= BOSS_STARS) return [X('Tantang Blizzard Wyrm', 'Challenge Blizzard Wyrm'), X('Ia menunggu di utara, dekat Pintu Es.', 'It waits up north by the Ice Door.')];
+  if (!f.path) return [X(`Kumpulkan ${BOSS_STARS}★`, `Collect ${BOSS_STARS}★`), X('Firekeeper Ash (10) membuka jalan ke Thunder Volcano.', 'Firekeeper Ash (10) opens the way to Thunder Volcano.')];
+  return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Blizzard Wyrm`, `Collect ${BOSS_STARS}★ to face Blizzard Wyrm`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
+}
+function refreshWorld4() {
+  const f = F4();
+  ['f_c1', 'f_c2', 'f_x1', 'f_x2'].forEach((k) => { const done = k.includes('x') ? f.secrets.includes(k) : !!W4().stars[k]; NPC[k].userData.lid.rotation.x = done ? -1.1 : 0; });
+  FP.room.on = f.door; FP.door.visible = !f.door;
+  ['f_m1', 'f_m2', 'f_m3', 'f_boss'].forEach((k) => { const gone = k === 'f_boss' ? f.boss : !!f.monsters[k]; if (!(duel && duel.id === k)) NPC[k].visible = !gone; colliders.forEach((c) => { if (!c.rect && Math.abs(c.x - NPC[k].position.x) < 0.01 && Math.abs(c.z - NPC[k].position.z) < 0.01) c.off = gone; }); });
+  FP.peng.forEach((pg) => { const got = f.peng.includes(pg.k); pg.g.visible = !got || f.pengQ === 2; if (got && f.pengQ === 2) pg.g.position.set(-11 + pg.k * 0.8, 0, FZ + 22.5); });
+  stones4.forEach((st) => { if (f.path && !path4Run) { st.on = true; st.sunk = false; st.bad = false; st.mesh.position.y = 0; if (st.label) { st.mesh.remove(st.label); st.label = null; } } else if (!path4Run) { st.on = false; st.mesh.position.y = -0.45; } });
+}
+const BJ = () => ['Mayor Bjorn', X('Kepala desa salju', 'Snow village mayor'), '#3f6fd8'];
+function intro4() {
+  F4().intro = true; save(); refreshWorld();
+  talk([
+    P_(...BJ(), X(`Brrr… selamat datang di Frozen Peaks, ${S.name}! Di timur ada Thunder Volcano yang panas. Blizzard Wyrm menyembunyikan Kristal Ukur, dan sejak itu kami lupa cara mengukur suhu, waktu, dan panjang.`, `Brrr… welcome to Frozen Peaks, ${S.name}! Thunder Volcano rumbles to the east. Blizzard Wyrm hid the Measure Crystal, and now we cannot measure temperature, time or length.`)),
+    P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Es dan api akan membingungkanmu. Termometer dan jam tak akan menolongmu!', 'Ice and fire will confuse you. No thermometer or clock will save you!')),
+    P_(...BJ(), X(`Bantu warga, kumpulkan ${BOSS_STARS} bintang. Firekeeper Ash bisa membuka jalan melewati sungai lava ke gunung berapi.`, `Help the villagers and collect ${BOSS_STARS} stars. Firekeeper Ash can open the way across the lava river to the volcano.`))
+  ]);
+}
+function talkBjorn() { if (!F4().intro) return intro4(); talk([P_(...BJ(), X(`Bintang Frozen Peaks ${stars4Total()}/39. Butuh ${BOSS_STARS} untuk melawan Blizzard Wyrm.`, `Frozen Peaks stars ${stars4Total()}/39. You need ${BOSS_STARS} to face Blizzard Wyrm.`))]); }
+function talkPenny() {
+  const f = F4(), Pn = ['Penny', X('Anak desa salju', 'Snow village kid'), '#d66ba0'];
+  if (f.pengQ === 0) { f.pengQ = 1; save(); refreshWorld(); return talk([P_(...Pn, X('Lima anak pinguinku tersesat di salju! Ada yang sampai ke dekat pegunungan dan hutan cemara. Tolong bawa mereka pulang!', 'My five baby penguins got lost in the snow! Some went near the peaks and the pine woods. Please bring them home!'))]); }
+  if (f.pengQ === 1 && f.peng.length === 5) { f.pengQ = 2; gain(70, 40); S.inv.hint += 2; save(); refreshWorld(); return talk([P_(...Pn, X('Semuanya pulang! Ini 70 koin dan 2 Petunjuk untukmu.', 'They are all home! Here are 70 coins and 2 Hints.'))]); }
+  if (f.pengQ === 1) return talk([P_(...Pn, X(`Sudah ketemu ${f.peng.length}/5. Lihat di peta, ya.`, `Found ${f.peng.length}/5. Check the map.`))]);
+  talk([P_(...Pn, X('Pinguin-pinguinku senang sekali!', 'My penguins are so happy!'))]);
+}
+function thermoSVG(t, lo = -10, hi = 40) { const h = 150, y0 = 20, frac = (t - lo) / (hi - lo); const fy = y0 + h - frac * h; let ticks = ''; for (let v = lo; v <= hi; v += 10) { const y = y0 + h - (v - lo) / (hi - lo) * h; ticks += `<line x1="64" y1="${y}" x2="76" y2="${y}" stroke="#14324a" stroke-width="2"/><text x="82" y="${y + 4}" font-size="11" font-weight="800" fill="#14324a">${v}°</text>`; } for (let v = lo; v <= hi; v += 2) { const y = y0 + h - (v - lo) / (hi - lo) * h; ticks += `<line x1="64" y1="${y}" x2="70" y2="${y}" stroke="#14324a" stroke-width="1"/>`; } return `<svg viewBox="0 0 140 210" style="width:120px;display:block;margin:4px auto" role="img" aria-label="${esc(X('Termometer', 'Thermometer'))}"><rect x="44" y="${y0 - 6}" width="18" height="${h + 12}" rx="9" fill="#fff" stroke="#14324a" stroke-width="2"/><rect x="49" y="${fy}" width="8" height="${y0 + h - fy + 6}" fill="#e8584a"/><circle cx="53" cy="${y0 + h + 18}" r="14" fill="#e8584a" stroke="#14324a" stroke-width="2"/>${ticks}</svg>`; }
+function thermoRound(i) {
+  const L = S.level;
+  if (i === 0) { const t = L === 1 ? R(0, 18) * 2 : R(-4, 18) * 2; const rr = { q: X('Berapa derajat suhu yang ditunjukkan termometer ini?', 'What temperature does this thermometer show?'), ...(t < 0 ? { opts: (() => { const o = shuffle([`${t}°C`, `${-t}°C`, `${t + 2}°C`, `${t - 2}°C`]); return o; })() } : { a: t }), visual: thermoSVG(t), hint: X('Setiap garis kecil bernilai 2 derajat.', 'Each small line is 2 degrees.'), exp: X(`Termometer menunjukkan ${t}°C.`, `It shows ${t}°C.`) }; if (rr.opts) rr.a = rr.opts.indexOf(`${t}°C`); return rr; }
+  if (i === 1) { if (L === 1) { const a = R(20, 34), b = R(2, 15); return { q: X(`Siang ini ${a}°C. Malam suhunya turun ${b}°C. Berapa suhu malam ini?`, `It is ${a}°C this afternoon. Tonight it drops ${b}°C. What is tonight's temperature?`), a: a - b, hint: X('Turun berarti dikurangi.', 'Drop means subtract.'), exp: `${a} − ${b} = ${a - b}°C` }; } const d = R(2, 9), n = -R(2, 9); return { q: X(`Siang di puncak ${d}°C, malam ${n}°C. Berapa selisih suhunya?`, `On the peak it is ${d}°C by day and ${n}°C at night. What is the difference?`), a: d - n, hint: X('Dari suhu minus ke 0, lalu dari 0 ke suhu siang. Jumlahkan.', 'Count from the minus value up to 0, then from 0 up. Add them.'), exp: `${d} − (${n}) = ${d - n}°C` }; }
+  const st = L === 3 ? -R(3, 12) : R(1, 10), ch = R(4, 14); const res = st + ch; const opts = shuffle([res, st - ch, ch - st, res + 2].map((v) => `${v}°C`)).filter((v, k, arr) => arr.indexOf(v) === k);
+  return { q: X(`Suhu awal ${st}°C, lalu naik ${ch}°C. Berapa suhu sekarang?`, `It starts at ${st}°C and rises ${ch}°C. What is it now?`), opts, a: opts.indexOf(`${res}°C`), hint: X('Naik berarti bergerak ke atas pada termometer.', 'Rising means moving up the thermometer.'), exp: `${st} + ${ch} = ${res}°C` };
+}
+function talkCelsius() { talk([P_('Dr. Celsius', X('Ilmuwan cuaca', 'Weather scientist'), '#6ec6f2', X('Stasiun cuacaku butuh pembacaan suhu yang tepat. Bantu aku membaca termometer!', 'My weather station needs exact readings. Help me read the thermometer!'))], [{ label: X('Baca suhu', 'Read temperatures'), fn: () => keypadPuzzle({ title: X('Termometer', 'Thermometer'), rounds: [thermoRound(0), thermoRound(1), thermoRound(2)], whoHtml: who('Dr. Celsius', X('Ilmuwan cuaca', 'Weather scientist'), '#6ec6f2'), winTitle: X('Pembacaan tepat!', 'Spot-on readings!'), winText: X('Stasiun cuaca bekerja lagi.', 'The weather station works again.'), onWin: (sv) => setStars('f_thermo', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+const hhmm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`;
+function timeRound(i) {
+  const L = S.level;
+  if (i < 2) { const start = R(6, 15) * 60 + pick([0, 15, 30, 45]) + (L > 1 ? pick([0, 5, 10, 20]) : 0); const dur = L === 1 ? pick([30, 60, 90, 120]) : R(2, 10) * 5 + (L === 3 ? 60 : 0); const end = start + dur; const opts = shuffle([end, end + 10, end - 10, end + 60].map(hhmm)).filter((v, k, arr) => arr.indexOf(v) === k); return { q: X(`Kereta gantung berangkat pukul ${hhmm(start)} dan perjalanannya ${dur} menit. Pukul berapa tiba di puncak?`, `The cable car leaves at ${hhmm(start)} and the ride takes ${dur} minutes. When does it reach the top?`), opts, a: opts.indexOf(hhmm(end)), hint: X('Tambahkan menitnya. 60 menit = 1 jam.', 'Add the minutes. 60 minutes = 1 hour.'), exp: `${hhmm(start)} + ${dur} ${X('menit', 'min')} = ${hhmm(end)}` }; }
+  const a = R(7, 14) * 60 + pick([0, 10, 20, 40, 50]), d = L === 1 ? pick([60, 90, 120]) : R(5, 20) * 5 + 30; return { q: X(`Otto mulai bekerja pukul ${hhmm(a)} dan istirahat pukul ${hhmm(a + d)}. Berapa menit ia bekerja?`, `Otto starts work at ${hhmm(a)} and takes a break at ${hhmm(a + d)}. How many minutes did he work?`), a: d, hint: X('Hitung jam penuh dulu, lalu sisa menitnya.', 'Count the whole hours first, then the minutes left.'), exp: `${hhmm(a + d)} − ${hhmm(a)} = ${d} ${X('menit', 'minutes')}` };
+}
+function talkOtto() { talk([P_('Conductor Otto', X('Masinis kereta gantung', 'Cable car conductor'), '#d96b6b', X('Jadwal kereta gantung kacau karena kabut! Bantu aku menghitung waktunya.', 'The fog scrambled the cable car timetable! Help me work out the times.'))], [{ label: X('Atur jadwal', 'Fix the timetable'), fn: () => keypadPuzzle({ title: X('Jadwal Kereta Gantung', 'Cable Car Times'), rounds: [timeRound(0), timeRound(1), timeRound(2)], whoHtml: who('Conductor Otto', X('Masinis kereta gantung', 'Cable car conductor'), '#d96b6b'), winTitle: X('Tepat waktu!', 'Right on time!'), winText: X('Kereta gantung berjalan sesuai jadwal.', 'The cable car runs on schedule.'), onWin: (sv) => setStars('f_time', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function measureRound(i) {
+  const L = S.level, pairs = L === 1 ? [['m', 'cm', 100], ['kg', 'g', 1000], ['l', 'ml', 1000]] : L === 2 ? [['m', 'cm', 100], ['kg', 'g', 1000], ['km', 'm', 1000]] : [['km', 'm', 1000], ['l', 'ml', 1000], ['ton', 'kg', 1000]];
+  const [u1, u2, f] = pairs[i % pairs.length]; const fmt = (v) => String(v).replace('.', ',');
+  const v = L === 1 ? R(2, 9) : L === 2 ? R(5, 95) / 10 : R(105, 975) / 100;
+  if (i === 2 && L >= 2) { const a = R(2, 6), b = R(150, 850); return { q: X(`Papan pertama ${a} m, papan kedua ${b} cm. Berapa cm panjang keduanya?`, `One plank is ${a} m, the other ${b} cm. How many cm altogether?`), a: a * 100 + b, hint: X('Ubah meter ke cm dulu (1 m = 100 cm), lalu jumlahkan.', 'Convert m to cm first (1 m = 100 cm), then add.'), exp: `${a * 100} + ${b} = ${a * 100 + b} cm` }; }
+  return { q: X(`${fmt(v)} ${u1} = … ${u2}`, `${v} ${u1} = … ${u2}`), a: Math.round(v * f), hint: X(`1 ${u1} = ${f} ${u2}. Kalikan dengan ${f}.`, `1 ${u1} = ${f} ${u2}. Multiply by ${f}.`), exp: `${fmt(v)} × ${f} = ${Math.round(v * f)} ${u2}` };
+}
+function talkInga() { talk([P_('Builder Inga', X('Tukang pondok ski', 'Ski lodge builder'), '#f2994a', X('Pondok ski ini belum selesai karena aku lupa satuan ukuran! Bantu aku mengubah satuannya.', 'This ski lodge is unfinished because I forgot my units! Help me convert them.'))], [{ label: X('Ukur', 'Measure'), fn: () => keypadPuzzle({ title: X('Ukur Pondok', 'Measure the Lodge'), rounds: [measureRound(0), measureRound(1), measureRound(2)], whoHtml: who('Builder Inga', X('Tukang pondok ski', 'Ski lodge builder'), '#f2994a'), winTitle: X('Ukurannya pas!', 'Perfect measurements!'), winText: X('Pondok ski siap dibangun.', 'The ski lodge can be built.'), onWin: (sv) => setStars('f_measure', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkClara() { talk([P_('Cocoa Clara', X('Penjual cokelat panas', 'Hot cocoa seller'), '#c98d64', X('Antrean cokelat panas panjang sekali! Bantu aku menghitung harga dan kembalian.', 'The hot cocoa queue is so long! Help me with prices and change.'))], [{ label: X('Ayo bantu', "Let's help"), fn: () => runMarket(who('Cocoa Clara', X('Penjual cokelat panas', 'Hot cocoa seller'), '#c98d64'), 'f_market', [['Cokelat Panas', 'Hot Cocoa'], ['Syal', 'Scarf'], ['Sarung Tangan', 'Gloves'], ['Kue Jahe', 'Gingerbread'], ['Teh Madu', 'Honey Tea'], ['Topi Wol', 'Wool Hat'], ['Marshmallow', 'Marshmallows'], ['Sup Jagung', 'Corn Soup']]) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkNils() { const mk = () => { const set = readingSet(); return set ? { title: X('Dongeng Salju', 'Snow Tale'), qs: set.qs, reading: set, whoHtml: who('Grandpa Nils', X('Pendongeng', 'Storyteller'), '#8a6a4a'), onWin: (sv) => setStars('f_read', sv), regen: mk } : { title: X('Dongeng Salju', 'Snow Tale'), kind: 'kata', onWin: (sv) => setStars('f_read', sv) }; }; runQuiz(mk()); }
+function talkFreya() { runQuiz({ title: X('Sains Alam', 'Nature Science'), kind: 'alam', whoHtml: who('Ranger Freya', X('Penjaga hutan salju', 'Snow ranger'), '#2f7f5a'), onWin: (sv) => setStars('f_science', sv) }); }
+function talkIceDoor() {
+  const D = [X('Pintu Es', 'Ice Door'), X('Gua es rahasia', 'Secret ice cave'), '#6ec6f2'];
+  if (F4().door) return talk([P_(...D, X(`Gua es sudah terbuka. ${starStr(W4().stars.f_code || 0)}`, `The ice cave is open. ${starStr(W4().stars.f_code || 0)}`))], (W4().stars.f_code || 0) < 3 ? [{ label: X('Pecahkan kode lagi', 'Crack codes again'), fn: runIceDoor }, { label: X('Tidak', 'No') }] : null);
+  talk([P_(...D, X('Pintu es ini membeku dengan tiga kode pola. Pecahkan untuk membuka gua es rahasia!', 'This ice door is frozen shut by three pattern codes. Crack them to open the secret ice cave!'))], [{ label: X('Pecahkan kode', 'Crack the code'), fn: runIceDoor }, { label: X('Nanti dulu', 'Later') }]);
+}
+function runIceDoor() { keypadPuzzle({ title: X('Pintu Es', 'Ice Door'), rounds: [seqRound(), seqRound(), seqRound()], whoHtml: who(X('Pintu Es', 'Ice Door'), X('Gua es rahasia', 'Secret ice cave'), '#6ec6f2'), winTitle: X('Esnya mencair!', 'The ice melts!'), winText: X('Masuklah ke gua es di utara.', 'Enter the ice cave to the north.'), onWin: (sv) => { F4().door = true; setStars('f_code', sv); }, after: () => { flash(); toast(X('Gua es terbuka!', 'Ice cave opened!')); } }); }
+function talkWyrm() {
+  const Wm = ['Blizzard Wyrm', X('Naga badai salju', 'Snowstorm dragon'), '#6ec6f2'];
+  if (stars4Total() < BOSS_STARS) return talk([P_(...Wm, X(`Hhhsss… badaiku terlalu kuat. Kembali dengan ${BOSS_STARS} bintang (sekarang ${stars4Total()}).`, `Hhhsss… my storm is too strong. Return with ${BOSS_STARS} stars (now ${stars4Total()}).`))]);
+  talk([P_(...Wm, X('Kau berani menembus badaiku? Buktikan ilmumu!', 'You dare to cross my storm? Prove your knowledge!'))], [{ label: X('Mulai duel', 'Start duel'), fn: () => startDuel('f_boss') }, { label: X('Nanti dulu', 'Later') }]);
+}
+function bossWin4() {
+  refreshWorld(); updateHUD(); flash();
+  talk([
+    P_('Blizzard Wyrm', X('Naga badai salju', 'Snowstorm dragon'), '#6ec6f2', X('Badaiku reda… Ambillah Kristal Ukur ini, petualang.', 'My storm calms… Take the Measure Crystal, hero.')),
+    P_(...BJ(), X('Salju berkilau lagi dan gunung berapi tenang! Empat kristal sudah pulang. Ancient Ruins menunggu di versi berikutnya.', 'The snow sparkles and the volcano is calm! Four crystals are home. Ancient Ruins awaits in the next version.'), sumHTML4()),
+    P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Grr… Di Ancient Ruins, sejarah akan kubuat terlupakan!', 'Grr… In Ancient Ruins I will make history forgotten!'))
+  ]);
+}
+function sumHTML4() { return `<div class="sumgrid"><div><b>${stars4Total()}/39</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.coins}</b>${esc(X('koin', 'coins'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div></div>`; }
+function talkAsh() {
+  const A = ['Firekeeper Ash', X('Penjaga api', 'Fire keeper'), '#e0703a'];
+  if (F4().path) return talk([P_(...A, X('Batu lava sudah aman. Main lagi untuk bintang?', 'The lava stones are safe now. Play again for stars?'))], [{ label: X('Main lagi', 'Play again'), fn: startPath4 }, { label: X('Tidak', 'No') }]);
+  startPath4();
+}
+function startPath4() {
+  const L = S.level; const target = L === 1 ? 12 : L === 2 ? 36 : 60;
+  const factors = []; for (let i = 1; i <= target; i++) if (target % i === 0) factors.push(i);
+  const nonf = []; for (let i = 2; i <= target + 10; i++) if (target % i !== 0) nonf.push(i);
+  const rule = { name: X(`faktor dari ${target}`, `factors of ${target}`), gen: () => pick(factors), bad: () => pick(nonf) };
+  let r = R(0, 2); const good = new Set();
+  for (let c = 0; c < 6; c++) { good.add(c * 3 + r); r = Math.max(0, Math.min(2, r + pick([-1, 0, 1]))); }
+  path4Run = { rule, mistakes: 0 };
+  stones4.forEach((st, i) => { st.bad = !good.has(i); st.on = true; st.sunk = false; st.mesh.position.y = 0; st.val = st.bad ? rule.bad() : rule.gen(); if (st.label) st.mesh.remove(st.label); st.label = sprite(String(st.val), '#ffffff', '#14324a', 0.9); st.label.position.set(0, 1.1, 0); st.mesh.add(st.label); });
+  Object.assign(P, { x: 5, z: FZ, y: 0, vy: 0, rot: Math.PI / 2 }); P.safe = { x: 5, z: FZ };
+  talk([P_('Firekeeper Ash', X('Penjaga api', 'Fire keeper'), '#e0703a', X(`Sungai lava ini hanya bisa diseberangi lewat batu bertuliskan ${rule.name}. Batu yang salah meleleh dan kamu kembali ke tepi. Sampai ke sisi timur untuk menang!`, `Cross the lava river only on stones showing ${rule.name}. Wrong stones melt and you return to the bank. Reach the east side to win!`))]);
+}
+function checkPath4() {
+  if (!path4Run) return;
+  if (P.ground && P.plat && P.plat.stone && stones4.includes(P.plat) && P.plat.bad && !P.plat.sunk) {
+    const st = P.plat; st.sunk = true; st.on = false; anims.push({ t: 0, d: 0.5, f: (q) => { st.mesh.position.y = -0.6 * q; } });
+    path4Run.mistakes++; S.mastery.hitung[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 5, z: FZ }; quietSplash = true;
+    toast(X(`${st.val} bukan ${path4Run.rule.name}. Kembali ke tepi!`, `${st.val} is not one of the ${path4Run.rule.name}. Back to the bank!`));
+  }
+  if (P.x > 14.4 && Math.abs(P.z - FZ) < 3 && P.ground) {
+    const sv = path4Run.mistakes === 0 ? 3 : path4Run.mistakes <= 2 ? 2 : 1; const nm2 = path4Run.rule.name; path4Run = null;
+    F4().path = true; setStars('f_path', sv); gain(25, 30); S.mastery.hitung[0]++; S.mastery.hitung[1]++; dailyHit('puzzle'); refreshWorld(); updateHUD(); flash();
+    talk([P_('Firekeeper Ash', X('Penjaga api', 'Fire keeper'), '#e0703a', X(`Hebat! Kamu menyeberang dengan ${nm2}. ${starStr(sv)}\nSelamat datang di Thunder Volcano!`, `Great! You crossed on ${nm2}. ${starStr(sv)}\nWelcome to Thunder Volcano!`))]);
+  }
+}
+
+/* ================= map & guide ================= */
+let guide = null, arrow = null;
+const DOOR_OF = { school: 'schoolIn', m3: 'caveIn', x2: 'caveIn' };
+const inSchool = (x, z) => IN(x) && z < 20, inCave = (x, z) => IN(x) && z >= 20;
+function mapPos(t) { if (IN(t.x)) { const d = doors.find((o) => o.id === (inSchool(t.x, t.z) ? 'schoolIn' : 'caveIn')); return { x: d.x, z: d.z }; } return { x: t.x, z: t.z }; }
+function stageStars(t) { return ((t.w === 4 ? S.w4 : t.w === 3 ? S.w3 : t.w === 2 ? S.w2 : S.w).stars[t.id]) || 0; }
+function stageName(t) { return t.label().split(' · ')[0]; }
+function stageDone(t) { if (['m1', 'm2', 'm3'].includes(t.id)) return !!F().monsters[t.id]; if (['p_m1', 'p_m2', 'p_m3'].includes(t.id)) return !!F2().monsters[t.id]; if (t.id === 'bridge') return F().bridge; if (t.id === 'path') return F().path; if (t.id === 'code') return F().code; if (t.id === 'p_sail') return F2().sail; if (t.id === 'p_code') return F2().code; if (['c_m1', 'c_m2', 'c_m3'].includes(t.id)) return !!F3().monsters[t.id]; if (t.id === 'c_door') return F3().door; if (t.id === 'c_path') return F3().path; if (['f_m1', 'f_m2', 'f_m3'].includes(t.id)) return !!F4().monsters[t.id]; if (t.id === 'f_code') return F4().door; if (t.id === 'f_path') return F4().path; return stageStars(t) > 0; }
+function guidePoint() {
+  if (!guide) return null;
+  const gw = guide.w || 1;
+  if (gw !== WORLD()) return targets.find((t) => t.id === (WORLD() === 1 ? 'gate' : WORLD() === 2 ? 'p_ship' : WORLD() === 3 ? 'c_ship' : 'f_ship'));
+  const tIn = IN(guide.x), pIn = IN(P.x);
+  if (tIn && !pIn) return doors.find((d) => d.id === (inSchool(guide.x, guide.z) ? 'schoolIn' : 'caveIn'));
+  if (!tIn && pIn) return doors.find((d) => d.id === (inSchool(P.x, P.z) ? 'schoolOut' : 'caveOut'));
+  if (tIn && pIn && inSchool(guide.x, guide.z) !== inSchool(P.x, P.z)) return doors.find((d) => d.id === (inSchool(P.x, P.z) ? 'schoolOut' : 'caveOut'));
+  return guide;
+}
+function makeArrow() {
+  arrow = grp(0, 0, 0); const m = { emissive: 0xffb020, emissiveIntensity: 0.5 };
+  box(arrow, 0, 0, -0.35, 0.28, 0.12, 0.9, 0xffcb59, false, m, true);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.7, 4), mat(0xffcb59, m, true)); tip.rotation.x = Math.PI / 2; tip.position.z = 0.45; arrow.add(tip);
+  arrow.visible = false;
+}
+function updateArrow(el) {
+  if (!arrow) return; const g = guidePoint();
+  if (!g || !active) { arrow.visible = false; return; }
+  const dx = g.x - P.x, dz = g.z - P.z, d = Math.hypot(dx, dz);
+  if (g === guide && d < 3) { toast(X(`Sampai di ${stageName(guide)}!`, `You reached ${stageName(guide)}!`)); guide = null; arrow.visible = false; updateHUD(); return; }
+  arrow.visible = true; arrow.position.set(P.x + dx / d * 1.6, P.y + 3.3 + Math.sin(el * 4) * 0.12, P.z + dz / d * 1.6); arrow.rotation.y = Math.atan2(dx, dz);
+}
+function openMap() {
+  let tab = 'island', view = WORLD(), sel = guide ? guide.id : null;
+  const CFG = {
+    1: { x0: -34, x1: 34, z0: -34, z1: 34, name: 'Emerald Forest' },
+    2: { x0: -331, x1: -239, z0: -28, z1: 34, name: 'Pirate Bay' },
+    3: { x0: 268, x1: 332, z0: -28, z1: 34, name: 'Crystal Cavern' },
+    4: { x0: -32, x1: 32, z0: FZ - 36, z1: FZ + 34, name: 'Frozen Peaks' }
+  };
+  const ISLES = [['Emerald Forest', '#8fd27f', '#5fa85e'], ['Pirate Bay', '#f3dfa2', '#d9bf7a'], ['Crystal Cavern', '#b2a6d1', '#8c7fb8'], ['Frozen Peaks', '#eef6fb', '#b9d3e6'], ['Ancient Ruins', '#e6c47e', '#c9a35a'], ['Future City', '#9fb6d8', '#7a93bd'], ['Royal Kingdom', '#d9c8ff', '#b3a0e6']];
+  const unlocked = (i) => i === 0 || (i === 1 && F().boss) || (i === 2 && F2().boss) || (i === 3 && F3().boss);
+  const worldStars = (i) => [starsTotal(), stars2Total(), stars3Total(), stars4Total()][i] || 0;
+  const bossOf = (v) => ({ 1: ['boss', F().boss, starsTotal()], 2: ['p_boss', F2().boss, stars2Total()], 3: ['c_boss', F3().boss, stars3Total()], 4: ['f_boss', F4().boss, stars4Total()] }[v]);
+  // ---------- atlas drawing kit ----------
+  const DEFS = `<defs><linearGradient id="kSea" x2="0" y2="1"><stop stop-color="#a5e2e8"/><stop offset="1" stop-color="#4faacb"/></linearGradient><linearGradient id="kNight" x2="0" y2="1"><stop stop-color="#5b5590"/><stop offset="1" stop-color="#26224a"/></linearGradient>
+    <linearGradient id="kGrass" x2="0" y2="1"><stop stop-color="#b6df86"/><stop offset="1" stop-color="#76b66a"/></linearGradient><linearGradient id="kSand" x2="0" y2="1"><stop stop-color="#f7e6b5"/><stop offset="1" stop-color="#e2c27e"/></linearGradient>
+    <linearGradient id="kStone" x2="0" y2="1"><stop stop-color="#8a83a8"/><stop offset="1" stop-color="#5f5884"/></linearGradient><linearGradient id="kSnow" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d3e6f2"/></linearGradient>
+    <filter id="kSh"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#24576a" flood-opacity=".25"/></filter></defs>`;
+  const waves = (light = '#fff') => { let a = ''; for (let i = 0; i < 30; i++) { const x = (i * 97) % 610 + 6, y = (i * 73) % 610 + 10; a += `<path d="M${x} ${y}q9 -5 18 0t18 0" fill="none" stroke="${light}" opacity=".26" stroke-width="3" stroke-linecap="round"/>`; } return a; };
+  const tx = (x, y, s, size = 14, color = '#254d4b', w = 800) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="${w}" fill="${color}">${s}</text>`;
+  const tree = (x, y, s = 1) => `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s})"><ellipse cy="8" rx="16" ry="6" fill="#447c55" opacity=".25"/><path d="M-4 0V-24H4V0Z" fill="#906442"/><path d="M-19 -12L0 -43L19 -12L0 -5Z" fill="#397e58"/><path d="M-15 -24L0 -51L15 -24L0 -18Z" fill="#67b96b"/><path d="M0 -51L15 -24L0 -18Z" fill="#4b9b61"/></g>`;
+  const spine = (x, y, s = 1) => `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s})"><ellipse cy="8" rx="16" ry="6" fill="#7aa0b8" opacity=".25"/><path d="M-4 0V-24H4V0Z" fill="#906442"/><path d="M-19 -12L0 -43L19 -12L0 -5Z" fill="#2f7f5a"/><path d="M-15 -24L0 -51L15 -24L0 -18Z" fill="#4fa274"/><path d="M-9 -37L0 -51L9 -37L0 -33Z M-14 -17L0 -38L14 -17L0 -13Z" fill="#fff" opacity=".9"/></g>`;
+  const palm = (x, y, s = 1) => `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s})"><ellipse cy="8" rx="14" ry="5" fill="#7a6a3a" opacity=".22"/><path d="M-3 4Q-6 -18 2 -38L6 -37Q0 -18 3 4Z" fill="#9a7048"/><path d="M3 -38Q-16 -46 -26 -32Q-12 -40 3 -36Z M3 -38Q22 -48 30 -30Q16 -40 3 -36Z M3 -38Q-4 -56 -16 -56Q-4 -48 3 -38Z M3 -38Q12 -56 24 -52Q12 -48 3 -38Z" fill="#4fae66"/></g>`;
+  const house = (x, y, c = '#ce805c', s = 1) => `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s})" filter="url(#kSh)"><path d="M-24 -10L4 -24L29 -9V20L0 34L-24 19Z" fill="#f1d6a4"/><path d="M0 3L29 -9V20L0 34Z" fill="#d2ad83"/><path d="M-32 -10L-8 -42L14 -46L37 -10L0 8Z" fill="${c}"/><path d="M-8 -42L0 8L37 -10L14 -46Z" fill="#000" opacity=".13"/><path d="M-14 9L-4 14V28L-14 23Z" fill="#805c45"/><path d="M9 9L20 4V15L9 20Z" fill="#73b7d3"/></g>`;
+  const mtn = (x, y, c = '#9292a7', s = 1, cap = '#f2f4ef') => `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s})"><path d="M-48 20L-13 -58L9 -37L27 -69L60 20L10 40Z" fill="${c}"/><path d="M27 -69L60 20L10 40L9 -37Z" fill="#000" opacity=".15"/><path d="M-13 -58L-26 -28L-5 -34L9 -37Z M27 -69L13 -35L30 -42L42 -29Z" fill="${cap}"/></g>`;
+  const volcano = (x, y, s = 1) => `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s})"><path d="M-60 24L-18 -50L18 -50L60 24L0 42Z" fill="#5a4a52"/><path d="M18 -50L60 24L0 42L4 -50Z" fill="#000" opacity=".18"/><path d="M-18 -50Q0 -60 18 -50Q0 -42 -18 -50Z" fill="#ff7a2a"/><path d="M-6 -48L-14 -20L-4 -30L2 -6L6 -34L12 -24L8 -48Z" fill="#ff8a3a" opacity=".9"/><path d="M-8 -64Q-14 -76 -4 -84M6 -64Q14 -78 4 -88" stroke="#c9c2cc" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/></g>`;
+  const crystalIc = (x, y, s = 1, c = '#4ee0bb', d = '#159eab') => `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s})"><path d="M0 -15L12 0L0 15L-12 0Z" fill="${c}" stroke="#205e68" stroke-width="3"/><path d="M0 -15V15L12 0Z" fill="${d}"/></g>`;
+  const chip = (x, y, t, dark) => { const w = t.length * 7.6 + 18; return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><rect x="${-w / 2}" y="-12" width="${w}" height="22" rx="11" fill="${dark ? '#26224a' : '#ffffff'}" opacity=".88"/>${tx(0, 4, esc(t), 12.5, dark ? '#e9e4ff' : '#254d4b')}</g>`; };
+  const land = (d, fill, stroke) => `<path d="${d}" fill="#b28d62" transform="translate(0 12)"/><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="8"/>`;
+  const rr = (x0, y0, x1, y1, r = 40) => `M${x0 + r} ${y0}L${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}L${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}Z`;
+  openSheet({
+    render() {
+      const isW = tab === 'world', pct = Math.round(([0, 1, 2, 3].reduce((a, i) => a + worldStars(i), 0)) / (39 * 7) * 100);
+      const head = `<div class="atlashead"><div><div class="atlaskick">KENSEI ISLAND</div><div class="atlastitle">${esc(X('ATLAS PETUALANGAN', 'ADVENTURE ATLAS'))}</div></div><button class="lang" data-a="close">${esc(X('Tutup', 'Close'))}</button></div>
+        <div class="atlastabs"><button class="${!isW ? 'on' : ''}" data-a="tab" data-v="island">🏝 ${esc(X('Pulau', 'Island'))}</button><button class="${isW ? 'on' : ''}" data-a="tab" data-v="world">🌍 ${esc(X('Dunia', 'World'))}</button></div>
+        <div class="atlasprog">${esc(isW ? X(`Kristal ${S.crystals}/7 · Petualangan ${pct}%`, `Crystals ${S.crystals}/7 · Adventure ${pct}%`) : `${CFG[view].name} · ★ ${worldStars(view - 1)}/39`)}</div>`;
+      if (isW) {
+        const pos = [[110, 470], [255, 540], [400, 470], [520, 330], [420, 175], [240, 140], [150, 290]];
+        let svg = `<rect width="640" height="640" fill="url(#kSea)"/>${waves()}`;
+        svg += `<path d="M${pos.map((p) => p.join(' ')).join(' L')}" fill="none" stroke="#fff9dc" stroke-width="7" stroke-dasharray="3 16" stroke-linecap="round"/>`;
+        const icon = (i, x, y) => [
+          () => tree(x - 22, y + 4, 0.7) + tree(x + 4, y - 2, 0.85) + house(x + 30, y + 8, '#ce805c', 0.45),
+          () => palm(x - 26, y + 6, 0.8) + `<g transform="translate(${x + 14} ${y + 4})"><path d="M-26 0H26L18 14H-18Z" fill="#8a5a34"/><path d="M0 -40V0" stroke="#5a3a24" stroke-width="4"/><path d="M2 -38L24 -10H2Z" fill="#fff"/><path d="M-2 -34L-20 -10H-2Z" fill="#f1e6c8"/></g>`,
+          () => mtn(x - 6, y + 6, '#7a6fa6', 0.55, '#c9c1e8') + crystalIc(x + 26, y + 6, 0.9, '#b48cff', '#7a5ad8') + crystalIc(x - 32, y + 10, 0.7),
+          () => mtn(x - 10, y + 8, '#a9c6dc', 0.6, '#ffffff') + volcano(x + 30, y + 10, 0.42),
+          () => `<g transform="translate(${x} ${y + 8})"><path d="M-44 10L-22 -26L0 10Z" fill="#e2b866"/><path d="M-22 -26L0 10L-14 10Z" fill="#000" opacity=".15"/><path d="M-4 10L22 -34L48 10Z" fill="#d8aa52"/><path d="M22 -34L48 10L30 10Z" fill="#000" opacity=".15"/></g>`,
+          () => `<g transform="translate(${x} ${y + 10})">${[[-34, 26, '#7a93bd'], [-14, 44, '#5d77a6'], [8, 34, '#8fa9d6'], [28, 20, '#6b86b8']].map(([dx, h, c]) => `<rect x="${dx}" y="${-h}" width="17" height="${h}" fill="${c}"/><rect x="${dx + 4}" y="${-h + 6}" width="9" height="3" fill="#cfe9ff"/>`).join('')}</g>`,
+          () => `<g transform="translate(${x} ${y + 10})"><rect x="-30" y="-26" width="60" height="26" fill="#efe8ff"/><rect x="-40" y="-40" width="16" height="40" fill="#d9c8ff"/><rect x="24" y="-40" width="16" height="40" fill="#d9c8ff"/><path d="M-44 -40L-32 -56L-20 -40Z M20 -40L32 -56L44 -40Z" fill="#8a6ad8"/><rect x="-7" y="-14" width="14" height="14" rx="7" fill="#8a6a4a"/><path d="M-10 -26L0 -40L10 -26" fill="#ffd36b"/></g>`
+        ][i]();
+        svg += ISLES.map(([n, c, edge], i) => {
+          const [x, y] = pos[i], on = unlocked(i), here = WORLD() === i + 1;
+          const blob = `M${x - 70} ${y}Q${x - 72} ${y - 44} ${x - 20} ${y - 46}Q${x + 30} ${y - 54} ${x + 64} ${y - 26}Q${x + 82} ${y + 4} ${x + 52} ${y + 30}Q${x} ${y + 46} ${x - 44} ${y + 32}Q${x - 70} ${y + 24} ${x - 70} ${y}Z`;
+          const card = `<g transform="translate(${x} ${y + 62})"><rect x="-70" y="-16" width="140" height="40" rx="12" fill="${here ? '#174b53' : '#ffffff'}" opacity="${on ? 0.95 : 0.8}" filter="url(#kSh)"/>${tx(0, 0, `${i + 1}. ${esc(n)}`, 12.5, here ? '#ffffff' : '#254d4b', 900)}${tx(0, 16, on ? esc(`★ ${worldStars(i)}/39${here ? X(' · Kamu di sini', ' · You are here') : ''}`) : `🔒 ${esc(X('Terkunci', 'Locked'))}`, 11, here ? '#ffd36b' : '#5d7385')}</g>`;
+          return `<g data-a="isle" data-v="${i}" style="cursor:pointer" opacity="${on ? 1 : 0.62}"><path d="${blob}" fill="#b28d62" transform="translate(0 10)"/><path d="${blob}" fill="${on ? c : '#c9d2dc'}" stroke="${here ? '#ffd36b' : on ? edge : '#aab4bf'}" stroke-width="${here ? 8 : 5}"/>${on ? icon(i, x, y) : tx(x, y + 10, '🔒', 30)}${S.crystals > i ? crystalIc(x + 58, y - 40, 0.9) : ''}${here ? `<g transform="translate(${x - 58} ${y - 44})"><circle r="15" fill="#fff"/><path d="M0 -10L8 8L0 3L-8 8Z" fill="#e74e80"/></g>` : ''}${card}</g>`;
+        }).join('');
+        return `${head}<svg class="atlas" viewBox="0 0 640 640" role="img" aria-label="${esc(X('Peta dunia', 'World map'))}">${DEFS}${svg}</svg>
+          <div class="atlasdet">${esc(X('Bingkai emas = posisimu. Ketuk pulau yang terbuka untuk melihat petanya. Kalahkan bos untuk membuka pulau berikutnya.', 'Gold frame = where you are. Tap an unlocked island to view its map. Beat the boss to unlock the next island.'))}</div>`;
+      }
+      const c = CFG[view], SC = 560 / Math.max(c.x1 - c.x0, c.z1 - c.z0), ox = 40 + (560 - (c.x1 - c.x0) * SC) / 2, oy = 40 + (560 - (c.z1 - c.z0) * SC) / 2;
+      const sx = (x) => ox + (x - c.x0) * SC, sy = (z) => oy + (z - c.z0) * SC;
+      const R2 = (x0, z0, x1, z1, r = 40) => rr(sx(x0), sy(z0), sx(x1), sy(z1), r);
+      const band = (x0, z0, x1, z1, fill, extra = '') => `<rect x="${sx(x0).toFixed(1)}" y="${sy(z0).toFixed(1)}" width="${((x1 - x0) * SC).toFixed(1)}" height="${((z1 - z0) * SC).toFixed(1)}" fill="${fill}" ${extra}/>`;
+      const dark = view === 3;
+      let svg = `<rect width="640" height="640" fill="url(#${dark ? 'kNight' : 'kSea'})"/>${waves(dark ? '#b8b0ff' : '#fff')}`;
+      if (view === 1) {
+        const f = F();
+        svg += land(R2(-32, -32, 32, 32, 46), 'url(#kGrass)', '#d9e9a0');
+        svg += band(-32, 0, 32, 10, '#5bbad5', 'stroke="#a8e4e2" stroke-width="5"') + band(-28.6, -18, -25.4, 0, '#60bed7');
+        svg += `<path d="M${sx(0)} ${sy(31)}L${sx(0)} ${sy(14)}Q${sx(-6)} ${sy(-6)} ${sx(-6)} ${sy(-20)}" fill="none" stroke="#e9d4a2" stroke-width="16" stroke-linecap="round"/>`;
+        if (f.bridge) svg += band(-15.5, -1, -12.5, 11, '#966944'); if (f.path) svg += band(10, 0.5, 14, 9.5, '#d3d0e0', 'opacity=".9" rx="4"');
+        svg += mtn(sx(-27), sy(-22), '#a8a39a', 0.9) + mtn(sx(21), sy(-21), '#9292a7', 1.15);
+        [[-20, -12], [-12, -18], [4, -14], [10, -6], [-22, -4], [26, -6], [-28, 14], [28, 26], [-4, -26], [16, 14]].forEach(([x, z]) => { svg += tree(sx(x), sy(z), 0.62); });
+        [[-17, 24.5, '#6a9ad8'], [18, 24.5, '#d88a6a'], [-6, 28.5, '#c97a5a'], [7, 28.5, '#5aa070'], [-26, 22, '#8a6ab0']].forEach(([x, z, cc]) => { svg += house(sx(x), sy(z), cc, 0.62); });
+        svg += chip(sx(-26.5), sy(-29.5), X('Tebing', 'Cliff')) + chip(sx(22), sy(-29.5), X('Gunung Gua', 'Cave Mountain')) + chip(sx(-4), sy(-9), X('Hutan Utara', 'North Woods')) + chip(sx(20), sy(5), X('Sungai', 'River')) + chip(sx(0), sy(33.5), X('Desa', 'Village'));
+      } else if (view === 2) {
+        const f = F2();
+        svg += land(R2(-328, -24, -272, 24, 40), 'url(#kSand)', '#fff1c7') + land(R2(-262, -16, -242, 4, 26), 'url(#kSand)', '#fff1c7');
+        svg += band(-303, 24, -297, 32, '#c89660');
+        if (f.sail) svg += band(-273, -7.4, -261, -4.6, '#966944');
+        [[-322, -10], [-312, -20], [-288, -14], [-276, 8], [-326, 10], [-252, -12], [-246, 0]].forEach(([x, z]) => { svg += palm(sx(x), sy(z), 0.7); });
+        [[-318, 16, '#3f8fd8'], [-280, 20, '#d88a6a'], [-327, 2, '#5aa070']].forEach(([x, z, cc]) => { svg += house(sx(x), sy(z), cc, 0.6); });
+        svg += `<g transform="translate(${sx(-252).toFixed(0)} ${sy(-6).toFixed(0)})"><circle r="16" fill="#efe6d2" stroke="#8a7a62" stroke-width="3"/><circle cx="-6" cy="-3" r="4" fill="#4a3a2a"/><circle cx="6" cy="-3" r="4" fill="#4a3a2a"/></g>`;
+        svg += chip(sx(-300), sy(21), X('Pelabuhan', 'Harbour')) + chip(sx(-252), sy(7.5), X('Pulau Tengkorak', 'Skull Isle')) + chip(sx(-300), sy(-21), X('Pantai Karang', 'Coral Beach'));
+      } else if (view === 3) {
+        const f = F3();
+        svg += land(R2(272, -24, 328, 24, 40), 'url(#kStone)', '#a99fd0') + band(297, 24, 303, 31, '#8a6a4a');
+        svg += band(296, -16, 314, -8, '#4fa3d8', 'rx="10" stroke="#9fd8f2" stroke-width="4"');
+        svg += band(272, -16.6, 296, -15.4, '#3e3858') + band(314, -16.6, 328, -15.4, '#3e3858');
+        if (f.door) svg += band(268, -8, 272, 4, '#4a4466', 'rx="4"'); if (f.path) svg += band(303, -16, 307, -8, '#d3d0e0', 'opacity=".85"');
+        svg += mtn(sx(281), sy(-18), '#6a608f', 0.8, '#c9c1e8') + mtn(sx(321), sy(-20), '#6a608f', 0.75, '#c9c1e8');
+        [[278, 6, '#b48cff', '#7a5ad8'], [322, 4], [290, -2, '#ff9ad5', '#d85aa8'], [318, 18, '#b48cff', '#7a5ad8'], [284, 18]].forEach(([x, z, a, b]) => { svg += crystalIc(sx(x), sy(z), 0.75, a, b); });
+        [[288, 17, '#d88a6a'], [312, 17, '#5aa070']].forEach(([x, z, cc]) => { svg += house(sx(x), sy(z), cc, 0.55); });
+        svg += chip(sx(300), sy(22.5), X('Kemah', 'Camp'), true) + chip(sx(305), sy(-5), X('Danau', 'Lake'), true) + chip(sx(300), sy(-25), X('Mesin Kristal', 'Crystal Engine'), true) + chip(sx(270), sy(-10.5), X('Lorong', 'Tunnel'), true);
+      } else {
+        const f = F4();
+        svg += land(R2(-28, FZ - 24, 6, FZ + 24, 44), 'url(#kSnow)', '#ffffff') + land(R2(14, FZ - 24, 28, FZ + 24, 30), '#6a5a62', '#8a7a82');
+        svg += band(6, FZ - 24, 14, FZ + 24, '#ff7a2a', 'stroke="#ffb36b" stroke-width="4"') + band(-3, FZ + 24, 3, FZ + 31, '#c89660');
+        if (f.path) svg += band(6.2, FZ - 2, 13.8, FZ + 2, '#4a4048', 'rx="4"');
+        if (f.door) svg += band(-6, FZ - 34, 6, FZ - 23.6, '#cfeefb', 'rx="10" stroke="#ffffff" stroke-width="5"');
+        svg += band(-13, FZ - 2, -3, FZ + 6, '#bfe6f7', 'rx="10" stroke="#e8f8ff" stroke-width="4"');
+        svg += mtn(sx(-20), sy(FZ - 17), '#a9c6dc', 1.05, '#ffffff') + mtn(sx(-8), sy(FZ - 19), '#b9d3e6', 0.7, '#ffffff') + volcano(sx(21), sy(FZ - 12), 0.95);
+        svg += `<path d="M${sx(-22)} ${sy(FZ - 4)}L${sx(-22)} ${sy(FZ - 13)}" stroke="#2c2f45" stroke-width="3" stroke-dasharray="6 4"/>`;
+        [[-26, FZ + 22], [-27, FZ - 2], [-4, FZ - 18], [3, FZ - 20], [-26, FZ + 14], [4, FZ + 14], [-12, FZ - 8], [2, FZ - 6]].forEach(([x, z]) => { svg += spine(sx(x), sy(z), 0.6); });
+        [[-16, FZ + 17, '#d96b6b'], [-24, FZ + 8, '#3f8fd8'], [-2, FZ + 22.5, '#5aa070']].forEach(([x, z, cc]) => { svg += house(sx(x), sy(z), cc, 0.6); });
+        svg += chip(sx(-12), sy(FZ + 27), X('Desa Salju', 'Snow Village')) + chip(sx(-18), sy(FZ - 26), X('Puncak Salju', 'Snow Peaks')) + chip(sx(21), sy(FZ - 26), 'Thunder Volcano', true) + chip(sx(10), sy(FZ + 17), X('Sungai Lava', 'Lava River'), true) + chip(sx(0), sy(FZ - 35.5), X('Gua Es', 'Ice Cave'));
+      }
+      // side quest items (crystal diamonds)
+      const side = [];
+      if (view === 1) { const f = F(); if (f.gemsQ === 1) NPC.gems.forEach((g) => { if (!f.gems.includes(g.k) && !IN(g.x)) side.push([g.x, g.z, '#4ee0bb', '#159eab']); }); if (f.chicksQ === 1) NPC.chicks.forEach((ch) => { if (!f.chicks.includes(ch.k)) side.push([ch.x, ch.z, '#ffe08a', '#e0b040']); }); }
+      else if (view === 2) { const f = F2(); if (f.shellsQ === 1) PB.shells.forEach((sh) => { if (!f.shells.includes(sh.k)) side.push([sh.x, sh.z, '#ffb3c7', '#e07a9a']); }); }
+      else if (view === 3) { const f = F3(); if (f.coresQ === 1) CV.cores.forEach((co) => { if (!f.cores.includes(co.k)) side.push([co.x, co.z, '#7de0f0', '#3fa8c8']); }); }
+      else { const f = F4(); if (f.pengQ === 1) FP.peng.forEach((pg) => { if (!f.peng.includes(pg.k)) side.push([pg.x, pg.z, '#dff3ff', '#8fc6e6']); }); }
+      svg += side.map(([x, z, a, b]) => crystalIc(sx(x), sy(z), 0.8, a, b)).join('');
+      // stage pins, pushed apart so numbers never overlap
+      const wTs = targets.filter((t) => t.num && (t.w || 1) === view);
+      const outdoor = wTs.filter((t) => !IN(t.x)), indoor = wTs.filter((t) => IN(t.x));
+      const pts = outdoor.map((t) => ({ t, x: sx(t.x), y: sy(t.z) }));
+      for (let it = 0; it < 50; it++) for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { const dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y, d = Math.hypot(dx, dy) || 0.01; if (d < 38) { const push = (38 - d) / 2, ux = dx / d, uy = dy / d; pts[i].x -= ux * push; pts[i].y -= uy * push; pts[j].x += ux * push; pts[j].y += uy * push; } }
+      pts.forEach((p) => { p.x = Math.max(20, Math.min(620, p.x)); p.y = Math.max(20, Math.min(620, p.y)); });
+      const fillOf = (t) => { const st = stageStars(t), done = stageDone(t); return !done ? '#ffd36b' : st >= 3 ? '#5cc47e' : '#fff0c9'; };
+      svg += pts.map(({ t, x, y }) => `<g data-a="sel" data-v="${t.id}" style="cursor:pointer" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="17" fill="${fillOf(t)}" stroke="${sel === t.id ? '#e74e80' : '#264c55'}" stroke-width="${sel === t.id ? 5 : 3}" filter="url(#kSh)"/>${tx(0, 5, t.num, 15, '#254d4b', 900)}${stageDone(t) && stageStars(t) >= 3 ? tx(13, -11, '★', 13, '#f2b33d', 900) : ''}</g>`).join('');
+      const [bid, bossDone, bossStars] = bossOf(view); const bt = targets.find((t) => t.id === bid);
+      svg += `<g data-a="sel" data-v="${bt.id}" style="cursor:pointer" transform="translate(${sx(bt.x).toFixed(1)} ${sy(bt.z).toFixed(1)})"><rect x="-19" y="-19" width="38" height="38" rx="10" fill="${bossDone ? '#5cc47e' : bossStars >= BOSS_STARS ? '#ffd36b' : '#d5dce8'}" stroke="${sel === bt.id ? '#e74e80' : '#264c55'}" stroke-width="${sel === bt.id ? 5 : 3}" filter="url(#kSh)"/>${tx(0, 6, 'B', 17, '#254d4b', 900)}</g>`;
+      if (WORLD() === view) { const me = IN(P.x) ? mapPos({ x: P.x, z: P.z }) : { x: P.x, z: P.z }; svg += `<g transform="translate(${sx(me.x).toFixed(1)} ${sy(me.z).toFixed(1)})"><circle r="19" fill="#fff" opacity=".95" filter="url(#kSh)"/><g transform="rotate(${(-P.rot * 180 / Math.PI + 180).toFixed(0)})"><path d="M0 -13L9 10L0 5L-9 10Z" fill="#e74e80"/></g></g>`; }
+      const inset = indoor.length ? `<span class="lbl">${esc(X('Di dalam ruangan', 'Indoors'))}</span><div class="swrow">${indoor.map((t) => `<button class="pick ${sel === t.id ? 'sel' : ''}" data-a="sel" data-v="${t.id}" style="background:${fillOf(t)}">${t.num}. ${esc(stageName(t))} · ${esc(t.z > 20 ? X('Gua', 'Cave') : X('Sekolah', 'School'))}</button>`).join('')}</div>` : '';
+      let det = `<div class="atlasdet">${esc(X('Ketuk nomor untuk melihat misinya dan memasang panah penunjuk jalan.', 'Tap a number to see the mission and set a guide arrow.'))}</div>`;
+      const t = sel && targets.find((o) => o.id === sel);
+      if (t && (t.w || 1) === view) {
+        const isBoss = /boss$/.test(t.id), st = stageStars(t), done = isBoss ? bossDone : stageDone(t);
+        const status = isBoss ? (bossDone ? X('Sudah dikalahkan', 'Defeated') : bossStars >= BOSS_STARS ? X('Siap ditantang!', 'Ready to challenge!') : X(`Butuh ${BOSS_STARS}★ (sekarang ${bossStars})`, `Needs ${BOSS_STARS}★ (now ${bossStars})`)) : !done ? X('Belum dimainkan', 'Not played yet') : st >= 3 ? X('Sempurna', 'Perfect') : X('Ulangi untuk menambah bintang', 'Replay to earn more stars');
+        const rematch = /^([pcf]_)?m[123]$/.test(t.id) && done && st < 3;
+        det = `<div class="atlasdet"><div class="li" style="flex-wrap:wrap;background:transparent;padding:0"><b>${t.num ? t.num + '. ' : ''}${esc(stageName(t))}</b><span class="n" style="color:#f2b33d">${isBoss ? '' : starStr(st)}</span><div style="width:100%;font-size:13px;color:#5d7385">${esc(status)}</div></div></div>
+          <button class="primary" data-a="guide" data-v="${t.id}">${esc(X('Tunjukkan jalan', 'Show me the way'))}</button>${rematch ? `<button class="secondary" data-a="rematch" data-v="${t.id}">${esc(X('Duel ulang untuk bintang', 'Rematch for stars'))}</button>` : ''}`;
+      }
+      const need = wTs.filter((o) => stageStars(o) < 3).sort((a2, b2) => a2.num - b2.num);
+      const list = `<span class="lbl">${esc(X('Tahap yang belum 3★', 'Stages below 3★'))} (${need.length})</span><div class="swrow">${need.map((o) => `<button class="pick ${sel === o.id ? 'sel' : ''}" data-a="sel" data-v="${o.id}">${o.num}. ${starStr(stageStars(o))}</button>`).join('') || `<span class="note">${esc(X('Semua sempurna!', 'All perfect!'))}</span>`}</div>`;
+      return `${head}<svg class="atlas" viewBox="0 0 640 640" role="img" aria-label="${esc(X('Peta pulau', 'Island map'))}">${DEFS}${svg}</svg>
+        <div class="atlaslegend"><span><i style="background:#ffd36b"></i>${esc(X('belum', 'not yet'))}</span><span><i style="background:#fff0c9"></i>${esc(X('belum 3★', 'below 3★'))}</span><span><i style="background:#5cc47e"></i>3★</span><span><i class="dia"></i>${esc(X('barang misi', 'quest item'))}</span><span><i class="bx">B</i>${esc(X('bos', 'boss'))}</span><span><i style="background:#e74e80"></i>${esc(X('kamu', 'you'))}</span></div>
+        ${inset}${det}${list}`;
+    },
+    on(a, v) {
+      if (a === 'close') return closeSheet();
+      if (a === 'tab') { tab = v; renderSheet(); return; }
+      if (a === 'isle') { const i = +v; if (i <= 3 && unlocked(i)) { view = i + 1; tab = 'island'; sel = null; renderSheet(); } else toast(i > 3 ? X('Pulau ini hadir di versi berikutnya.', 'This island arrives in a later version.') : X('Pulau ini masih terkunci. Kalahkan bos pulau sebelumnya.', 'This island is still locked. Beat the previous boss.')); return; }
+      if (a === 'sel') { sel = v; renderSheet(); return; }
+      if (a === 'guide') { guide = targets.find((o) => o.id === v); closeSheet(); toast(X('Ikuti panah emas!', 'Follow the golden arrow!')); return; }
+      if (a === 'rematch') { closeSheet(); setTimeout(() => startDuel(v), 50); }
+    }
+  });
+}
+
+/* ================= daily missions, streak, badges ================= */
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const MISSIONS = {
+  correct: [['Jawab 10 soal benar di percobaan pertama', 'Answer 10 questions right on the first try'], 10],
+  stage: [['Selesaikan 2 tahap', 'Finish 2 stages'], 2],
+  duel: [['Menangkan 1 duel', 'Win 1 duel'], 1],
+  combo: [['Capai combo 5', 'Reach a combo of 5'], 5],
+  chest: [['Buka 2 peti', 'Open 2 chests'], 2],
+  puzzle: [['Selesaikan 1 teka-teki (jembatan, kode, pasar, peta, muatan, berlayar)', 'Solve 1 puzzle (bridge, code, market, map, cargo, sailing)'], 1]
+};
+function dailyEnsure() {
+  if (!S.name) return; const t = todayStr();
+  if (!S.daily || S.daily.date !== t) {
+    const y = new Date(); y.setDate(y.getDate() - 1); const ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+    if (S.streak.last !== t) { S.streak.count = S.streak.last === ys ? S.streak.count + 1 : 1; S.streak.last = t; }
+    S.daily = { date: t, list: shuffle(Object.keys(MISSIONS)).slice(0, 3).map((id) => ({ id, prog: 0 })), claimed: false };
+    save();
+  }
+}
+function dailyHit(id, n = 1) { if (!S.daily) return; const m = S.daily.list.find((x) => x.id === id); if (m && m.prog < MISSIONS[id][1]) { m.prog = Math.min(MISSIONS[id][1], m.prog + n); if (m.prog === MISSIONS[id][1]) setTimeout(() => toast(X('Misi harian selesai!', 'Daily mission complete!')), 900); } }
+function dailyMax(id, v) { if (!S.daily) return; const m = S.daily.list.find((x) => x.id === id); if (m) m.prog = Math.min(MISSIONS[id][1], Math.max(m.prog, v)); }
+const BADGES = [
+  ['first', ['Langkah Pertama', 'First Steps'], ['Dapat bintang pertama', 'Earn your first star'], () => starsTotal() + stars2Total() > 0],
+  ['math', ['Math Master', 'Math Master'], ['30 soal hitung benar', '30 maths questions right'], () => S.mastery.hitung[0] >= 30],
+  ['word', ['Word Wizard', 'Word Wizard'], ['30 soal bahasa benar', '30 language questions right'], () => S.mastery.kata[0] >= 30],
+  ['nature', ['Knowledge Explorer', 'Knowledge Explorer'], ['30 soal IPAS & umum benar', '30 science questions right'], () => S.mastery.alam[0] >= 30],
+  ['logic', ['Logic Detective', 'Logic Detective'], ['30 soal logika benar', '30 logic questions right'], () => S.mastery.logika[0] >= 30],
+  ['combo10', ['Combo 10', 'Combo 10'], ['10 benar beruntun', '10 right in a row'], () => S.best >= 10],
+  ['forest', ['Pahlawan Hutan', 'Forest Hero'], ['Kalahkan Old Root', 'Defeat Old Root'], () => F().boss],
+  ['sea', ['Kapten Laut', 'Sea Captain'], ['Kalahkan Captain Fog', 'Defeat Captain Fog'], () => F2().boss],
+  ['cavern', ['Penakluk Gua', 'Cavern Conqueror'], ['Kalahkan Gemlord Vex', 'Defeat Gemlord Vex'], () => F3().boss],
+  ['frost', ['Penjinak Badai', 'Storm Tamer'], ['Kalahkan Blizzard Wyrm', 'Defeat Blizzard Wyrm'], () => F4().boss],
+  ['evolve', ['Evolusi!', 'Evolution!'], ['Peliharaan mencapai bentuk akhir', 'A pet reaches its final form'], () => petLevel() >= 3],
+  ['stars50', ['Kolektor Bintang', 'Star Collector'], ['Kumpulkan 50 bintang', 'Collect 50 stars'], () => starsTotal() + stars2Total() + stars3Total() + stars4Total() >= 50],
+  ['treasure', ['Pemburu Harta', 'Treasure Hunter'], ['Temukan 4 peti rahasia', 'Find 4 secret chests'], () => F().secrets.length + F2().secrets.length + F3().secrets.length + F4().secrets.length >= 4],
+  ['streak3', ['3 Hari Beruntun', '3-Day Streak'], ['Main 3 hari berturut-turut', 'Play 3 days in a row'], () => S.streak.count >= 3],
+  ['streak7', ['7 Hari Beruntun', '7-Day Streak'], ['Main 7 hari berturut-turut', 'Play 7 days in a row'], () => S.streak.count >= 7],
+  ['pets', ['Sahabat Hewan', 'Pet Friend'], ['Punya 4 peliharaan', 'Own 4 pets'], () => S.owned.pets.length >= 4],
+  ['rich', ['Saudagar', 'Merchant'], ['Kumpulkan total 1.000 koin', 'Earn 1,000 coins in total'], () => (S.earned || 0) >= 1000],
+  ['perfect', ['Sempurna', 'Perfect World'], ['39 bintang di satu pulau', '39 stars on one island'], () => [starsTotal(), stars2Total(), stars3Total(), stars4Total()].includes(39)],
+  ['royal', ['Royal Champion', 'Royal Champion'], ['Kumpulkan 7 kristal', 'Collect all 7 crystals'], () => S.crystals >= 7]
+];
+function checkBadges() { if (!S.name) return; let got = null; BADGES.forEach(([id, n, , test]) => { try { if (!S.badges.includes(id) && test()) { S.badges.push(id); got = n; } } catch (e) { /* not ready */ } }); if (got) { save(); setTimeout(() => toast(X(`Lencana baru: ${got[0]}!`, `New badge: ${got[1]}!`)), 1400); } }
+
+/* ================= shop, bag, profile, review, menu ================= */
+function openShop() {
+  let tab = 'hats';
+  openSheet({
+    render() {
+      const rows = tab === 'hats' ? Object.entries(HATS).map(([k, [n0, p]]) => { const n = nm(n0); const own = S.owned.hats.includes(k); return `<div class="sitem"><b>${esc(n)}</b><small style="display:block;color:#8a6ad8">${esc(EVO[k] ? '→ ' + nm(EVO[k][1]) + ' → ' + nm(EVO[k][2]) : '')}</small><small>${own ? (S.hat === k ? X('Sedang dipakai', 'Wearing') : X('Sudah punya', 'Owned')) : `${p} ${X('koin', 'coins')}`}</small><button class="${own ? 'own' : ''}" data-a="${own ? 'wear' : 'buyhat'}" data-v="${k}" ${!own && S.coins < p ? 'disabled' : ''}>${esc(own ? (S.hat === k ? X('Lepas', 'Remove') : X('Pakai', 'Wear')) : X('Beli', 'Buy'))}</button></div>`; })
+        : tab === 'pets' ? Object.entries(PETS).map(([k, [n0, p]]) => { const n = nm(n0); const own = S.owned.pets.includes(k) || STARTER.includes(k); return `<div class="sitem"><b>${esc(n)}</b><small>${own ? (S.pet === k ? X('Ikut berpetualang', 'Following you') : X('Sudah punya', 'Owned')) : `${p} ${X('koin', 'coins')}`}</small><button class="${own ? 'own' : ''}" data-a="${own ? 'petuse' : 'buypet'}" data-v="${k}" ${!own && S.coins < p ? 'disabled' : ''}>${esc(own ? X('Ajak', 'Bring') : X('Beli', 'Buy'))}</button></div>`; })
+        : Object.entries(ITEMS).map(([k, [n0, p, d0]]) => { const n = nm(n0), d = nm(d0); return `<div class="sitem"><b>${esc(n)} · x${S.inv[k]}</b><small>${esc(d)} · ${p} ${esc(X('koin', 'coins'))}</small><button data-a="buyitem" data-v="${k}" ${S.coins < p ? 'disabled' : ''}>${esc(X('Beli', 'Buy'))}</button></div>`; });
+      return `${who('Mr. Ben', X('Toko desa · koin kamu: ', 'Village shop · your coins: ') + S.coins, '#4f86e8')}
+        <div class="tabs">${[['hats', X('Topi', 'Hats')], ['pets', X('Peliharaan', 'Pets')], ['items', X('Bantuan', 'Helpers')]].map(([k, n]) => `<button class="tab ${tab === k ? 'sel' : ''}" data-a="tab" data-v="${k}">${esc(n)}</button>`).join('')}</div>
+        <div class="shop">${rows.join('')}</div><p class="note">${esc(X('Koin hanya dari menjawab, misi, dan peti. Tidak ada pembelian dengan uang sungguhan.', 'Coins only come from answers, quests and chests. No real-money purchases.'))}</p><button class="secondary" data-a="close">${esc(X('Tutup', 'Close'))}</button>`;
+    },
+    on(a, v) {
+      if (a === 'tab') tab = v;
+      if (a === 'buyhat' && S.coins >= HATS[v][1]) { S.coins -= HATS[v][1]; S.owned.hats.push(v); S.hat = v; makePlayer(); }
+      if (a === 'wear') { S.hat = S.hat === v ? 'default' : v; makePlayer(); }
+      if (a === 'buypet' && S.coins >= PETS[v][1]) { S.coins -= PETS[v][1]; S.owned.pets.push(v); S.pet = v; makePet(); }
+      if (a === 'petuse') { S.pet = v; if (!S.owned.pets.includes(v)) S.owned.pets.push(v); makePet(); }
+      if (a === 'buyitem' && S.coins >= ITEMS[v][1]) { S.coins -= ITEMS[v][1]; S.inv[v]++; }
+      if (a === 'close') return closeSheet();
+      save(); renderSheet(); updateHUD();
+    }
+  });
+}
+function openBag() {
+  openSheet({
+    render() {
+      const f = F();
+      const li = (n, val) => `<div class="li">${esc(n)}<span class="n">${esc(val)}</span></div>`;
+      return `<div class="eyebrow">${esc(X('Tas petualang', 'Adventure bag'))}</div><div class="h2">${esc(S.name)}</div>
+        <div class="list">${li(X('Kristal Pengetahuan', 'Knowledge Crystals'), `${S.crystals}/7`)}${li(X('Zamrud Bercahaya', 'Glowing Emeralds'), `${f.gems.length}/3`)}${li(X('Anak ayam Lily', "Lily's chicks"), `${f.chicks.length}/4`)}${li(X('Peti rahasia', 'Secret chests'), `${f.secrets.length}/2`)}
+        ${Object.entries(ITEMS).map(([k, [n]]) => li(nm(n), 'x' + S.inv[k])).join('')}</div>
+        <span class="lbl">${esc(X('Peliharaan', 'Pet'))}: ${esc(petName())} · ${esc(X('Tahap', 'Stage'))} ${petLevel()}/3 ${petLevel() < 3 ? `(${S.petXp || 0}/${petLevel() === 1 ? 300 : 900} XP ${esc(X('untuk berevolusi', 'to evolve'))})` : esc(X('· bentuk akhir', '· final form'))}</span><div class="swrow">${S.owned.pets.map((p) => `<button class="pick ${S.pet === p ? 'sel' : ''}" data-a="pet" data-v="${p}">${esc(nm(PETS[p][0]))}</button>`).join('')}</div>
+        <span class="lbl">${esc(X('Topi', 'Hat'))}</span><div class="swrow"><button class="pick ${S.hat === 'default' ? 'sel' : ''}" data-a="hat" data-v="default">${esc(X('Bawaan', 'Default'))}</button><button class="pick ${S.hat === 'none' ? 'sel' : ''}" data-a="hat" data-v="none">${esc(X('Tanpa topi', 'None'))}</button>${S.owned.hats.map((h) => `<button class="pick ${S.hat === h ? 'sel' : ''}" data-a="hat" data-v="${h}">${esc(nm(HATS[h][0]))}</button>`).join('')}</div>
+        <button class="primary" data-a="close">${esc(X('Tutup', 'Close'))}</button>`;
+    },
+    on(a, v) { if (a === 'pet') { S.pet = v; makePet(); } if (a === 'hat') { S.hat = v; makePlayer(); } if (a === 'close') return closeSheet(); save(); renderSheet(); }
+  });
+}
+function openProfile(startTab = 'card') {
+  let tab = startTab; dailyEnsure();
+  openSheet({
+    render() {
+      const lv = levelOf(S.xp);
+      const tabs = `<div class="tabs">${[['card', X('Kartu', 'Card')], ['daily', X('Misi Harian', 'Daily')], ['badges', X('Lencana', 'Badges')]].map(([k, n]) => `<button class="tab ${tab === k ? 'sel' : ''}" data-a="tab" data-v="${k}">${esc(n)}</button>`).join('')}</div>`;
+      const head = `<div class="toprow"><div><div class="eyebrow">${esc(X('Kartu petualang', 'Hero card'))}</div><div class="h2">${esc(S.name)} · Level ${lv}</div></div><button class="lang" data-a="close">${esc(X('Tutup', 'Close'))}</button></div>${tabs}`;
+      if (tab === 'daily') {
+        const d = S.daily, all = d && d.list.every((m) => m.prog >= MISSIONS[m.id][1]);
+        return `${head}<p class="sub">${esc(X(`Main beruntun: ${S.streak.count} hari`, `Streak: ${S.streak.count} day(s)`))}</p><div class="list">${d ? d.list.map((m) => { const [n, goal] = MISSIONS[m.id]; return `<div class="li" style="flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:60%">${esc(nm(n))}</span><span class="n">${m.prog}/${goal}</span><div class="meter" style="flex-basis:100%"><i style="width:${m.prog / goal * 100}%"></i></div></div>`; }).join('') : ''}</div>
+          <button class="primary" data-a="claim" ${all && !d.claimed ? '' : 'disabled'}>${esc(d && d.claimed ? X('Peti harian sudah diambil', 'Daily chest claimed') : X('Ambil peti harian (+50 koin & bantuan)', 'Claim daily chest (+50 coins & a helper)'))}</button><p class="note">${esc(X('Misi baru muncul setiap hari.', 'New missions every day.'))}</p>`;
+      }
+      if (tab === 'badges') {
+        return `${head}<p class="sub">${esc(X(`${S.badges.length} dari ${BADGES.length} lencana`, `${S.badges.length} of ${BADGES.length} badges`))}</p><div class="badges">${BADGES.map(([id, n, d]) => { const got = S.badges.includes(id); return `<div class="badge ${got ? 'got' : ''}"><div class="medal">${got ? '★' : '?'}</div><b>${esc(nm(n))}</b><small>${esc(nm(d))}</small></div>`; }).join('')}</div>`;
+      }
+      return `${head}<p class="sub">${esc(HEROES[S.hero].role[DB.lang === 'en' ? 1 : 0])} · ${esc(X('Level soal', 'Question level'))} ${S.level} · XP ${S.xp}</p>
+        <span class="lbl">${esc(X('Kekuatan ilmu (benar di percobaan pertama)', 'Knowledge power (first-try correct)'))}</span>
+        <div class="list">${Object.entries(JURUS).map(([k, j]) => { const [c, t] = S.mastery[k]; const p = t ? Math.round(c / t * 100) : 0; return `<div class="li" style="gap:12px"><span style="width:70px">${esc(X(j.n[0], j.n[1]))}</span><div class="meter"><i style="width:${p}%;background:${p >= 70 ? '#3fae66' : p >= 40 ? '#f2b33d' : '#e8916a'}"></i></div><span class="n">${p}% · ${t}</span></div>`; }).join('')}</div>
+        <div class="sumgrid"><div><b>${starsTotal() + stars2Total() + stars3Total() + stars4Total()}</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div><div><b>${S.best}</b>${esc(X('combo terbaik', 'best combo'))}</div></div>
+        <p class="note" style="text-align:left">${esc(X('Fokus latihan: ', 'Practice focus: '))}<b>${esc((() => { const e = Object.entries(S.mastery).filter(([, [, t]]) => t >= 5).sort((a2, b2) => a2[1][0] / a2[1][1] - b2[1][0] / b2[1][1])[0]; return e ? X(JURUS[e[0]].n[0], JURUS[e[0]].n[1]) + X(' (soalnya akan lebih sering muncul)', ' (it will appear more often)') : X('belum cukup data', 'not enough data yet'); })())}</b></p>
+        <button class="primary" data-a="review" ${S.review.length ? '' : 'disabled'}>${esc(X(`Buku Ulang (${S.review.length} soal)`, `Review Book (${S.review.length})`))}</button>`;
+    },
+    on(a, v) {
+      if (a === 'close') return closeSheet();
+      if (a === 'tab') { tab = v; renderSheet(); return; }
+      if (a === 'claim' && S.daily && !S.daily.claimed) { S.daily.claimed = true; const it = pick(['hint', 'f50', 'shield']); S.inv[it]++; gain(50, 30); save(); toast(X(`Peti harian: +50 koin dan 1 ${nm(ITEMS[it][0])}!`, `Daily chest: +50 coins and 1 ${nm(ITEMS[it][0])}!`)); renderSheet(); updateHUD(); return; }
+      if (a === 'review') { closeSheet(); setTimeout(openReview, 50); }
+    }
+  });
+}
+function openReview() {
+  const qs = shuffle(S.review).slice(0, Math.min(5, S.review.length)).map((q) => Object.assign({}, q));
+  if (!qs.length) return toast(X('Buku Ulang kosong. Hebat!', 'Review Book is empty. Great!'));
+  runQuiz({ title: X('Buku Ulang', 'Review Book'), qs, pass: 1, bonus: 10 });
+}
+function openMenu() {
+  openSheet({
+    render() {
+      return `<div class="toprow"><div><div class="eyebrow">Kensei Adventure · The Lost Kingdom</div><div class="h2">${esc(X('Petualangan dijeda', 'Adventure paused'))}</div></div><button class="lang" data-a="close">${esc(X('Tutup', 'Close'))}</button></div><p class="sub">${esc(X('Tidak ada timer. Progres tersimpan otomatis di perangkat ini.', 'No timer. Progress saves automatically on this device.'))}</p>${WORLD() === 4 ? sumHTML4() : WORLD() === 3 ? sumHTML3() : WORLD() === 2 ? sumHTML2() : sumHTML()}
+        <button class="primary" data-a="close">${esc(X('Lanjut bermain', 'Keep playing'))}</button>
+        <button class="secondary" data-a="profile">${esc(X('Kartu petualang & Buku Ulang', 'Hero card & Review Book'))}</button>
+        <button class="secondary" data-a="daily">${esc(X('Misi harian & lencana', 'Daily missions & badges'))}</button>
+        <button class="secondary" data-a="map">${esc(X('Peta', 'Map'))}</button>
+        <button class="secondary" data-a="train">${esc(X('Latihan bebas (pilih jurus)', 'Free practice (pick a skill)'))}</button>
+        <button class="secondary" data-a="lang">${esc(X('Bahasa: Indonesia → English', 'Language: English → Indonesia'))}</button>
+        <button class="secondary" data-a="start">${esc(X('Keluar ke menu utama', 'Exit to main menu'))}</button>
+        <button class="secondary" data-a="reset">${esc(WORLD() === 4 ? X('Ulangi Frozen Peaks dari awal', 'Restart Frozen Peaks') : WORLD() === 3 ? X('Ulangi Crystal Cavern dari awal', 'Restart Crystal Cavern') : WORLD() === 2 ? X('Ulangi Pirate Bay dari awal', 'Restart Pirate Bay') : X('Ulangi Emerald Forest dari awal', 'Restart Emerald Forest'))}</button>`;
+    },
+    on(a) {
+      if (a === 'close') return closeSheet();
+      if (a === 'profile') { closeSheet(); return setTimeout(openProfile, 50); }
+      if (a === 'daily') { closeSheet(); return setTimeout(() => openProfile('daily'), 50); }
+      if (a === 'map') { closeSheet(); return setTimeout(openMap, 50); }
+      if (a === 'train') { closeSheet(); return setTimeout(openTraining, 50); }
+      if (a === 'lang') { DB.lang = DB.lang === 'en' ? 'id' : 'en'; save(); renderSheet(); updateHUD(); return; }
+      if (a === 'cam') { cam.yaw = 0; cam.dist = 17; return closeSheet(); }
+      if (a === 'start') { closeSheet(); active = false; $('hud').classList.add('hidden'); renderStart(); $('start').classList.remove('hidden'); return; }
+      if (a === 'reset') { if (WORLD() === 4) { S.w4 = freshWorld4(); closeSheet(); greyNow = -1; travel(4); return; } if (WORLD() === 3) { S.w3 = freshWorld3(); closeSheet(); greyNow = -1; travel(3); return; } if (WORLD() === 2) { S.w2 = freshWorld2(); closeSheet(); greyNow = -1; travel(2); } else { S.w = freshWorld(); closeSheet(); greyNow = -1; begin(); } }
+    }
+  });
+}
+$('bagBtn').onclick = () => { if (active && !modal) openBag(); };
+$('mapBtn').onclick = () => { if (active && !modal) openMap(); };
+$('menuBtn').onclick = () => { if (active && !modal) openMenu(); };
+$('profileBtn').onclick = () => { if (active && !modal) openProfile(); };
+
+/* ================= start screen ================= */
+function miniHTML(c) {
+  const p = (l, t, w, h, col, extra = '') => `<i style="left:${l}px;top:${t}px;width:${w}px;height:${h}px;background:${col};${extra}"></i>`;
+  let s = p(13, 6, 20, 19, hex(c.skin)) + p(11, 3, 24, 8, hex(c.hair)) + p(17, 14, 3, 4, '#24303c') + p(26, 14, 3, 4, '#24303c') + p(13, 26, 20, 17, hex(c.shirt)) + p(5, 27, 7, 16, hex(c.shirt)) + p(34, 27, 7, 16, hex(c.shirt)) + p(14, 43, 8, 16, hex(c.pants)) + p(24, 43, 8, 16, hex(c.pants));
+  const h = c.hat;
+  if (h === 'explorer') s += p(7, 1, 32, 5, hex(c.acc)) + p(12, -6, 22, 8, hex(c.acc));
+  if (h === 'mage' || h === 'wizard') s += p(10, 0, 26, 6, '#5a49b0') + p(15, -8, 16, 9, '#5a49b0');
+  if (h === 'ninja') s += p(12, 9, 22, 4, hex(c.acc)) + p(13, 18, 20, 7, hex(c.shirt));
+  if (h === 'helmet') s += p(10, 2, 26, 26, 'transparent', `border:3px solid ${hex(c.acc)};border-radius:9px`);
+  if (h === 'knight') s += p(11, 1, 24, 9, '#c9d3e2') + p(31, 27, 10, 18, hex(c.acc));
+  if (h === 'hood') s += p(10, 1, 26, 10, hex(c.shirt)) + p(35, 22, 5, 22, hex(c.acc));
+  if (h === 'cap') s += p(11, 0, 24, 7, '#3f7fe0') + p(22, 5, 16, 3, '#3f7fe0');
+  if (h === 'crown') s += p(12, -2, 22, 6, '#ffc850');
+  if (h === 'flower') s += p(11, 1, 24, 5, '#ffb3c7');
+  if (h === 'phones') s += p(9, 10, 5, 9, '#ff9a4a') + p(32, 10, 5, 9, '#ff9a4a');
+  return `<span class="mini" aria-hidden="true">${s}</span>`;
+}
+let startTab = 'hero';
+function renderStart() {
+  document.documentElement.lang = DB.lang;
+  const profs = Object.values(DB.profiles);
+  const h = heroSpec();
+  const sw = (arr, key, cur) => `<div class="swrow">${arr.map((c) => `<button class="sw ${cur === c ? 'sel' : ''}" data-s="${key}" data-c="${c}" aria-label="${hex(c)}"><i style="background:${hex(c)}"></i></button>`).join('')}</div>`;
+  $('startPanel').innerHTML = `
+    <div class="toprow"><div><div class="eyebrow">The Lost Kingdom · v0.5</div><h1 class="brand">KENSEI<br><span>ADVENTURE.</span></h1></div><button class="lang" id="langStart">${DB.lang === 'id' ? 'EN' : 'ID'}</button></div>
+    <p class="sub">${esc(X('Tujuh Kristal Pengetahuan dicuri Lord Nebula. Pulihkan Emerald Forest dengan ilmu, keberanian, dan kecerdikanmu!', 'Lord Nebula stole the seven Knowledge Crystals. Restore Emerald Forest with knowledge, courage and wit!'))}</p>
+    ${profs.length ? `<span class="lbl">${esc(X('Petualang tersimpan', 'Saved heroes'))}</span><div class="profiles">${profs.map((p) => `<button class="prof ${p.id === S.id ? 'sel' : ''}" data-p="${p.id}">${esc(p.name)} · Lv ${levelOf(p.xp)}</button>`).join('')}<button class="prof" data-p="new">+ ${esc(X('Baru', 'New'))}</button></div>` : ''}
+    <div class="tabs"><button class="tab ${startTab === 'hero' ? 'sel' : ''}" data-t="hero">${esc(X('Petualang', 'Hero'))}</button><button class="tab ${startTab === 'look' ? 'sel' : ''}" data-t="look">${esc(X('Penampilan', 'Look'))}</button></div>
+    ${startTab === 'hero' ? `<div class="grid3" style="margin-top:10px">${HEROES.map((c, i) => `<button class="ch ${i === S.hero ? 'sel' : ''}" data-h="${i}">${miniHTML(i === S.hero ? h : c)}${esc(c.role[DB.lang === 'en' ? 1 : 0])}</button>`).join('')}</div>`
+      : `<div style="display:flex;gap:14px;align-items:flex-start;margin-top:10px"><div class="ch sel" style="width:92px;flex:none">${miniHTML(h)}${esc(HEROES[S.hero].role[DB.lang === 'en' ? 1 : 0])}</div><div style="flex:1">
+        <span class="lbl" style="margin-top:0">${esc(X('Warna kulit', 'Skin'))}</span>${sw(SKINS, 'skin', h.skin)}<span class="lbl">${esc(X('Rambut', 'Hair'))}</span>${sw(HAIRS, 'hair', h.hair)}<span class="lbl">${esc(X('Baju', 'Shirt'))}</span>${sw(SHIRTS, 'shirt', h.shirt)}
+        <span class="lbl">${esc(X('Peliharaan pertama', 'First pet'))}</span><div class="swrow">${STARTER.map((k) => `<button class="pick ${S.pet === k ? 'sel' : ''}" data-pet="${k}">${esc(nm(PETS[k][0]))}</button>`).join('')}</div>
+        <span class="lbl">${esc(X('Topi', 'Hat'))}</span><div class="swrow"><button class="pick ${S.hat === 'default' ? 'sel' : ''}" data-hat="default">${esc(X('Bawaan', 'Default'))}</button><button class="pick ${S.hat === 'none' ? 'sel' : ''}" data-hat="none">${esc(X('Tanpa', 'None'))}</button>${S.owned.hats.map((k) => `<button class="pick ${S.hat === k ? 'sel' : ''}" data-hat="${k}">${esc(nm(HATS[k][0]))}</button>`).join('')}</div></div></div>`}
+    <label class="lbl" for="nameIn">${esc(X('Nama petualang', 'Hero name'))}</label>
+    <div class="namerow"><input class="txt" id="nameIn" maxlength="16" autocomplete="off" value="${esc(S.name)}" placeholder="${esc(X('Tulis namamu', 'Type your name'))}"><button class="small-btn" id="dice">${esc(X('Acak', 'Random'))}</button></div>
+    <span class="lbl">${esc(X('Level soal', 'Question level'))}</span>
+    <div class="grid3">${[[X('Level 1', 'Level 1'), X('Kelas 4–5', 'Grades 4–5')], [X('Level 2', 'Level 2'), X('Kelas 5–6', 'Grades 5–6')], [X('Level 3', 'Level 3'), X('Kelas 6 – SMP 1', 'Grades 6–7')]].map((l, i) => `<button class="lv ${S.level === i + 1 ? 'sel' : ''}" data-l="${i + 1}">${esc(l[0])}<small>${esc(l[1])}</small></button>`).join('')}</div>
+    <button class="primary" id="goBtn">${esc(S.w.f.prologue ? X('Lanjutkan petualangan', 'Continue adventure') : X('Mulai petualangan', 'Start adventure'))}</button>
+    <p class="note">${esc(X('Soal diambil dari PintarKu dan diacak. Progres tersimpan di perangkat ini.', 'Questions come from PintarKu (mostly Indonesian), shuffled. Progress is saved on this device.'))}</p>`;
+  const sp = $('startPanel');
+  sp.querySelector('#langStart').onclick = () => { DB.lang = DB.lang === 'id' ? 'en' : 'id'; save(); renderStart(); };
+  sp.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { keepName(); startTab = b.dataset.t; renderStart(); });
+  sp.querySelectorAll('[data-h]').forEach((b) => b.onclick = () => { keepName(); S.hero = +b.dataset.h; S.skin = S.hair = S.shirt = null; renderStart(); if (world) makePlayer(); });
+  sp.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { keepName(); S[b.dataset.s] = +b.dataset.c; renderStart(); if (world) makePlayer(); });
+  sp.querySelectorAll('[data-pet]').forEach((b) => b.onclick = () => { keepName(); S.pet = b.dataset.pet; if (!S.owned.pets.includes(S.pet)) S.owned.pets.push(S.pet); renderStart(); if (world) makePet(); });
+  sp.querySelectorAll('[data-hat]').forEach((b) => b.onclick = () => { keepName(); S.hat = b.dataset.hat; renderStart(); if (world) makePlayer(); });
+  sp.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { keepName(); S.level = +b.dataset.l; renderStart(); });
+  sp.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => { if (b.dataset.p === 'new') { S = newProfile(); } else { S = DB.profiles[b.dataset.p]; DB.cur = S.id; } startTab = 'hero'; greyNow = -1; renderStart(); if (world) { makePlayer(); makePet(); refreshWorld(); } });
+  sp.querySelector('#dice').onclick = () => { sp.querySelector('#nameIn').value = pick(['Kenzo', 'Keisha', 'Azil', 'Dhifa', 'Lui', 'Anin', 'Jauza', 'Algo', 'Nada', 'Akila', 'Prana', 'Ayas']); };
+  sp.querySelector('#goBtn').onclick = () => { keepName(); if (!S.name) S.name = X('Petualang', 'Hero'); begin(); };
+}
+function keepName() { const el = $('nameIn'); if (el) S.name = el.value.trim(); }
+
+/* ================= input & camera ================= */
+const keys = new Set(); let joy = { x: 0, y: 0, id: null }, runHeld = false, jumpQ = false, drag = null;
+function resetInput() { keys.clear(); joy = { x: 0, y: 0, id: null }; $('knob').style.transform = 'translate(0,0)'; runHeld = false; $('runBtn').classList.remove('held'); drag = null; }
+addEventListener('keydown', (e) => {
+  if (!active || modal) return; if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', ' ', 'e', 'enter', 'q', 'r', 'm'].includes(k)) {
+    e.preventDefault(); keys.add(k);
+    if (k === ' ' && !e.repeat) jumpQ = true;
+    if ((k === 'e' || k === 'enter') && !e.repeat) interact();
+    if (k === 'm' && !e.repeat) { keys.delete('m'); openMap(); }
+  }
+});
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', resetInput); document.addEventListener('visibilitychange', () => { if (document.hidden) resetInput(); });
+const joyEl = $('joy');
+function joyMove(e) { if (e.pointerId !== joy.id) return; const r = joyEl.getBoundingClientRect(); let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2; const max = r.width * 0.32, len = Math.hypot(dx, dy); if (len > max) { dx *= max / len; dy *= max / len; } joy.x = dx / max; joy.y = dy / max; $('knob').style.transform = `translate(${dx}px,${dy}px)`; }
+joyEl.addEventListener('pointerdown', (e) => { if (modal || joy.id !== null) return; joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyMove(e); });
+joyEl.addEventListener('pointermove', joyMove);
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => joyEl.addEventListener(n, (e) => { if (e.pointerId === joy.id) { joy = { x: 0, y: 0, id: null }; $('knob').style.transform = 'translate(0,0)'; } }));
+const runEl = $('runBtn');
+runEl.addEventListener('pointerdown', (e) => { e.preventDefault(); runHeld = !runHeld; runEl.classList.toggle('held', runHeld); });
+$('jumpBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); jumpQ = true; });
+const cv = $('scene');
+cv.addEventListener('wheel', (e) => { cam.dist = Math.max(11, Math.min(26, cam.dist + e.deltaY * 0.01)); }, { passive: true });
+$('actBtn').onclick = () => interact();
+function interact() { if (!active || modal || !near) return; near.act(); }
+
+/* ================= physics ================= */
+const inR = (x, z, r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+function groundAt(x, z) {
+  let a = null; for (const r of areas) if (r.on && inR(x, z, r)) { a = r; break; }
+  if (!a) { if (NPC.bridgeArea.on && inR(x, z, NPC.bridgeArea)) a = NPC.bridgeArea; else return null; }
+  const onBridge = NPC.bridgeArea.on && inR(x, z, NPC.bridgeArea);
+  let h = (!onBridge && waters.some((w) => inR(x, z, w))) ? -3 : 0; let pl = null;
+  for (const p of plats) if (p.on && inR(x, z, p) && p.h >= h) { h = p.h; pl = p; }
+  groundAt.plat = pl; return h;
+}
+function blocked(x, z) {
+  const g = groundAt(x, z); if (g === null) return true; if (g > P.y + 0.45) return true;
+  for (const c of colliders) { if (c.off || P.y >= c.h - 0.1) continue; if (c.rect ? (x > c.x0 - 0.35 && x < c.x1 + 0.35 && z > c.z0 - 0.35 && z < c.z1 + 0.35) : Math.hypot(x - c.x, z - c.z) < c.r + 0.38) return true; }
+  return false;
+}
+function physics(dt) {
+  let ix = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0) + joy.x;
+  let iz = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0) + joy.y;
+  const mag = Math.hypot(ix, iz); let moving = false; const running = runHeld || keys.has('shift');
+  if (mag > 0.08) {
+    if (mag > 1) { ix /= mag; iz /= mag; }
+    const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw); const dx = ix * c + iz * s, dz = -ix * s + iz * c;
+    const sp = running ? 11 : 6.5; const nx = P.x + dx * sp * dt, nz = P.z + dz * sp * dt;
+    if (!blocked(nx, P.z)) P.x = nx; if (!blocked(P.x, nz)) P.z = nz;
+    P.rot = Math.atan2(dx, dz); moving = true;
+  }
+  if (jumpQ && P.ground) { P.vy = 7.4; P.ground = false; } jumpQ = false;
+  P.vy -= 22 * dt; P.y += P.vy * dt;
+  const g = groundAt(P.x, P.z), pl = groundAt.plat; const floor = g === null ? 0 : g;
+  if (P.y <= floor && floor > -1) { P.y = floor; P.vy = 0; P.ground = true; P.plat = pl; if (!(pl && pl.stone && pl.bad)) P.safe = { x: P.x, z: P.z }; }
+  else P.ground = false;
+  lastLava = waters.some((w) => w.lava && inR(P.x, P.z, w));
+  if (P.y < -1.4) { Object.assign(P, { x: P.safe.x, z: P.safe.z, vy: 0 }); P.y = Math.max(0, groundAt(P.x, P.z) || 0); if (!quietSplash) toast(lastLava ? X('Aduh, panas! Coba lagi.', 'Ouch, hot! Try again.') : X('Byur! Coba lagi.', 'Splash! Try again.')); quietSplash = false; }
+  checkPath();
+  const f = F();
+  NPC.gems.forEach((gm) => {
+    if (f.gems.includes(gm.k) || Math.hypot(P.x - gm.x, P.z - gm.z) > 1.2 || Math.abs(P.y + 1.2 - gm.y) > 1.6) return;
+    if (f.gemsQ === 0) { if (!gm.warned) { gm.warned = true; toast(X('Bicara dengan Elder Rowan dulu.', 'Talk to Elder Rowan first.')); } return; }
+    f.gems.push(gm.k); gain(15, 15); save(); refreshWorld(); updateHUD(); flash(); toast(X(`Zamrud Bercahaya ${f.gems.length}/3!`, `Glowing Emerald ${f.gems.length}/3!`));
+  });
+  checkPath3(); checkPath4();
+  if (F4().pengQ === 1) FP.peng.forEach((pg) => { if (!F4().peng.includes(pg.k) && Math.hypot(P.x - pg.x, P.z - pg.z) < 1.4) { F4().peng.push(pg.k); gain(5, 5); save(); refreshWorld(); toast(X(`Anak pinguin ${F4().peng.length}/5 ditemukan!`, `Baby penguin ${F4().peng.length}/5 found!`)); } });
+  if (F3().coresQ === 1) CV.cores.forEach((co) => { if (F3().cores.includes(co.k) || Math.hypot(P.x - co.x, P.z - co.z) > 1.3 || Math.abs(P.y + 1 - co.y) > 1.6) return; F3().cores.push(co.k); gain(15, 15); save(); refreshWorld(); flash(); toast(X(`Inti Kristal ${F3().cores.length}/4!`, `Crystal Core ${F3().cores.length}/4!`)); });
+  if (F2().shellsQ === 1) PB.shells.forEach((sh) => { if (!F2().shells.includes(sh.k) && Math.hypot(P.x - sh.x, P.z - sh.z) < 1.4) { F2().shells.push(sh.k); gain(5, 5); save(); refreshWorld(); toast(X(`Kerang ${F2().shells.length}/5 ditemukan!`, `Shell ${F2().shells.length}/5 found!`)); } });
+  if (f.chicksQ === 1) NPC.chicks.forEach((c) => { if (!f.chicks.includes(c.k) && Math.hypot(P.x - c.x, P.z - c.z) < 1.4) { f.chicks.push(c.k); gain(5, 5); save(); refreshWorld(); toast(X(`Anak ayam ${f.chicks.length}/4 ditemukan!`, `Chick ${f.chicks.length}/4 found!`)); } });
+  return { moving, running };
+}
+
+/* ================= loop ================= */
+let last = 0, el = 0, camReady = false, lastGuideTick = -1;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; el += dt;
+  let mv = { moving: false, running: false };
+  if (active && !modal) {
+    mv = physics(dt);
+    let best = null, bd = 1e9;
+    for (const t of targets) { if (t.avail && !t.avail()) continue; const d = Math.hypot(P.x - t.x, P.z - t.z) + Math.abs(P.y - (t.y || 0)) * 0.8; if (d < (t.r || 2.6) && d < bd) { bd = d; best = t; } }
+    const key = (best ? best.i : -1) + DB.lang;
+    if (best !== near || key !== hudKey) { near = best; updateHUD(); hudKey = key; }
+  }
+  if (player) {
+    player.position.set(P.x, P.y + (mv.moving && P.ground ? Math.abs(Math.sin(el * (mv.running ? 16 : 11))) * 0.06 : 0), P.z);
+    let diff = P.rot - player.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); player.rotation.y += diff * Math.min(1, dt * 14);
+    const a = mv.moving ? Math.sin(el * (mv.running ? 15 : 11)) * (mv.running ? 0.75 : 0.45) : 0, u = player.userData;
+    u.l.rotation.x = P.ground ? a : -0.5; u.r.rotation.x = P.ground ? -a : 0.3; u.la.rotation.x = P.ground ? -a * 0.7 : -2.4; u.ra.rotation.x = P.ground ? a * 0.7 : -2.4;
+  }
+  if (pet) {
+    const bx = P.x - Math.sin(P.rot) * 1.6 + 0.8, bz = P.z - Math.cos(P.rot) * 1.6;
+    const px = pet.position.x + (bx - pet.position.x) * Math.min(1, dt * 4), pz = pet.position.z + (bz - pet.position.z) * Math.min(1, dt * 4);
+    if (Math.hypot(bx - px, bz - pz) > 12) pet.position.set(bx, P.y, bz);
+    else { const g = groundAt(px, pz); const fly = S.pet === 'bird' ? 1.9 + Math.sin(el * 3) * 0.25 : 0; pet.position.set(px, Math.max(0, g === null ? P.y : g) + fly + Math.abs(Math.sin(el * 9)) * 0.05, pz); }
+    if (pet.userData.wings) pet.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(el * 18) * 0.6; });
+    if (Math.hypot(bx - px, bz - pz) > 0.05) pet.rotation.y = Math.atan2(bx - px, bz - pz);
+  }
+  markers.forEach((m) => { m.g.position.y = m.y + Math.sin(el * 2.6 + m.t.i) * 0.16; m.d.rotation.y = el * 1.4; m.ring.scale.setScalar(1 + Math.sin(el * 3 + m.t.i) * 0.07); });
+  NPC.gems.forEach((g) => { g.m.rotation.y = el * 2; g.g.position.y = g.y + Math.sin(el * 3 + g.k) * 0.15; });
+  NPC.falls.forEach((b, i) => { b.scale.y = 4 + Math.sin(el * 6 + i) * 0.08; });
+  ['m1', 'm2', 'm3', 'boss'].forEach((k) => { const g = NPC[k]; if (!g.visible) return; g.userData.fog.forEach((f, i) => { f.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); f.rotation.y = el + i; }); });
+  NPC.chicks.forEach((c) => { c.g.position.y = Math.abs(Math.sin(el * 5 + c.k)) * 0.12; });
+  PB.shells.forEach((sh) => { sh.g.rotation.y = el * 1.5; }); ['p_m1', 'p_m2', 'p_m3', 'p_boss'].forEach((k) => { const g = NPC[k]; if (g.visible) g.userData.fog.forEach((f, i) => { f.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); }); });
+  if (PB.ship) PB.ship.rotation.z = Math.sin(el * 0.8) * 0.03;
+  if (CV.cart) { const L4 = CV.loop, per = [40, 8, 40, 8], tot = 96; let d = (el * 3) % tot, i = 0; while (d > per[i]) { d -= per[i]; i++; } const a0 = L4[i], a1 = L4[(i + 1) % 4], f = d / per[i]; CV.cart.position.set(a0[0] + (a1[0] - a0[0]) * f, 0, a0[1] + (a1[1] - a0[1]) * f); CV.cart.rotation.y = i % 2 ? 0 : Math.PI / 2; }
+  if (CV.cores) CV.cores.forEach((co) => { co.m.rotation.y = el * 2; co.g.position.y = co.y + Math.sin(el * 3 + co.k) * 0.15; });
+  if (CV.core) CV.core.rotation.y = el * 0.8;
+  if (FP.ship) {
+    const w4 = WORLD() === 4;
+    FP.snow.forEach((f) => { if (!w4) { f.b.position.y = -50; return; } f.y -= dt * f.sp; if (f.y < 0) f.y = 14; f.b.position.set(P.x + f.ox + Math.sin(el + f.oz) * 0.5, f.y, P.z + f.oz); });
+    FP.peng.forEach((pg) => { pg.g.position.y = Math.abs(Math.sin(el * 4 + pg.k)) * 0.08; });
+    FP.cable.position.z = FZ - 4 - ((Math.sin(el * 0.3) + 1) / 2) * 10; FP.cable.position.y = 6.6 + ((Math.sin(el * 0.3) + 1) / 2) * 0.6;
+    FP.vlight.intensity = 10 + Math.sin(el * 7) * 3 + (Math.random() < 0.01 ? 25 : 0); FP.lava.material.emissiveIntensity = 0.8 + Math.sin(el * 2) * 0.2;
+    ['f_m1', 'f_m2', 'f_m3', 'f_boss'].forEach((k) => { const g = NPC[k]; if (g && g.visible) { g.userData.fog.forEach((f2, i) => { f2.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); }); if (g.userData.wings) g.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(el * 3) * 0.35; }); } });
+  }
+  ['c_m1', 'c_m2', 'c_m3', 'c_boss'].forEach((k) => { const g = NPC[k]; if (g && g.visible) { g.userData.fog.forEach((f2, i) => { f2.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); }); if (g.userData.wings) g.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(el * 10) * 0.5; }); } });
+  updateArrow(el); if (guide && active && !modal && Math.floor(el * 2) !== lastGuideTick) { lastGuideTick = Math.floor(el * 2); const [a, b] = objective(); $('mTitle').textContent = `${a} · ★ ${curStars()}/39`; $('mHint').textContent = b; }
+  for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; a.f(Math.min(1, a.t / a.d)); if (a.t >= a.d) anims.splice(i, 1); }
+  for (let i = shakes.length - 1; i >= 0; i--) { const s = shakes[i]; s.t += dt; s.o.position.x = s.x + Math.sin(s.t * 60) * 0.15 * (1 - s.t / 0.4); if (s.t > 0.4) { s.o.position.x = s.x; shakes.splice(i, 1); } }
+  // camera
+  const narrow = camera.aspect < 0.9; const inCave = (IN(P.x) && P.z > 20) || WORLD() === 3;
+  const fx = cam.focus ? cam.focus.x : P.x, fz = cam.focus ? cam.focus.z : P.z;
+  const dist = cam.focus ? 13 : cam.dist * (narrow ? 1.05 : 1);
+  const tgt = new THREE.Vector3(fx, P.y * 0.6, fz);
+  const cp = new THREE.Vector3(fx + Math.sin(cam.yaw) * dist * 0.75, dist * (narrow ? 0.95 : 0.85) + P.y * 0.6, fz + Math.cos(cam.yaw) * dist * 0.75);
+  if (!active) { cp.set(P.x + 6 * Math.sin(el * 0.15), 7, P.z + 9); tgt.set(P.x, 1.6, P.z); }
+  if (!camReady) { camera.position.copy(cp); camReady = true; } else camera.position.lerp(cp, 1 - Math.exp(-dt * (active ? 6 : 2)));
+  camera.lookAt(tgt.x, tgt.y + 1.1, tgt.z);
+  fadeOccluders(el);
+  hemi.intensity = WORLD() === 4 ? 2.2 : WORLD() === 3 ? 1.15 : inCave ? 0.7 : 2.0; sun.intensity = WORLD() === 3 ? 0.7 : inCave ? 0.25 : 2.3;
+  sun.position.set(P.x - 15, 32, P.z + 18); sun.target.position.set(P.x, 0, P.z); sun.target.updateMatrixWorld();
+  renderer.render(scene, camera);
+}
+
+/* camera stays fixed; anything between the camera and the hero turns see-through */
+let fadeT = 0, ray = null; const faded = new Set(), fadeMats = new Map();
+function fadeMat(m) { if (!fadeMats.has(m.uuid)) { const f = m.clone(); f.transparent = true; f.opacity = 0.22; f.depthWrite = false; fadeMats.set(m.uuid, f); } const f = fadeMats.get(m.uuid); f.color.copy(m.color); return f; }
+function fadeOccluders(el) {
+  if (el - fadeT < 0.1) return; fadeT = el; if (!ray) ray = new THREE.Raycaster();
+  const head = new THREE.Vector3(P.x, P.y + 1.4, P.z); const dir = head.clone().sub(camera.position); const dist = dir.length(); dir.normalize();
+  ray.set(camera.position, dir); ray.far = dist - 0.6;
+  const hits = new Set(); ray.intersectObjects(occl, true).forEach((h) => { if (h.object.isMesh) hits.add(h.object); });
+  hits.forEach((m) => { if (!faded.has(m)) { m.userData.solid = m.material; m.material = fadeMat(m.material); m.castShadow = false; faded.add(m); } });
+  faded.forEach((m) => { if (!hits.has(m)) { m.material = m.userData.solid; m.castShadow = true; faded.delete(m); } });
+}
+
+/* ================= flow ================= */
+function begin() {
+  if (!world) return;
+  combo = 0; shieldOn = false; pathRun = null; guide = null;
+  Object.assign(P, { x: 0, z: 23, y: 0, vy: 0, rot: Math.PI }); P.safe = { x: 0, z: 23 }; cam.yaw = 0; cam.dist = 17;
+  makePlayer(); makePet(); if (pet) pet.position.set(1, 0, 24);
+  save(); greyNow = -1; refreshWorld(); active = true; camReady = false; modal = null;
+  ['start', 'sheet'].forEach((id) => $(id).classList.add('hidden')); $('hud').classList.remove('hidden'); updateHUD();
+  dailyEnsure(); checkBadges(); $('saved').textContent = X('Tersimpan ✓', 'Saved ✓');
+  if (!F().prologue) setTimeout(prologue, 500);
+}
+renderStart();
+(async () => {
+  const setLoad = (p, t) => { $('loadbar').style.width = p + '%'; if (t) $('loadtext').textContent = t; };
+  setLoad(15, X('Memuat dunia 3D…', 'Loading the 3D world…'));
+  try {
+    THREE = await import(THREE_URL);
+    setLoad(50, X('Mengambil soal dari PintarKu…', 'Fetching questions from PintarKu…'));
+    PK = await loadPintarKu();
+    setLoad(80, X('Membangun Emerald Forest…', 'Building Emerald Forest…'));
+    buildWorld(); requestAnimationFrame(loop);
+    setLoad(100); $('loading').classList.add('hidden');
+  } catch (e) { console.error(e); $('loadtext').textContent = X('Dunia 3D tidak dapat dimuat. Pastikan internet aktif lalu coba lagi.', 'The 3D world could not load. Check your internet and try again.'); $('reload').classList.remove('hidden'); }
+  try { if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { }
+})();
+}

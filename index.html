@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14324a">
+<title>Kensei Adventure</title>
+<meta name="claude:search" content="Kensei Adventure: The Lost Kingdom is a blocky 3D educational adventure RPG. A young hero explores Emerald Forest, helps villagers, repairs a bridge, crosses a river on numbered stones, cracks a cave code, shops at a market and fights fog monsters in turn-based quiz duels, then sails to Pirate Bay for treasure maps, fractions and sailing puzzles. Roblox and Minecraft inspired learning game.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/* VOICE: cheerful, calm; only the villager speed challenge has a timer
+   IDEA: a blocky toy kingdom slowly regaining its colours as knowledge returns
+   PICTURE: the live 3D island fills the screen; cream panels float on top
+   COLOUR and TYPE: sky blue, meadow green, navy glass, warm gold; heavy system sans with tight tracking
+   LAYOUT: HUD pills in corners, joystick bottom-left, actions bottom-right, sheets slide up from the bottom */
+:root{--navy:#14324a;--ink:#17324a;--muted:#5d7385;--green:#2f9e6b;--gold:#ffcb59;--cream:#fffdf5;--line:#e1eae7;--sys:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#a8ddf5;color:var(--ink);font:16px/1.4 var(--sys);overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #ffbc36;outline-offset:3px}
+button:disabled{cursor:default;opacity:.45}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.atlashead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.atlaskick{font-size:12px;font-weight:900;letter-spacing:.18em;color:#2d8f8a}.atlastitle{font-size:22px;font-weight:900;color:#174b53;letter-spacing:.03em}
+.atlastabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.atlastabs button{min-height:56px;border-radius:16px;border:3px solid #174b53;background:#fff;color:#174b53;font:inherit;font-weight:900;font-size:16px}.atlastabs button.on{background:#174b53;color:#fff}
+.atlasprog{margin-top:8px;font-size:13px;font-weight:800;color:#3d6a70}svg.atlas{width:100%;height:auto;margin-top:8px;border-radius:22px;display:block;box-shadow:0 6px 16px rgba(36,87,106,.18)}svg.atlas [data-a]{cursor:pointer}
+.atlasdet{margin-top:10px;background:#e9efdb;border-radius:16px;padding:12px 14px;font-size:14px;color:#254d4b;font-weight:700}
+.atlaslegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12px;font-weight:800;color:#3d6a70}.atlaslegend i{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid #264c55;margin-right:4px;vertical-align:-2px}.atlaslegend i.dia{border-radius:2px;transform:rotate(45deg);background:#4ee0bb;width:10px;height:10px}.atlaslegend i.bx{border-radius:4px;width:15px;height:15px;font-style:normal;font-size:10px;text-align:center;line-height:12px;background:#ffd36b;color:#254d4b}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Kensei Adventure 3D world" style="position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none"></canvas>
+
+<style>
+.loading{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#e4f2ea;text-align:center;padding:20px}
+.brand{margin:4px 0 0;font-size:clamp(38px,10.5vw,54px);font-weight:900;line-height:.96;letter-spacing:-2.6px;color:#163d52}
+.brand span{color:#27996b}
+.tag{font-size:13px;font-weight:800;color:#5d7385;letter-spacing:.2px}
+.bar{width:230px;height:12px;border-radius:9px;background:#fff;margin:14px auto 8px;overflow:hidden}.bar i{display:block;height:100%;width:8%;background:#2f9e6b;transition:width .3s}
+</style>
+<div id="loading" class="loading"><div><div class="tag">THE LOST KINGDOM</div><h1 class="brand">KENSEI<br><span>ADVENTURE.</span></h1><div class="bar"><i id="loadbar"></i></div><p id="loadtext" class="tag">Memuat dunia 3D…</p><button id="reload" class="hidden" style="min-height:52px;padding:0 22px;border-radius:14px;background:#2f9e6b;color:#fff;font-weight:900" onclick="location.reload()">Coba lagi</button></div></div>
+
+<style>
+.hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;z-index:5}
+.hud button,.hud .joy{pointer-events:auto}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.glass{background:rgba(20,50,74,.9);color:#fff;border:1px solid rgba(255,255,255,.22);box-shadow:0 5px 16px #0f2b4024;border-radius:16px}
+.pc{padding:7px 12px 8px;width:min(46vw,190px)}.pc small{display:block;font-size:10px;font-weight:900;letter-spacing:1px;opacity:.75;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc strong{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xp{height:6px;border-radius:4px;background:#ffffff30;margin-top:5px;overflow:hidden}.xp i{display:block;height:100%;background:#8ee08a}
+.tr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chip{height:46px;display:flex;align-items:center;gap:6px;padding:0 11px;font-weight:900;font-size:16px}
+.coin{display:inline-block;width:22px;height:22px;border-radius:50%;background:#ffcb59;border:3px solid #f2a62b;box-shadow:inset 0 0 0 2px #ffe6a2;flex:none;vertical-align:middle}
+.cry{width:14px;height:20px;background:#7de0b0;clip-path:polygon(50% 0,100% 40%,50% 100%,0 40%);flex:none}
+.sq{width:46px;height:46px;border-radius:14px;background:#fff9e9;box-shadow:0 4px 0 #c6d7cf;font-weight:900;display:grid;place-items:center}
+.mission{align-self:center;text-align:center;max-width:min(460px,94vw);padding:8px 14px;background:#fffdf2ee;border-radius:14px;box-shadow:0 4px 16px #17314b22}
+.mission strong{display:block;font-size:14px}.mission small{display:block;font-size:12px;color:#4e6a78;margin-top:2px}
+.side{display:flex;flex-direction:column;gap:6px;align-self:flex-start}
+.combo{padding:6px 10px;font-size:13px;font-weight:900;color:#ffe19b}
+.bottom{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.joy{width:136px;height:136px;position:relative;touch-action:none;border-radius:50%;background:#14324a40;border:2px solid #ffffff80;display:grid;place-items:center;flex:none}
+.knob{width:58px;height:58px;border-radius:50%;background:#fffdf2e0;border:3px solid #fff;box-shadow:0 5px 12px #14324a40;pointer-events:none}
+.acts{display:grid;grid-template-columns:auto auto;gap:10px;align-items:end;justify-items:end}
+.near{grid-column:1/3;font-size:12px;color:#fff;font-weight:800;text-shadow:0 2px 4px #0d3550;text-align:right;max-width:58vw}
+.rb{width:62px;height:62px;border-radius:50%;background:#fffdf2;box-shadow:0 5px 0 #8fa9b3;font-size:11px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none}
+.rb svg{width:24px;height:24px}
+.rb.held{background:#d9f4df;transform:translateY(3px);box-shadow:0 2px 0 #8fa9b3}
+.act{grid-column:1/3;min-height:64px;min-width:150px;padding:0 18px;border-radius:20px;background:#ffcf62;border:2px solid #ffebac;box-shadow:0 5px 0 #b88128;font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:8px}
+.act:disabled{background:#eef3ec;color:#4f6370;box-shadow:0 4px 0 #8aa0a3;border-color:#fff;opacity:.9}
+.keys{font-size:11px;background:#14324ac0;color:#fff;padding:5px 9px;border-radius:8px;text-align:center;grid-column:1/3}
+.camhint{font-size:11px;color:#fff;font-weight:800;text-shadow:0 1px 3px #0d3550;align-self:center;opacity:.9}
+@media (pointer:coarse){.keys{display:none}}
+@media (max-width:420px){.joy{width:118px;height:118px}.knob{width:50px;height:50px}.rb{width:56px;height:56px}.act{min-width:130px;font-size:16px}.chip{font-size:14px;padding:0 9px;height:42px}.sq{width:42px;height:42px}}
+@media (max-height:500px) and (orientation:landscape){.mission{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:36vw;padding:5px 10px}.mission small{display:none}.joy{width:110px;height:110px}.knob{width:46px;height:46px}.rb{width:54px;height:54px}.act{min-height:54px}.camhint{display:none}}
+</style>
+<div id="hud" class="hud hidden">
+  <div class="row">
+    <button class="glass pc" id="profileBtn" style="text-align:left"><small id="hudArea"></small><strong id="hudName"></strong><div class="xp"><i id="xpbar"></i></div></button>
+    <div class="tr">
+      <div class="glass chip"><span class="cry"></span><span id="crystals">0/7</span></div>
+      <div class="glass chip"><span class="coin"></span><span id="coins">0</span></div>
+      <button class="sq" id="mapBtn" aria-label="Peta"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17324a" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
+      <button class="sq" id="bagBtn" aria-label="Tas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17324a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M6 13h12"/></svg></button>
+      <button class="sq" id="menuBtn" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17324a" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+  <div class="mission"><strong id="mTitle"></strong><small id="mHint"></small></div>
+  <div class="side"><div class="glass combo hidden" id="comboBox"></div></div>
+    <div class="bottom">
+    <div class="joy" id="joy" aria-label="Joystick"><div class="knob" id="knob"></div></div>
+    <div class="acts">
+      <div class="near" id="near"></div>
+      <button class="rb" id="runBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#17324a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l-4 8h6l-4 8"/></svg><span id="runLbl">Lari</span></button>
+      <button class="rb" id="jumpBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#17324a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span id="jumpLbl">Lompat</span></button>
+      <button class="act" id="actBtn" disabled>✦ <span id="actLbl">Interaksi</span></button>
+      <div class="keys" id="keys"></div>
+    </div>
+  </div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:#0f2b4060;backdrop-filter:blur(4px);overflow:auto}
+.ov.low{align-items:flex-end;background:linear-gradient(#0f2b4000 0,#0f2b4000 30%,#0f2b4070 100%);backdrop-filter:none}
+.panel{width:min(100%,560px);max-height:100%;overflow:auto;border-radius:26px;background:var(--cream);padding:20px;box-shadow:0 18px 60px #0f2b4b55;border:3px solid #fff}
+.ov.low .panel{max-height:68%}
+.eyebrow{font-size:11px;font-weight:900;letter-spacing:1.1px;color:#5b7a86;text-transform:uppercase}
+.h2{margin:2px 0 0;font-size:24px;font-weight:900;letter-spacing:-.6px;color:#163d52}
+.sub{color:var(--muted);font-weight:700;font-size:14px;margin:8px 0 4px}
+.lbl{display:block;font-size:13px;font-weight:900;margin:14px 0 6px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ch{background:#eef4ef;border:2px solid #dbe8de;border-radius:16px;min-height:108px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-size:13px;font-weight:900}
+.ch small{font-size:10px;font-weight:800;color:#5d7385}
+.ch.sel,.lv.sel,.sw.sel,.pick.sel{border-color:#2f9e6b;background:#d6f2e2;box-shadow:0 0 0 3px #2f9e6b30}
+.mini{width:46px;height:62px;position:relative}.mini i{position:absolute;display:block;border-radius:3px}
+.lv{min-height:60px;border-radius:14px;background:#fff;border:2px solid #dfe9e6;font-weight:900;font-size:15px;line-height:1.15}
+.lv small{display:block;font-size:11px;color:#5d7385;font-weight:800}
+.swrow{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:12px;border:2px solid #dfe9e6;background:#fff;display:grid;place-items:center}
+.sw i{width:26px;height:26px;border-radius:8px;display:block}
+.pick{min-height:44px;padding:0 12px;border-radius:12px;border:2px solid #dfe9e6;background:#fff;font-size:13px;font-weight:900}
+.namerow{display:flex;gap:8px}
+input.txt{flex:1;min-height:54px;border:2px solid #dbe8e2;background:#fff;border-radius:14px;padding:0 14px;font-size:17px;font-weight:800}
+.small-btn{min-width:54px;min-height:54px;padding:0 10px;border-radius:14px;background:#e7f1ec;font-size:13px;font-weight:900}
+.primary{width:100%;min-height:58px;border-radius:18px;background:#2f9e6b;color:#fff;font-size:19px;font-weight:900;box-shadow:0 5px 0 #1d7048;margin-top:14px}
+.secondary{width:100%;min-height:52px;border-radius:16px;background:#e8efec;font-weight:900;margin-top:10px}
+.note{font-size:12px;color:#5d7385;text-align:center;margin:10px 0 0;font-weight:700}
+.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.lang{min-width:52px;min-height:46px;border-radius:14px;background:#e3f1eb;font-weight:900}
+.profiles{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.prof{min-height:44px;padding:0 12px;border-radius:12px;background:#fff;border:2px solid #dfe9e6;font-weight:900;font-size:13px}
+.prof.sel{border-color:#f0a23b;background:#ffeccc}
+.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.tab{min-height:40px;padding:0 12px;border-radius:12px;background:#eef3f0;font-weight:900;font-size:13px}
+.tab.sel{background:#14324a;color:#fff}
+</style>
+<div class="ov" id="start"><div class="panel" id="startPanel"></div></div>
+
+<style>
+.qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:900;background:#e1f3e8;color:#1f6f4a;border-radius:10px;padding:6px 10px}
+.pill.b{background:#eef0ff;color:#3d3f8f}.pill.o{background:#fff1dc;color:#8b5c0e}
+.dots{display:flex;gap:5px;margin-left:auto}.dots i{width:12px;height:12px;border-radius:50%;background:#e1e8ee;border:2px solid #c9d4dc}.dots i.ok{background:#3fae66;border-color:#2b8a4e}.dots i.no{background:#ffc98a;border-color:#e09a4a}.dots i.cur{border-color:#14324a}
+.qt{font-size:21px;line-height:1.3;margin:12px 0 10px;font-weight:900;white-space:pre-line;color:#14324a;letter-spacing:-.3px}
+.read{max-height:28vh;overflow:auto;background:#fff;border:2px solid #e3ece9;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.55;font-weight:600;white-space:pre-line;margin-top:10px}
+.vis{margin:0 0 12px;padding:10px;background:#fff;border:2px solid #e3ece9;border-radius:14px;text-align:center;font-size:26px;overflow-x:auto}
+.vis svg{max-width:100%;height:auto}
+.opt{min-height:58px;text-align:left;padding:10px 12px;background:#fff;border:2px solid #dfeae6;border-radius:16px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;box-shadow:0 3px 0 #dfeae6;width:100%}
+.opt .k{width:28px;height:28px;flex:none;border-radius:8px;background:#ecf3f0;display:grid;place-items:center;font-size:13px;font-weight:900}
+.opt svg{max-width:100%;height:auto}
+.opt.wrong{background:#fff1e1;border-color:#f0c27e;box-shadow:0 3px 0 #f0c27e}
+.opt.right{background:#dcf5e3;border-color:#47b676;box-shadow:0 3px 0 #47b676}
+.opt.gone{visibility:hidden}
+@media (max-width:380px){.opts.grid2{grid-template-columns:1fr}}
+.pows{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.pow{min-height:48px;border-radius:14px;background:#f1ecff;font-size:11px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
+.pow b{font-size:11px;color:#8b5c0e}
+.fb{margin-top:12px;border-radius:16px;padding:12px 14px;font-weight:700;font-size:14px;line-height:1.45}
+.fb.retry{background:#fff4e5;color:#6e420c}.fb.good{background:#e3f6e9;color:#1d5c3c}.fb.info{background:#eef4ff;color:#26407a}
+.fb b{display:block;font-size:17px;font-weight:900;margin-bottom:2px}
+.big{font-size:52px;font-weight:900;letter-spacing:-2px;color:#163d52;line-height:1}
+.center{text-align:center}
+.stars{font-size:34px;letter-spacing:4px;color:#f2b33d}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.keypad button{min-height:56px;border-radius:14px;background:#fff;border:2px solid #dfeae6;font-size:22px;font-weight:900;box-shadow:0 3px 0 #dfeae6}
+.keypad .ok{background:#2f9e6b;color:#fff;border-color:#2f9e6b;box-shadow:0 3px 0 #1d7048}
+.display{min-height:60px;border-radius:16px;background:#14324a;color:#fff;font-size:32px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:2px;margin-top:10px}
+.timer{height:10px;border-radius:6px;background:#e5ebf0;overflow:hidden;margin-top:8px}.timer i{display:block;height:100%;background:#4fa3ff;transition:width .2s linear}
+.hp{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900}
+.hp .track{flex:1;height:14px;border-radius:8px;background:#e5ebf0;border:2px solid #14324a;overflow:hidden}.hp .track i{display:block;height:100%;transition:width .3s}
+.jurus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.jurus button{min-height:62px;border-radius:14px;font-size:12px;font-weight:900;color:#14324a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid transparent}
+.jurus button small{font-size:10px;font-weight:800;opacity:.8}
+.jurus button.weak{border-color:#14324a;box-shadow:0 0 0 2px #ffcb59}
+.planks{display:flex;gap:4px;justify-content:center;margin:10px 0;flex-wrap:wrap}.planks i{width:16px;height:46px;border-radius:3px;background:#d9a76c;border:2px solid #9a6d3c}.planks i.miss{background:transparent;border-style:dashed;border-color:#9fb3c0}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.item{min-height:72px;border-radius:14px;background:#fff;border:2px solid #dfeae6;font-size:13px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.item.sel{border-color:#2f9e6b;background:#d6f2e2}
+.item small{font-size:12px;color:#8b5c0e;font-weight:900}
+.shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.sitem{border:2px solid #e3ece9;border-radius:16px;background:#fff;padding:10px;display:flex;flex-direction:column;gap:6px}
+.sitem b{font-size:14px}.sitem small{font-size:12px;color:#5d7385;font-weight:700}
+.sitem button{min-height:44px;border-radius:12px;background:#ffcf62;font-weight:900;font-size:14px}
+.sitem button.own{background:#dcf5e3;color:#1f6f4a}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.li{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e3ece9;border-radius:14px;padding:10px 12px;font-weight:800;font-size:14px}
+.li .n{margin-left:auto;font-weight:900}
+.meter{height:10px;border-radius:6px;background:#e5ebf0;overflow:hidden;flex:1}.meter i{display:block;height:100%;background:#3fae66}
+.who{display:flex;align-items:center;gap:10px}
+.ava{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-weight:900;font-size:24px;color:#fff;flex:none}
+.say{font-size:16px;font-weight:700;line-height:1.5;margin:12px 0 0;white-space:pre-line}
+.sumgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.sumgrid div{background:#fff;border:2px solid #e3ece9;border-radius:14px;padding:10px 4px;text-align:center;font-weight:800;font-size:12px}
+.sumgrid b{display:block;font-weight:900;font-size:22px;color:#14324a}
+.toast{position:fixed;top:28%;left:50%;transform:translate(-50%,-50%);background:#14324af2;color:#fff;z-index:40;padding:12px 18px;border-radius:14px;font-weight:900;max-width:86vw;text-align:center;pointer-events:none;box-shadow:0 6px 20px #0f2b4040}
+.flash{position:fixed;inset:0;z-index:15;pointer-events:none;background:#fff;opacity:0;transition:opacity .25s}
+.gridmap{margin-top:8px}.compass{text-align:center;font-weight:900;font-size:14px;color:#14324a}.compass small{display:block;font-size:10px;color:#5d7385}
+.cells{display:grid;gap:4px;margin-top:4px}.cell{aspect-ratio:1/1;min-height:40px;border-radius:9px;background:#bfe6f7;border:2px solid #9ccde6;font-size:11px;font-weight:900;color:#2f6f8f}
+.cell.start{background:#ffcb59;border-color:#c98a1a;color:#14324a;font-size:18px}.cell.wrong{background:#ffe1d6;border-color:#e8a08a}.cell.right{background:#3fae66;border-color:#2b8a4e;color:#fff;font-size:18px}
+.badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.badge{background:#f1f4f7;border:2px solid #e1e8ee;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px;opacity:.75}
+.badge.got{background:#fff8e6;border-color:#f2c45a;opacity:1}.badge .medal{width:34px;height:34px;border-radius:50%;background:#d5dce8;display:grid;place-items:center;font-weight:900;color:#fff}.badge.got .medal{background:#f2b33d}
+.badge b{font-size:13px}.badge small{font-size:11px;color:#5d7385;font-weight:700}
+#saved{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#14324ae6;color:#fff;font-size:12px;font-weight:900;padding:6px 12px;border-radius:999px;opacity:0;transition:all .3s;z-index:30;pointer-events:none}#saved.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="ov hidden" id="sheet"><div class="panel" id="sheetPanel" role="dialog" aria-modal="true"></div></div>
+<div class="toast hidden" id="toast" role="status"></div>
+<div class="flash" id="flash"></div>
+<div id="saved">Tersimpan ✓</div>
+
+<script src="game.js" type="module"></script>
+</body>
+</html>
