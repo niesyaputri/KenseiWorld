@@ -6,6 +6,14 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.6
+- World 5: Ancient Ruins (13 tahap, Sphinx Bayangan, Kristal Sejarah). Buka lewat kapal setelah Blizzard Wyrm dikalahkan.
+- Tahap: 2 Peti Harta, Pasar Rempah (Pedagang Zara), Angka Romawi (Juru Tulis Amon), Gulungan Kuno (Nenek Laila), Prasasti Pengetahuan (Profesor Arka, soal sejarah dan geografi PintarKu), Siapakah Aku? (Pemandu Nuri, tebakan PintarKu), Bangun Kuil (luas, keliling, volume), Batu Pasir Hisap (kelipatan 5 / prima / kuadrat), Pintu Makam (pola angka), 3 duel (Kalajengking Pasir, Mumi Kabut, Patung Penjaga)
+- Misi samping Kiko: kumpulkan 5 kepingan prasasti. Dua peti rahasia (puncak tangga kuil dan dalam makam).
+- Hadiah akhir pulau: Kristal Sejarah, +200 koin, lencana Penjaga Sejarah, dan topi khusus Mahkota Matahari (tidak dijual di toko, langsung bisa dipakai)
+- Soal Tantangan Pasar sekarang menyebut jumlah tiap barang (misalnya "1 Kurma dan 1 Madu")
+- Perbaikan: teks kemenangan bos memakai nama bos yang benar, dan duel tidak lagi macet saat jawaban salah
+
 ## Versi 0.4
 - World 3: Crystal Cavern (13 tahap, Gemlord Vex, Kristal Logika): Pola Kristal, Rute Gerobak, Timbangan Kristal (persamaan), Cermin Cahaya (sudut), Kasus Tambang (logika), Jurnal Tambang, Pintu Lorong rahasia, Batu Danau (genap / kelipatan 6 / prima), 3 duel, misi 4 Inti Kristal
 - Kapal bisa ke semua pulau yang sudah terbuka
