@@ -1,9 +1,10 @@
-/* Kensei Adventure · The Lost Kingdom · v0.7
+/* Kensei Adventure · The Lost Kingdom · v0.7.3
    World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
 const STORE = 'kensei.v2';
+const VERSION = '0.7.3'; // update this, sw.js CACHE and the ?v= in index.html on every release
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -709,7 +710,7 @@ function speakQ(q) {
 const speakBtn = () => (S.level === 0 ? `<button class="speak" data-a="speak" aria-label="${esc(X('Bacakan soal', 'Read aloud'))}">🔊 ${esc(X('Bacakan', 'Read aloud'))}</button>` : '');
 function openSheet(handler, low = false) { $('sheetPanel').classList.toggle('pemula', S.level === 0); SH = handler; modal = 'sheet'; resetInput(); $('sheet').classList.toggle('low', !!low); $('sheet').classList.remove('hidden'); renderSheet(); }
 function renderSheet() { if (!SH) return; const xb = SH.x ? `<button class="xclose" data-a="${SH.x}" aria-label="${esc(X('Nanti dulu', 'Later'))}" title="${esc(X('Nanti dulu', 'Later'))}">✕</button>` : ''; $('sheetPanel').innerHTML = xb + SH.render(); if (SH.after) SH.after(); }
-function closeSheet() { if (SH && SH.close) SH.close(); SH = null; modal = null; $('sheet').classList.add('hidden'); refreshWorld(); updateHUD(); save(); }
+function closeSheet() { if (SH && SH.close) SH.close(); SH = null; modal = null; $('sheet').classList.add('hidden'); refreshWorld(); updateHUD(); save(); if (window.__kwReload) setTimeout(() => location.reload(), 300); }
 $('sheetPanel').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !SH) return; SH.on(b.dataset.a, b.dataset.v); });
 const who = (name, role, color) => `<div class="who"><div class="ava" style="background:${color}">${esc(name.charAt(0))}</div><div><div class="eyebrow">${esc(role)}</div><div class="h2">${esc(name)}</div></div></div>`;
 
@@ -2350,7 +2351,7 @@ function renderStart() {
   const h = heroSpec();
   const sw = (arr, key, cur) => `<div class="swrow">${arr.map((c) => `<button class="sw ${cur === c ? 'sel' : ''}" data-s="${key}" data-c="${c}" aria-label="${hex(c)}"><i style="background:${hex(c)}"></i></button>`).join('')}</div>`;
   $('startPanel').innerHTML = `
-    <div class="toprow"><div><div class="eyebrow">The Lost Kingdom · v0.7</div><h1 class="brand">KENSEI<br><span>ADVENTURE</span></h1></div><button class="lang" id="langStart">${DB.lang === 'id' ? 'EN' : 'ID'}</button></div>
+    <div class="toprow"><div><div class="eyebrow">The Lost Kingdom · v${VERSION}</div><h1 class="brand">KENSEI<br><span>ADVENTURE</span></h1></div><button class="lang" id="langStart">${DB.lang === 'id' ? 'EN' : 'ID'}</button></div>
     <p class="sub">${esc(X('Tujuh Kristal Pengetahuan dicuri Lord Nebula. Pulihkan Emerald Forest dengan ilmu, keberanian, dan kecerdikanmu!', 'Lord Nebula stole the seven Knowledge Crystals. Restore Emerald Forest with knowledge, courage and wit!'))}</p>
     ${profs.length ? `<span class="lbl">${esc(X('Petualang tersimpan', 'Saved heroes'))}</span><div class="profiles">${profs.map((p) => `<button class="prof ${p.id === S.id ? 'sel' : ''}" data-p="${p.id}">${esc(p.name)} · Lv ${levelOf(p.xp)}</button>`).join('')}<button class="prof" data-p="new">+ ${esc(X('Baru', 'New'))}</button></div>` : ''}
     <div class="tabs"><button class="tab ${startTab === 'hero' ? 'sel' : ''}" data-t="hero">${esc(X('Petualang', 'Hero'))}</button><button class="tab ${startTab === 'look' ? 'sel' : ''}" data-t="look">${esc(X('Penampilan', 'Look'))}</button></div>
@@ -2367,7 +2368,7 @@ function renderStart() {
     <div class="grid2">${[[X('Pemula', 'Beginner'), X('Kelas 1–3', 'Grades 1–3')], [X('Level 1', 'Level 1'), X('Kelas 4–5', 'Grades 4–5')], [X('Level 2', 'Level 2'), X('Kelas 5–6', 'Grades 5–6')], [X('Level 3', 'Level 3'), X('Kelas 6 – SMP 1', 'Grades 6–7')]].map((l, i) => `<button class="lv ${S.level === i ? 'sel' : ''}" data-l="${i}">${esc(l[0])}<small>${esc(l[1])}</small></button>`).join('')}</div>
     <button class="primary" id="goBtn">${esc(S.w.f.prologue ? X('Lanjutkan petualangan', 'Continue adventure') : X('Mulai petualangan', 'Start adventure'))}</button>
     <p class="note">${esc(X('Soal diambil dari PintarKu dan diacak. Progres tersimpan di perangkat ini.', 'Questions come from PintarKu (mostly Indonesian), shuffled. Progress is saved on this device.'))}</p>
-    <p class="cfoot" style="text-align:center"><span class="cbrand" style="font-size:11px">${document.querySelector('.cfox').outerHTML}<span>by CreanovativeCo</span></span><br>© 2026 CreanovativeCo · Kensei Adventure v0.7</p>`;
+    <p class="cfoot" style="text-align:center"><span class="cbrand" style="font-size:11px">${document.querySelector('.cfox').outerHTML}<span>by CreanovativeCo</span></span><br>© 2026 CreanovativeCo · Kensei Adventure v${VERSION}</p>`;
   const sp = $('startPanel');
   sp.querySelector('#langStart').onclick = () => { DB.lang = DB.lang === 'id' ? 'en' : 'id'; save(); renderStart(); };
   sp.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { keepName(); startTab = b.dataset.t; renderStart(); });
@@ -2584,6 +2585,18 @@ renderStart();
     buildWorld(); requestAnimationFrame(loop);
     setLoad(100); $('loading').classList.add('hidden');
   } catch (e) { console.error(e); $('loadtext').textContent = X('Dunia 3D tidak dapat dimuat. Pastikan internet aktif lalu coba lagi.', 'The 3D world could not load. Check your internet and try again.'); $('reload').classList.remove('hidden'); }
-  try { if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { }
+  // auto-update: when a new version is published, the new service worker takes over and the game reloads itself
+  // at a quiet moment (no question open), so phones never need a manual cache clear.
+  try {
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) {
+      const sw = navigator.serviceWorker, hadCtl = !!sw.controller;
+      sw.addEventListener('controllerchange', () => { if (!hadCtl) return; save(); if (modal) window.__kwReload = true; else location.reload(); });
+      sw.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+        const check = () => reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+        setInterval(check, 15 * 60 * 1000);
+      }).catch(() => {});
+    }
+  } catch (e) { }
 })();
 }

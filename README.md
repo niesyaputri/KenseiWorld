@@ -6,6 +6,11 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.7.3
+
+- Game memperbarui diri sendiri: versi baru langsung terpakai saat game dibuka lagi, tanpa hapus cache. Kalau sedang ada soal terbuka, game menunggu soal ditutup dulu.
+- Nomor versi di layar pembuka selalu mengikuti versi terkini.
+
 ## Versi 0.7.2
 
 - Tombol ✕ (Nanti dulu) di pojok kanan atas setiap layar soal: kuis, Kilat, teka-teki angka, pasar, dan duel. Tombol Keluar di kuis kini bernama Nanti dulu.
