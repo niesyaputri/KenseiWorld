@@ -1,10 +1,10 @@
-/* Kensei Adventure · The Lost Kingdom · v0.7.3
+/* Kensei Adventure · The Lost Kingdom · v0.7.4
    World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
 const STORE = 'kensei.v2';
-const VERSION = '0.7.3'; // update this, sw.js CACHE and the ?v= in index.html on every release
+const VERSION = '0.7.4'; // update this, sw.js CACHE and the ?v= in index.html on every release
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -802,10 +802,13 @@ function talkLala() {
   if (f.chicksQ === 1) return talk([P_(...L, X(`Sudah ketemu ${f.chicks.length}/4. Coba cari di pojok-pojok desa.`, `Found ${f.chicks.length}/4. Check the corners of the village.`))]);
   talk([P_(...L, X('Anak ayamku sehat semua. Kakak hebat!', 'My chicks are all fine. You are awesome!'))]);
 }
+// right answers needed in 60 s for 1, 2 and 3 stars, per level (Pemula, 1, 2, 3)
+const KILAT_STARS = [[5, 7, 9], [6, 8, 10], [8, 10, 12], [10, 12, 15]];
+const kilatStars = (n, ks) => (n >= ks[2] ? 3 : n >= ks[1] ? 2 : n >= ks[0] ? 1 : 0);
 function talkLumut() {
-  const tgt = [6, 8, 12, 15][S.level];
-  talk([P_('Coach Max', X('Juara hitung desa', 'Village maths champ'), '#6a9a5a', X(`Kabut membuatku lupa ${S.level === 0 ? 'cara berhitung' : 'perkalian'}! Bantu aku: jawab sebanyak mungkin soal ${S.level === 0 ? 'tambah-kurang' : 'kali-bagi'} dalam 60 detik. Target: ${tgt} benar. Dapat ${tgt * 2} benar untuk 3 bintang!`, `The fog made me forget my times tables! Answer as many as you can in 60 seconds. Target: ${tgt}. Get ${tgt * 2} for 3 stars!`))],
-    [{ label: X('Mulai!', 'Start!'), fn: () => runKilat(tgt) }, { label: X('Nanti dulu', 'Later') }]);
+  const ks = KILAT_STARS[S.level] || KILAT_STARS[1], tgt = ks[0];
+  talk([P_('Coach Max', X('Juara hitung desa', 'Village maths champ'), '#6a9a5a', X(`Kabut membuatku lupa ${S.level === 0 ? 'cara berhitung' : 'perkalian'}! Bantu aku: jawab sebanyak mungkin soal ${S.level === 0 ? 'tambah-kurang' : 'kali-bagi'} dalam 60 detik. Target: ${tgt} benar. Dapat ${ks[2]} benar untuk 3 bintang!`, `The fog made me forget my times tables! Answer as many as you can in 60 seconds. Target: ${tgt}. Get ${ks[2]} for 3 stars!`))],
+    [{ label: X('Mulai!', 'Start!'), fn: () => runKilat(ks) }, { label: X('Nanti dulu', 'Later') }]);
 }
 function talkSari() { talk([P_('Mrs. Sally', X('Pedagang pasar', 'Market seller'), '#d88a6a', X('Aduh, aku lupa cara menghitung belanjaan dan kembalian! Bantu aku melayani 3 pembeli, ya.', 'Oh no, I forgot how to count totals and change! Help me serve 3 customers.'))], [{ label: X('Ayo bantu', "Let's help"), fn: () => runMarket() }, { label: X('Nanti dulu', 'Later') }]); }
 function talkBima() {
@@ -847,22 +850,23 @@ function kilatQ() {
   const a = R(2, max), b = R(2, Math.min(max, 10 + S.level * 2));
   return Math.random() < (S.level === 1 ? 0.3 : 0.5) ? { t: `${a * b} : ${a}`, a: b } : { t: `${a} × ${b}`, a: a * b };
 }
-function runKilat(tgt) {
+function runKilat(ks) {
+  const tgt = ks[0];
   const st = { left: 60, score: 0, q: kilatQ(), inp: '', fb: '', done: false, timer: null };
   openSheet({
     x: 'close',
     render() {
-      if (st.done) { const s = st.score >= tgt * 2 ? 3 : st.score >= Math.ceil(tgt * 1.5) ? 2 : st.score >= tgt ? 1 : 0;
+      if (st.done) { const s = kilatStars(st.score, ks);
         return `<div class="center"><div class="eyebrow">${kilatName()}</div><div class="big">${st.score}</div><div class="stars">${s ? starStr(s) : '☆☆☆'}</div><div class="fb ${s ? 'good' : 'retry'}"><b>${esc(s ? X('Coach Max ingat lagi!', 'Coach Max remembers!') : X('Hampir! Coba lagi', 'So close! Try again'))}</b>${esc(X(`Target ${tgt} benar.`, `Target ${tgt} correct.`))}</div></div>${s ? '' : `<button class="primary" data-a="again">${esc(X('Coba lagi', 'Try again'))}</button>`}<button class="${s ? 'primary' : 'secondary'}" data-a="close">${esc(X('Selesai', 'Done'))}</button>`; }
       return `<div class="qhead"><span class="pill">${kilatName()}</span><span class="pill o">${esc(X('Benar', 'Correct'))}: ${st.score}</span><span class="pill b" style="margin-left:auto">${st.left}s</span></div><div class="timer"><i style="width:${st.left / 60 * 100}%"></i></div>
         <div class="qt center" style="font-size:40px;margin:16px 0 4px">${esc(st.q.t)} = ?</div><div class="display">${esc(st.inp || ' ')}</div><div class="note" style="min-height:18px">${esc(st.fb)}</div>
         <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="k" data-v="${n}">${n}</button>`).join('')}<button data-a="del">⌫</button><button data-a="k" data-v="0">0</button><button class="ok" data-a="ok">OK</button></div>`;
     },
-    after() { if (!st.timer && !st.done) st.timer = setInterval(() => { st.left--; if (st.left <= 0) { clearInterval(st.timer); st.done = true; const s = st.score >= tgt * 2 ? 3 : st.score >= Math.ceil(tgt * 1.5) ? 2 : st.score >= tgt ? 1 : 0; if (s) { setStars('kilat', s); gain(20 + st.score, 20 + st.score * 2); } } renderSheet(); }, 1000); },
+    after() { if (!st.timer && !st.done) st.timer = setInterval(() => { st.left--; if (st.left <= 0) { clearInterval(st.timer); st.done = true; const s = kilatStars(st.score, ks); if (s) { setStars('kilat', s); gain(20 + st.score, 20 + st.score * 2); } } renderSheet(); }, 1000); },
     on(a, v) {
       if (a === 'k' && st.inp.length < 4) st.inp += v; if (a === 'del') st.inp = st.inp.slice(0, -1);
       if (a === 'ok' && st.inp) { if (+st.inp === st.q.a) { st.score++; st.fb = X('Benar!', 'Correct!'); combo++; } else { st.fb = X(`Jawabannya ${st.q.a}`, `It was ${st.q.a}`); } st.q = kilatQ(); st.inp = ''; }
-      if (a === 'again') { clearInterval(st.timer); closeSheet(); setTimeout(() => runKilat(tgt), 50); return; }
+      if (a === 'again') { clearInterval(st.timer); closeSheet(); setTimeout(() => runKilat(ks), 50); return; }
       if (a === 'close') { clearInterval(st.timer); closeSheet(); return; }
       renderSheet(); updateHUD();
     },

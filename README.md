@@ -6,6 +6,10 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.7.4
+
+- Hitung Kilat lebih ringan. Jumlah benar untuk 1, 2 dan 3 bintang: Pemula 5/7/9, Level 1 6/8/10, Level 2 8/10/12, Level 3 10/12/15.
+
 ## Versi 0.7.3
 
 - Game memperbarui diri sendiri: versi baru langsung terpakai saat game dibuka lagi, tanpa hapus cache. Kalau sedang ada soal terbuka, game menunggu soal ditutup dulu.
