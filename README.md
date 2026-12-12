@@ -6,6 +6,12 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.8.0
+
+- World 6 Future City: kota masa depan dengan 13 tahap baru (listrik, kode robot, sains, angkasa, drone, grafik, sandi lampu di Lab Rahasia), jalur maglev di atas Kanal Energi yang cukup dijalani tanpa melompat, misi Robo-Bit, dan bos Robo Omega. Hadiah: Kacamata Hologram dan Kristal Sains.
+- World 7 Royal Kingdom: kerajaan dengan 13 tahap baru (menyusun kalimat, pecahan, peribahasa, uang, peta Nusantara, cermin simetri, irama angka), jembatan angkat di atas parit, menara dengan anak tangga rendah, Kunci Tujuh Kristal di gerbang istana, dan bos terakhir Lord Nebula di ruang singgasana. Hadiah: Mahkota Pahlawan dan kristal ketujuh.
+- Kapal di Ancient Ruins kini berlayar ke Future City, dan kapal di Future City ke Royal Kingdom. Peta, lencana, dan tombol ulangi pulau ikut diperbarui.
+
 ## Versi 0.7.7
 
 - Nama di layar utama kini lengkap: Kensei Adventure (sebelumnya hanya Kensei).
