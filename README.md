@@ -6,6 +6,10 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.7.7
+
+- Nama di layar utama kini lengkap: Kensei Adventure (sebelumnya hanya Kensei).
+
 ## Versi 0.7.6
 
 - Ikon layar utama baru: petualang dan burung biru di padang rumput, tanpa tulisan KENSEI.
