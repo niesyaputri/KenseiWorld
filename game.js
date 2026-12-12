@@ -2552,16 +2552,17 @@ function begin() {
 }
 
 /* ================= lock code (only the hash is stored, never the code) ================= */
-const LOCK_HASH = 'fb5b3c98c5d7360a928a1c571785b4450b11fa149d58524698fdafd79dd7e068', LOCK_KEY = 'kensei.unlock';
+const LOCK_HASHES = ['fb5b3c98c5d7360a928a1c571785b4450b11fa149d58524698fdafd79dd7e068', '0573e451d8cb838e5b5013850082fe09268a37bb62bbef80ff7b35fed858dd2e'], LOCK_KEY = 'kensei.unlock';
 async function lockHash(t) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kensei-lock-v1:' + t.trim().toLowerCase())); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 (function lockGate() {
-  let ok = false; try { ok = localStorage.getItem(LOCK_KEY) === LOCK_HASH; } catch (e) {}
+  let ok = false; try { ok = LOCK_HASHES.includes(localStorage.getItem(LOCK_KEY)); } catch (e) {}
   if (ok) return;
   const L = $('lock'), inp = $('lockIn'), msg = $('lockMsg'); L.classList.remove('hidden'); setTimeout(() => inp.focus(), 300);
   let tries = 0;
   const go = async () => {
     if (!inp.value.trim()) return;
-    if ((await lockHash(inp.value)) === LOCK_HASH) { try { localStorage.setItem(LOCK_KEY, LOCK_HASH); } catch (e) {} L.classList.add('hidden'); inp.value = ''; return; }
+    const hv = await lockHash(inp.value);
+    if (LOCK_HASHES.includes(hv)) { try { localStorage.setItem(LOCK_KEY, hv); } catch (e) {} L.classList.add('hidden'); inp.value = ''; return; }
     tries++; inp.value = ''; msg.textContent = tries >= 3 ? 'Kode belum tepat. Tanya orang tuamu, ya. · Ask your parent for the code.' : 'Kode belum tepat. · Wrong code.';
     const c = L.querySelector('.lockcard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
   };
