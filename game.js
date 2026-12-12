@@ -1,10 +1,10 @@
-/* Kensei Adventure · The Lost Kingdom · v0.7.4
+/* Kensei Adventure · The Lost Kingdom · v0.7.5
    World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
 const STORE = 'kensei.v2';
-const VERSION = '0.7.4'; // update this, sw.js CACHE and the ?v= in index.html on every release
+const VERSION = '0.7.5'; // update this, sw.js CACHE and the ?v= in index.html on every release
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -523,6 +523,8 @@ function buildWorld() {
   const at = grp(0, 0, -29); occl.push(at); box(at, 0, 3, 0, 3, 6, 3, 0x6b5236); box(at, 0, 7, 0, 9, 3, 7, 0x3f7a52); box(at, 0, 9, 0, 6, 2, 5, 0x52905f); circ(0, -29, 2.2);
   const gate = grp(0, 0, -31.3); box(gate, -2.6, 2, 0, 0.7, 4, 0.7, 0x6c667b); box(gate, 2.6, 2, 0, 0.7, 4, 0.7, 0x6c667b); box(gate, 0, 4.1, 0, 6, 0.6, 0.8, 0x9b94ae);
   NPC.gateBars = grp(0, 0, 0, gate); for (let i = 0; i < 8; i++) box(NPC.gateBars, -1.95 + i * 0.56, 1.7, 0, 0.18, 3.2, 0.22, 0xe0b85d);
+  for (let i = 0; i < 9; i++) box(scene, 0, 0.05, -32 - i * 0.55, 5, 0.18, 0.5, i % 2 ? 0xd9a76c : 0xc89660, false);
+  NPC.ship1 = shipModel(0, -41, 0);
 
   /* distant islands */
   const far = [[0, -95, 0x6ec6f2, 0xe6c47e, 'pirate'], [95, -45, 0xb2a6d1, 0x827792, 'cave'], [100, 40, 0xffffff, 0xc7d8ea, 'frost'], [-100, 35, 0xe6c47e, 0xb89157, 'ruins'], [-95, -50, 0xc9d6e6, 0x5a6b85, 'city'], [10, 110, 0xffffff, 0xb89cff, 'castle']];
@@ -586,7 +588,7 @@ function buildWorld() {
 
   buildPirate(); buildCavern(); buildFrozen(); buildRuins();
   defineTargets(); defineTargets2(); defineTargets3(); defineTargets4(); defineTargets5();
-  pet = petModel(S.pet); scene.add(pet); makeArrow();
+  pet = petModel(S.pet); scene.add(pet); makeArrow(); makeBeacons();
   makePlayer(); refreshWorld();
   world = true; addEventListener('resize', resize); resize();
 }
@@ -630,7 +632,7 @@ function defineTargets() {
   T({ id: 'x1', x: -28.5, z: -27.5, y: 4, mark: () => !F().secrets.includes('x1'), avail: () => !F().secrets.includes('x1'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('x1') });
   T({ id: 'x2', x: 207, z: 30, mark: () => !F().secrets.includes('x2'), avail: () => !F().secrets.includes('x2'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('x2') });
   T({ id: 'boss', x: BOSS_POS.x, z: BOSS_POS.z, r: 4.2, mark: () => !F().boss && starsTotal() >= BOSS_STARS, avail: () => !F().boss, label: () => X('Old Root · Penjaga Hutan', 'Old Root · Forest Guardian'), act: talkBoss });
-  T({ id: 'gate', x: 0, z: -30, r: 4.6, avail: () => F().boss, label: () => X('Kapal ke Pirate Bay', 'Ship to Pirate Bay'), act: () => shipMenu(1) });
+  T({ id: 'gate', x: 0, z: -27, r: 4.6, avail: () => F().boss, label: () => X('Kapal ke Pirate Bay', 'Ship to Pirate Bay'), act: () => shipMenu(1) });
   doors.forEach((d) => T({ id: d.id, x: d.x, z: d.z, r: 2, door: d, label: () => d.lock && d.lock() ? X('Pintu gua masih tersegel', 'The cave is sealed') : d.label(), act: () => useDoor(d) }));
   targets.forEach((t) => { if (t.mark) addMarker(t); });
 }
@@ -668,13 +670,14 @@ function refreshWorld() {
 let near = null, hudKey = '';
 function objective() {
   const f = F();
+  if (!guide && nextReady()) return shipObjective();
   if (!guide && WORLD() === 2) return objective2();
   if (!guide && WORLD() === 3) return objective3();
   if (!guide && WORLD() === 4) return objective4();
   if (!guide && WORLD() === 5) return objective5();
   if (guide) { const g = guidePoint(); const d = g ? Math.round(Math.hypot(g.x - P.x, g.z - P.z)) : 0; return [X('Tujuan: ', 'Goal: ') + stageName(guide), g && g !== guide ? X(`Lewat pintu dulu · ${d} m`, `Go through the door first · ${d} m`) : `${d} m · ${X('ikuti panah emas', 'follow the golden arrow')}`]; }
   if (!f.prologue) return [X('Temui Elder Rowan', 'Meet Elder Rowan'), X('Ia menunggu di dekat sumur desa.', 'He waits by the village well.')];
-  if (f.boss) return [X('Kristal Alam kembali!', 'Nature Crystal restored!'), X('Naik kapal di gerbang utara menuju Pirate Bay.', 'Take the ship at the north gate to Pirate Bay.')];
+  if (f.boss) return [X('Kristal Alam kembali!', 'Nature Crystal restored!'), X('Kapal di gerbang utara (di belakang pohon purba) bisa membawamu ke pulau lain.', 'The ship at the north gate (behind the ancient tree) can take you to other islands.')];
   const s = starsTotal();
   if (s >= BOSS_STARS) return [X('Tantang Old Root', 'Challenge Old Root'), X('Penjaga Hutan menunggu di pohon purba utara.', 'The guardian waits at the ancient tree up north.')];
   if (!f.path && !f.bridge) return [X('Seberangi sungai', 'Cross the river'), X('Bantu Fisher Finn (5) atau Builder Bram (4).', 'Help Fisher Finn (5) or Builder Bram (4).')];
@@ -693,7 +696,7 @@ function updateHUD() {
   $('coins').textContent = S.coins; $('crystals').textContent = `${S.crystals}/7`;
   const [a, b] = objective(); $('mTitle').textContent = `${a} · ★ ${curStars()}/39`; $('mHint').textContent = b;
   $('comboBox').classList.toggle('hidden', combo < 2 && !shieldOn); $('comboBox').textContent = `${combo >= 2 ? `Combo x${combo}` : ''}${shieldOn ? X('  · Perisai', '  · Shield') : ''}`;
-  $('actBtn').disabled = !near; $('near').textContent = near ? near.label() : X('Ikuti penanda emas ✦', 'Follow the golden markers ✦');
+  $('actBtn').disabled = !near; $('near').textContent = near ? near.label() : IN(P.x) ? X('Pintu keluar: gerbang hijau KELUAR 🚪', 'Exit: the green EXIT gate 🚪') : X('Ikuti penanda emas ✦', 'Follow the golden markers ✦');
   $('runLbl').textContent = X('Lari', 'Run'); $('jumpLbl').textContent = X('Lompat', 'Jump'); $('actLbl').textContent = X('Interaksi', 'Interact');
   $('keys').textContent = X('WASD jalan · Shift lari · Spasi lompat · E interaksi · M peta', 'WASD move · Shift run · Space jump · E interact · M map');
 }
@@ -840,6 +843,7 @@ function useDoor(d) {
   if (d.lock && d.lock()) return toast(X('Pecahkan kode di panel samping pintu dulu.', 'Crack the code on the panel first.'));
   Object.assign(P, { x: d.to.x, z: d.to.z, y: 0, vy: 0, rot: d.to.rot }); P.safe = { x: P.x, z: P.z }; cam.yaw = 0; camReady = false;
   if (pet) pet.position.set(P.x + 1, 0, P.z + 1); refreshWorld(); updateHUD();
+  if (IN(d.to.x)) setTimeout(() => toast(X('Pintu keluar ada di gerbang hijau KELUAR 🚪', 'The way out is the green EXIT gate 🚪')), 600);
 }
 
 /* ================= speed challenge (Kali-Bagi Kilat) ================= */
@@ -1105,7 +1109,7 @@ function bossWin() {
   const raja = ['King Kensei', X('Penguasa Kerajaan Pengetahuan', 'Ruler of the Kingdom of Knowledge'), '#bb527a'];
   talk([
     P_('Old Root', X('Penjaga Hutan', 'Forest Guardian'), '#6b5236', X('Terima kasih, petualang… Kabutnya hilang. Ambillah Kristal Alam yang dicuri Nebula dariku.', 'Thank you, hero… The fog is gone. Take the Nature Crystal that Nebula hid in me.')),
-    P_(...raja, X('Lihat! Emerald Forest kembali berwarna! Satu kristal sudah pulang, enam lagi tersebar. Gerbang utara menuju Pirate Bay kini terbuka.', 'Look! Emerald Forest has its colours back! One crystal is home, six more remain. The north gate to Pirate Bay is open.'), sumHTML()),
+    P_(...raja, X('Lihat! Emerald Forest kembali berwarna! Satu kristal sudah pulang, enam lagi tersebar. Gerbang utara di belakang pohon purba kini terbuka, kapal ke Pirate Bay menunggu di sana. Ikuti panah emas!', 'Look! Emerald Forest has its colours back! One crystal is home, six more remain. The north gate behind the ancient tree is open and the ship to Pirate Bay waits there. Follow the golden arrow!'), sumHTML()),
     P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Hmph. Itu baru satu kristal. Kita lihat apakah kamu bisa membaca peta di Pirate Bay…', 'Hmph. That is only one crystal. Let us see if you can read a map in Pirate Bay…'))
   ]);
 }
@@ -1193,7 +1197,7 @@ function defineTargets2() {
 function objective2() {
   const f = F2();
   if (!f.intro) return [X('Temui Captain Rosa', 'Meet Captain Rosa'), X('Ia menunggu di dermaga.', 'She is waiting on the dock.')];
-  if (f.boss) return [X('Kristal Arah kembali!', 'Compass Crystal restored!'), X('Crystal Cavern segera hadir.', 'Crystal Cavern is coming soon.')];
+  if (f.boss) return [X('Kristal Arah kembali!', 'Compass Crystal restored!'), X('Kapal di dermaga selatan bisa membawamu ke pulau lain.', 'The ship at the south dock can take you to other islands.')];
   if (stars2Total() >= BOSS_STARS) return [X('Tantang Captain Fog', 'Challenge Captain Fog'), X('Ia menunggu di Pulau Tengkorak.', 'He waits on Skull Isle.')];
   if (!f.sail) return [X(`Kumpulkan ${BOSS_STARS}★`, `Collect ${BOSS_STARS}★`), X('Sailor Jack (10) bisa membuka jembatan ke Pulau Tengkorak.', 'Sailor Jack (10) can open the bridge to Skull Isle.')];
   return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Captain Fog`, `Collect ${BOSS_STARS}★ to face Captain Fog`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
@@ -1254,7 +1258,7 @@ function bossWin2() {
   refreshWorld(); updateHUD(); flash();
   talk([
     P_('Captain Fog', X('Pengawal Lord Nebula', "Lord Nebula's guard"), '#3a2f5a', X('Arrr… kabutku hilang. Ambillah Kristal Arah ini.', 'Arrr… my fog is gone. Take the Compass Crystal.')),
-    P_(...ROSA(), X('Pirate Bay kembali berwarna! Dua kristal sudah pulang. Crystal Cavern menunggu di versi berikutnya.', 'Pirate Bay has its colours back! Two crystals are home. Crystal Cavern awaits in the next version.'), sumHTML2()),
+    P_(...ROSA(), X('Pirate Bay kembali berwarna! Dua kristal sudah pulang. Kapal di dermaga selatan siap membawamu ke Crystal Cavern.', 'Pirate Bay has its colours back! Two crystals are home. The ship at the south dock can take you to Crystal Cavern.'), sumHTML2()),
     P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Grr… Di Crystal Cavern, teka-tekiku jauh lebih sulit!', 'Grr… In Crystal Cavern my riddles are much harder!'))
   ]);
 }
@@ -1416,7 +1420,7 @@ function defineTargets3() {
 function objective3() {
   const f = F3();
   if (!f.intro) return [X('Temui Foreman Gus', 'Meet Foreman Gus'), X('Ia menunggu di kemah tambang.', 'He waits at the mining camp.')];
-  if (f.boss) return [X('Kristal Logika kembali!', 'Logic Crystal restored!'), X('Frozen Peaks segera hadir.', 'Frozen Peaks is coming soon.')];
+  if (f.boss) return [X('Kristal Logika kembali!', 'Logic Crystal restored!'), X('Kapal di dermaga selatan bisa membawamu ke pulau lain.', 'The ship at the south dock can take you to other islands.')];
   if (stars3Total() >= BOSS_STARS) return [X('Tantang Gemlord Vex', 'Challenge Gemlord Vex'), X('Ia menjaga Mesin Kristal di utara danau.', 'He guards the Crystal Engine north of the lake.')];
   if (!f.path) return [X(`Kumpulkan ${BOSS_STARS}★`, `Collect ${BOSS_STARS}★`), X('Ferryman Sam (12) membuka jalan menyeberangi danau.', 'Ferryman Sam (12) opens the way across the lake.')];
   return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Gemlord Vex`, `Collect ${BOSS_STARS}★ to face Gemlord Vex`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
@@ -1512,7 +1516,7 @@ function bossWin3() {
   refreshWorld(); updateHUD(); flash();
   talk([
     P_('Gemlord Vex', X('Panglima Lord Nebula', "Lord Nebula's general"), '#5a3f8a', X('Tidak mungkin… kristal-kristalku retak. Ambillah Kristal Logika itu.', 'Impossible… my crystals are cracking. Take the Logic Crystal.')),
-    P_(...GUS(), X('Mesin Kristal menyala lagi! Tiga kristal sudah pulang. Frozen Peaks menunggu di versi berikutnya.', 'The Crystal Engine shines again! Three crystals are home. Frozen Peaks awaits in the next version.'), sumHTML3()),
+    P_(...GUS(), X('Mesin Kristal menyala lagi! Tiga kristal sudah pulang. Kapal di dermaga selatan siap membawamu ke Frozen Peaks.', 'The Crystal Engine shines again! Three crystals are home. The ship at the south dock can take you to Frozen Peaks.'), sumHTML3()),
     P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Hmph! Di Frozen Peaks, dinginnya akan membekukan ingatanmu!', 'Hmph! In Frozen Peaks the cold will freeze your memory!'))
   ]);
 }
@@ -1643,7 +1647,7 @@ function defineTargets4() {
 function objective4() {
   const f = F4();
   if (!f.intro) return [X('Temui Mayor Bjorn', 'Meet Mayor Bjorn'), X('Ia menunggu di desa salju.', 'He waits in the snow village.')];
-  if (f.boss) return [X('Kristal Ukur kembali!', 'Measure Crystal restored!'), X('Berlayar dari dermaga ke Ancient Ruins.', 'Sail from the dock to Ancient Ruins.')];
+  if (f.boss) return [X('Kristal Ukur kembali!', 'Measure Crystal restored!'), X('Kapal di dermaga selatan bisa membawamu ke pulau lain.', 'The ship at the south dock can take you to other islands.')];
   if (stars4Total() >= BOSS_STARS) return [X('Tantang Blizzard Wyrm', 'Challenge Blizzard Wyrm'), X('Ia menunggu di utara, dekat Pintu Es.', 'It waits up north by the Ice Door.')];
   if (!f.path) return [X(`Kumpulkan ${BOSS_STARS}★`, `Collect ${BOSS_STARS}★`), X('Firekeeper Ash (10) membuka jalan ke Thunder Volcano.', 'Firekeeper Ash (10) opens the way to Thunder Volcano.')];
   return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Blizzard Wyrm`, `Collect ${BOSS_STARS}★ to face Blizzard Wyrm`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
@@ -1720,7 +1724,7 @@ function bossWin4() {
   refreshWorld(); updateHUD(); flash();
   talk([
     P_('Blizzard Wyrm', X('Naga badai salju', 'Snowstorm dragon'), '#6ec6f2', X('Badaiku reda… Ambillah Kristal Ukur ini, petualang.', 'My storm calms… Take the Measure Crystal, hero.')),
-    P_(...BJ(), X('Salju berkilau lagi dan gunung berapi tenang! Empat kristal sudah pulang. Kapal di dermaga siap membawamu ke Ancient Ruins.', 'The snow sparkles and the volcano is calm! Four crystals are home. The ship at the dock can take you to Ancient Ruins.'), sumHTML4()),
+    P_(...BJ(), X('Salju berkilau lagi dan gunung berapi tenang! Empat kristal sudah pulang. Kapal di dermaga selatan siap membawamu ke Ancient Ruins.', 'The snow sparkles and the volcano is calm! Four crystals are home. The ship at the south dock can take you to Ancient Ruins.'), sumHTML4()),
     P_('Lord Nebula', X('Si Kabut Lupa', 'The Fog of Forgetting'), '#5a3f8a', X('Grr… Di Ancient Ruins, sejarah akan kubuat terlupakan!', 'Grr… In Ancient Ruins I will make history forgotten!'))
   ]);
 }
@@ -1991,14 +1995,70 @@ function stageStars(t) { return ((t.w === 5 ? S.w5 : t.w === 4 ? S.w4 : t.w === 
 function stageName(t) { return t.label().split(' · ')[0]; }
 function stageDone(t) { if (['m1', 'm2', 'm3'].includes(t.id)) return !!F().monsters[t.id]; if (['p_m1', 'p_m2', 'p_m3'].includes(t.id)) return !!F2().monsters[t.id]; if (t.id === 'bridge') return F().bridge; if (t.id === 'path') return F().path; if (t.id === 'code') return F().code; if (t.id === 'p_sail') return F2().sail; if (t.id === 'p_code') return F2().code; if (['c_m1', 'c_m2', 'c_m3'].includes(t.id)) return !!F3().monsters[t.id]; if (t.id === 'c_door') return F3().door; if (t.id === 'c_path') return F3().path; if (['f_m1', 'f_m2', 'f_m3'].includes(t.id)) return !!F4().monsters[t.id]; if (t.id === 'f_code') return F4().door; if (t.id === 'f_path') return F4().path; if (['r_m1', 'r_m2', 'r_m3'].includes(t.id)) return !!F5().monsters[t.id]; if (t.id === 'r_code') return F5().door; if (t.id === 'r_path') return F5().path; return stageStars(t) > 0; }
 function guidePoint() {
-  if (!guide) return null;
-  const gw = guide.w || 1;
-  if (gw !== WORLD()) return targets.find((t) => t.id === (WORLD() === 1 ? 'gate' : WORLD() === 2 ? 'p_ship' : WORLD() === 3 ? 'c_ship' : WORLD() === 5 ? 'r_ship' : 'f_ship'));
-  const tIn = IN(guide.x), pIn = IN(P.x);
-  if (tIn && !pIn) return doors.find((d) => d.id === (inSchool(guide.x, guide.z) ? 'schoolIn' : 'caveIn'));
+  const tg = guide || (nextReady() ? shipTarget() : null);
+  if (!tg) return null;
+  const gw = tg.w || 1;
+  if (gw !== WORLD()) return shipTarget();
+  const tIn = IN(tg.x), pIn = IN(P.x);
+  if (tIn && !pIn) return doors.find((d) => d.id === (inSchool(tg.x, tg.z) ? 'schoolIn' : 'caveIn'));
   if (!tIn && pIn) return doors.find((d) => d.id === (inSchool(P.x, P.z) ? 'schoolOut' : 'caveOut'));
-  if (tIn && pIn && inSchool(guide.x, guide.z) !== inSchool(P.x, P.z)) return doors.find((d) => d.id === (inSchool(P.x, P.z) ? 'schoolOut' : 'caveOut'));
-  return guide;
+  if (tIn && pIn && inSchool(tg.x, tg.z) !== inSchool(P.x, P.z)) return doors.find((d) => d.id === (inSchool(P.x, P.z) ? 'schoolOut' : 'caveOut'));
+  return tg;
+}
+/* ship / north gate wayfinding (v0.7.5) */
+const SHIP_ID = { 1: 'gate', 2: 'p_ship', 3: 'c_ship', 4: 'f_ship', 5: 'r_ship' };
+const NEXT_ISLE = { 1: 'Pirate Bay', 2: 'Crystal Cavern', 3: 'Frozen Peaks', 4: 'Ancient Ruins' };
+const shipTarget = (w = WORLD()) => targets.find((t) => t.id === SHIP_ID[w]);
+const shipOpen = (w = WORLD()) => w !== 1 || !!F().boss;
+const shipWhere = (w = WORLD()) => w === 1 ? X('gerbang utara, di belakang pohon purba', 'north gate, behind the ancient tree') : X('dermaga selatan', 'south dock');
+function nextReady(w = WORLD()) { return w === 1 ? !!F().boss && !F2().intro : w === 2 ? !!F2().boss && !F3().intro : w === 3 ? !!F3().boss && !F4().intro : w === 4 ? !!F4().boss && !F5().intro : false; }
+function shipObjective() {
+  const w = WORLD(), g = guidePoint(), d = g ? Math.round(Math.hypot(g.x - P.x, g.z - P.z)) : 0, nx = NEXT_ISLE[w];
+  const head = [X('Kristal Alam kembali!', 'Nature Crystal restored!'), X('Kristal Arah kembali!', 'Compass Crystal restored!'), X('Kristal Logika kembali!', 'Logic Crystal restored!'), X('Kristal Ukur kembali!', 'Measure Crystal restored!')][w - 1];
+  const viaDoor = g && g !== shipTarget();
+  return [head, viaDoor ? X(`Keluar lewat pintu dulu, lalu ke kapal · ${d} m`, `Go out through the door first, then to the ship · ${d} m`) : (w === 1 ? X(`Ikuti panah emas ke gerbang utara: kapal ke ${nx} · ${d} m`, `Follow the golden arrow to the north gate: ship to ${nx} · ${d} m`) : X(`Ikuti panah emas ke dermaga: kapal ke ${nx} · ${d} m`, `Follow the golden arrow to the dock: ship to ${nx} · ${d} m`))];
+}
+const beacons = [];
+function makeBeacons() {
+  for (const w of [1, 2, 3, 4, 5]) {
+    const t = shipTarget(w); if (!t) continue;
+    const top = w === 1 ? 12.5 : 10.5, bx = t.x, bz = w === 1 ? -31.5 : t.z + 2;
+    const g = grp(bx, 0, bz);
+    const sp = sprite('⛵', '#8fd8ff', '#14324a', 2.4); sp.position.set(0, top, 0); g.add(sp);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, top, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd96c, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+    beam.position.y = top / 2; g.add(beam);
+    beacons.push({ w, g, sp, beam, top });
+  }
+  // glowing exit signs inside the school and the cave
+  for (const id of ['schoolOut', 'caveOut']) {
+    const d = doors.find((o) => o.id === id); if (!d) continue;
+    const g = grp(d.x, 0, d.z);
+    box(g, 0, 0.04, 0, 2.6, 0.06, 1.6, 0x7de0b0, false, { emissive: 0x3fbf86, emissiveIntensity: 0.9 }, true);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.7, 32), new THREE.MeshBasicMaterial({ color: 0x7de0b0, transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; g.add(ring);
+    const em = { emissive: 0x3fbf86, emissiveIntensity: 0.8 };
+    for (const sx2 of [-1.5, 1.5]) box(g, sx2, 1.5, 0.6, 0.35, 3, 0.35, 0x7de0b0, false, em, true);
+    box(g, 0, 3.1, 0.6, 3.4, 0.35, 0.35, 0x7de0b0, false, em, true);
+    const sp = labelSprite(X('KELUAR 🚪', 'EXIT 🚪')); sp.position.set(0, 4.3, 0.6); g.add(sp);
+    exitSigns.push({ g, sp, ring });
+  }
+}
+const exitSigns = [];
+function labelSprite(text) {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 112; const g = c.getContext('2d');
+  g.fillStyle = '#14324a'; g.beginPath(); if (g.roundRect) g.roundRect(4, 4, 312, 104, 40); else g.rect(4, 4, 312, 104); g.fill();
+  g.fillStyle = '#7de0b0'; g.beginPath(); if (g.roundRect) g.roundRect(12, 12, 296, 88, 34); else g.rect(12, 12, 296, 88); g.fill();
+  g.fillStyle = '#14324a'; g.font = '900 54px system-ui, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 160, 60);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(3.4, 1.2, 1); sp.renderOrder = 6; return sp;
+}
+function updateBeacons(el) {
+  const gp = guidePoint();
+  beacons.forEach((b) => {
+    const open = shipOpen(b.w), hot = open && (nextReady(b.w) || (!!gp && gp === shipTarget(b.w)));
+    b.g.visible = open; b.beam.visible = hot;
+    b.sp.position.y = b.top + Math.sin(el * 2.4) * (hot ? 0.35 : 0.12);
+    const s = hot ? 2.4 + Math.sin(el * 4) * 0.2 : 1.8; b.sp.scale.set(s, s, 1);
+  });
+  exitSigns.forEach((e) => { e.sp.position.y = 4.3 + Math.sin(el * 3) * 0.2; e.ring.scale.setScalar(1 + Math.sin(el * 3.4) * 0.08); });
 }
 function makeArrow() {
   arrow = grp(0, 0, 0); const m = { emissive: 0xffb020, emissiveIntensity: 0.5 };
@@ -2010,11 +2070,12 @@ function updateArrow(el) {
   if (!arrow) return; const g = guidePoint();
   if (!g || !active) { arrow.visible = false; return; }
   const dx = g.x - P.x, dz = g.z - P.z, d = Math.hypot(dx, dz);
+  if (!guide && d < 3) { arrow.visible = false; return; }
   if (g === guide && d < 3) { toast(X(`Sampai di ${stageName(guide)}!`, `You reached ${stageName(guide)}!`)); guide = null; arrow.visible = false; updateHUD(); return; }
   arrow.visible = true; arrow.position.set(P.x + dx / d * 1.6, P.y + 3.3 + Math.sin(el * 4) * 0.12, P.z + dz / d * 1.6); arrow.rotation.y = Math.atan2(dx, dz);
 }
 function openMap() {
-  let tab = 'island', view = WORLD(), sel = guide ? guide.id : null;
+  let tab = 'island', view = WORLD(), sel = guide ? guide.id : nextReady() ? SHIP_ID[WORLD()] : null;
   const CFG = {
     1: { x0: -34, x1: 34, z0: -34, z1: 34, name: 'Emerald Forest' },
     2: { x0: -331, x1: -239, z0: -28, z1: 34, name: 'Pirate Bay' },
@@ -2151,21 +2212,29 @@ function openMap() {
       svg += pts.map(({ t, x, y }) => `<g data-a="sel" data-v="${t.id}" style="cursor:pointer" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="17" fill="${fillOf(t)}" stroke="${sel === t.id ? '#e74e80' : '#264c55'}" stroke-width="${sel === t.id ? 5 : 3}" filter="url(#kSh)"/>${tx(0, 5, t.num, 15, '#254d4b', 900)}${stageDone(t) && stageStars(t) >= 3 ? tx(13, -11, '★', 13, '#f2b33d', 900) : ''}</g>`).join('');
       const [bid, bossDone, bossStars] = bossOf(view); const bt = targets.find((t) => t.id === bid);
       svg += `<g data-a="sel" data-v="${bt.id}" style="cursor:pointer" transform="translate(${sx(bt.x).toFixed(1)} ${sy(bt.z).toFixed(1)})"><rect x="-19" y="-19" width="38" height="38" rx="10" fill="${bossDone ? '#5cc47e' : bossStars >= BOSS_STARS ? '#ffd36b' : '#d5dce8'}" stroke="${sel === bt.id ? '#e74e80' : '#264c55'}" stroke-width="${sel === bt.id ? 5 : 3}" filter="url(#kSh)"/>${tx(0, 6, 'B', 17, '#254d4b', 900)}</g>`;
+      // ship / gate to the next island + compass
+      { const sid = SHIP_ID[view], open = shipOpen(view), hot = nextReady(view), sxp = sx(view === 1 ? 0 : shipTarget(view).x), syp = view === 1 ? sy(-32.6) : sy(shipTarget(view).z + 1.5);
+        const lbl = view === 1 ? (open ? X('Kapal ke Pirate Bay', 'Ship to Pirate Bay') : X('Gerbang utara · terkunci', 'North gate · locked')) : hot ? X(`Kapal ke ${NEXT_ISLE[view]}`, `Ship to ${NEXT_ISLE[view]}`) : X('Kapal', 'Ship');
+        const ly = view === 1 ? syp - 2 : syp + 36;
+        svg += `<g data-a="sel" data-v="${sid}" style="cursor:pointer">${hot ? `<circle cx="${sxp.toFixed(1)}" cy="${syp.toFixed(1)}" r="30" fill="none" stroke="#ffd36b" stroke-width="5" opacity=".9"><animate attributeName="r" values="24;34;24" dur="1.6s" repeatCount="indefinite"/></circle>` : ''}
+          <g transform="translate(${sxp.toFixed(1)} ${syp.toFixed(1)})"><circle r="21" fill="${open ? '#8fd8ff' : '#d5dce8'}" stroke="${sel === sid ? '#e74e80' : '#264c55'}" stroke-width="${sel === sid ? 5 : 3}" filter="url(#kSh)"/><path d="M-13 3H13L8 11H-8Z" fill="#8a5a34"/><path d="M0 -14V3" stroke="#5a3a24" stroke-width="2.5"/><path d="M2 -13L11 0H2Z" fill="#fff"/><path d="M-2 -10L-9 0H-2Z" fill="#fff8e8"/>${open ? '' : tx(13, -9, '🔒', 13)}</g>
+          ${chip(sxp + (view === 1 ? (lbl.length * 3.8 + 40) : 0), ly, lbl, view === 3)}</g>`; }
+      svg += `<g transform="translate(598 598)" aria-hidden="true"><circle r="30" fill="#ffffff" opacity=".92" filter="url(#kSh)"/>${tx(0, -9, X('U', 'N'), 15, '#e74e80', 900)}<path d="M0 -4L7 14L0 10L-7 14Z" fill="#e74e80"/></g>`;
       if (WORLD() === view) { const me = IN(P.x) ? mapPos({ x: P.x, z: P.z }) : { x: P.x, z: P.z }; svg += `<g transform="translate(${sx(me.x).toFixed(1)} ${sy(me.z).toFixed(1)})"><circle r="19" fill="#fff" opacity=".95" filter="url(#kSh)"/><g transform="rotate(${(-P.rot * 180 / Math.PI + 180).toFixed(0)})"><path d="M0 -13L9 10L0 5L-9 10Z" fill="#e74e80"/></g></g>`; }
       const inset = indoor.length ? `<span class="lbl">${esc(X('Di dalam ruangan', 'Indoors'))}</span><div class="swrow">${indoor.map((t) => `<button class="pick ${sel === t.id ? 'sel' : ''}" data-a="sel" data-v="${t.id}" style="background:${fillOf(t)}">${t.num}. ${esc(stageName(t))} · ${esc(t.z > 20 ? X('Gua', 'Cave') : X('Sekolah', 'School'))}</button>`).join('')}</div>` : '';
       let det = `<div class="atlasdet">${esc(X('Ketuk nomor untuk melihat misinya dan memasang panah penunjuk jalan.', 'Tap a number to see the mission and set a guide arrow.'))}</div>`;
       const t = sel && targets.find((o) => o.id === sel);
       if (t && (t.w || 1) === view) {
-        const isBoss = /boss$/.test(t.id), st = stageStars(t), done = isBoss ? bossDone : stageDone(t);
-        const status = isBoss ? (bossDone ? X('Sudah dikalahkan', 'Defeated') : bossStars >= BOSS_STARS ? X('Siap ditantang!', 'Ready to challenge!') : X(`Butuh ${BOSS_STARS}★ (sekarang ${bossStars})`, `Needs ${BOSS_STARS}★ (now ${bossStars})`)) : !done ? X('Belum dimainkan', 'Not played yet') : st >= 3 ? X('Sempurna', 'Perfect') : X('Ulangi untuk menambah bintang', 'Replay to earn more stars');
-        const rematch = /^([pcfr]_)?m[123]$/.test(t.id) && done && st < 3;
-        det = `<div class="atlasdet"><div class="li" style="flex-wrap:wrap;background:transparent;padding:0"><b>${t.num ? t.num + '. ' : ''}${esc(stageName(t))}</b><span class="n" style="color:#f2b33d">${isBoss ? '' : starStr(st)}</span><div style="width:100%;font-size:13px;color:#5d7385">${esc(status)}</div></div></div>
+        const isBoss = /boss$/.test(t.id), isShip = t.id === SHIP_ID[view], st = stageStars(t), done = isBoss ? bossDone : stageDone(t);
+        const status = isShip ? (!shipOpen(view) ? X(`Gerbang masih terkunci. Kalahkan ${view === 1 ? 'Old Root' : 'bos'} dulu, lalu kapal menunggu di sini.`, `The gate is still locked. Beat ${view === 1 ? 'Old Root' : 'the boss'} first, then the ship waits here.`) : nextReady(view) ? X(`Siap berlayar ke ${NEXT_ISLE[view]}! Kapal ada di ${shipWhere(view)}. Jalan ke sana lalu tekan Interaksi.`, `Ready to sail to ${NEXT_ISLE[view]}! The ship is at the ${shipWhere(view)}. Walk there and press Interact.`) : X(`Kapal antar pulau di ${shipWhere(view)}. Tekan Interaksi di sana untuk memilih pulau.`, `Island ship at the ${shipWhere(view)}. Press Interact there to pick an island.`)) : isBoss ? (bossDone ? X('Sudah dikalahkan', 'Defeated') : bossStars >= BOSS_STARS ? X('Siap ditantang!', 'Ready to challenge!') : X(`Butuh ${BOSS_STARS}★ (sekarang ${bossStars})`, `Needs ${BOSS_STARS}★ (now ${bossStars})`)) : !done ? X('Belum dimainkan', 'Not played yet') : st >= 3 ? X('Sempurna', 'Perfect') : X('Ulangi untuk menambah bintang', 'Replay to earn more stars');
+        const rematch = !isShip && /^([pcfr]_)?m[123]$/.test(t.id) && done && st < 3;
+        det = `<div class="atlasdet"><div class="li" style="flex-wrap:wrap;background:transparent;padding:0"><b>${isShip ? '⛵ ' : t.num ? t.num + '. ' : ''}${esc(isShip ? X('Kapal antar pulau', 'Island ship') : stageName(t))}</b><span class="n" style="color:#f2b33d">${isBoss || isShip ? '' : starStr(st)}</span><div style="width:100%;font-size:13px;color:#5d7385">${esc(status)}</div></div></div>
           <button class="primary" data-a="guide" data-v="${t.id}">${esc(X('Tunjukkan jalan', 'Show me the way'))}</button>${rematch ? `<button class="secondary" data-a="rematch" data-v="${t.id}">${esc(X('Duel ulang untuk bintang', 'Rematch for stars'))}</button>` : ''}`;
       }
       const need = wTs.filter((o) => stageStars(o) < 3).sort((a2, b2) => a2.num - b2.num);
       const list = `<span class="lbl">${esc(X('Tahap yang belum 3★', 'Stages below 3★'))} (${need.length})</span><div class="swrow">${need.map((o) => `<button class="pick ${sel === o.id ? 'sel' : ''}" data-a="sel" data-v="${o.id}">${o.num}. ${starStr(stageStars(o))}</button>`).join('') || `<span class="note">${esc(X('Semua sempurna!', 'All perfect!'))}</span>`}</div>`;
       return `${head}<svg class="atlas" viewBox="0 0 640 640" role="img" aria-label="${esc(X('Peta pulau', 'Island map'))}">${DEFS}${svg}</svg>
-        <div class="atlaslegend"><span><i style="background:#ffd36b"></i>${esc(X('belum', 'not yet'))}</span><span><i style="background:#fff0c9"></i>${esc(X('belum 3★', 'below 3★'))}</span><span><i style="background:#5cc47e"></i>3★</span><span><i class="dia"></i>${esc(X('barang misi', 'quest item'))}</span><span><i class="bx">B</i>${esc(X('bos', 'boss'))}</span><span><i style="background:#e74e80"></i>${esc(X('kamu', 'you'))}</span></div>
+        <div class="atlaslegend"><span><i style="background:#ffd36b"></i>${esc(X('belum', 'not yet'))}</span><span><i style="background:#fff0c9"></i>${esc(X('belum 3★', 'below 3★'))}</span><span><i style="background:#5cc47e"></i>3★</span><span><i class="dia"></i>${esc(X('barang misi', 'quest item'))}</span><span><i class="bx">B</i>${esc(X('bos', 'boss'))}</span><span><i style="background:#e74e80"></i>${esc(X('kamu', 'you'))}</span><span><i style="background:#8fd8ff;font-style:normal;font-size:9px;text-align:center;line-height:10px">⛵</i>${esc(X('kapal ke pulau lain', 'ship to other islands'))}</span><span><b style="color:#e74e80">${esc(X('U', 'N'))}</b> = ${esc(X('utara (atas)', 'north (up)'))}</span></div>
         ${inset}${det}${list}`;
     },
     on(a, v) {
@@ -2423,11 +2492,12 @@ function groundAt(x, z) {
   if (!a) { if (NPC.bridgeArea.on && inR(x, z, NPC.bridgeArea)) a = NPC.bridgeArea; else return null; }
   const onBridge = NPC.bridgeArea.on && inR(x, z, NPC.bridgeArea);
   let h = (!onBridge && waters.some((w) => inR(x, z, w))) ? -3 : 0; let pl = null;
-  for (const p of plats) if (p.on && inR(x, z, p) && p.h >= h) { h = p.h; pl = p; }
+  for (const p of plats) { const m = p.stone ? 0 : 0.42; if (p.on && x >= p.x0 - m && x <= p.x1 + m && z >= p.z0 - m && z <= p.z1 + m && p.h >= h) { h = p.h; pl = p; } }
   groundAt.plat = pl; return h;
 }
+const STEP_UP = 1.2; // walk up stairs without jumping (v0.7.5)
 function blocked(x, z) {
-  const g = groundAt(x, z); if (g === null) return true; if (g > P.y + 0.45) return true;
+  const g = groundAt(x, z); if (g === null) return true; if (g > P.y + (P.ground ? STEP_UP : 0.45)) return true;
   for (const c of colliders) { if (c.off || P.y >= c.h - 0.1) continue; if (c.rect ? (x > c.x0 - 0.35 && x < c.x1 + 0.35 && z > c.z0 - 0.35 && z < c.z1 + 0.35) : Math.hypot(x - c.x, z - c.z) < c.r + 0.38) return true; }
   return false;
 }
@@ -2445,7 +2515,7 @@ function physics(dt) {
   if (jumpQ && P.ground) { P.vy = 7.4; P.ground = false; } jumpQ = false;
   P.vy -= 22 * dt; P.y += P.vy * dt;
   const g = groundAt(P.x, P.z), pl = groundAt.plat; const floor = g === null ? 0 : g;
-  if (P.y <= floor && floor > -1) { P.y = floor; P.vy = 0; P.ground = true; P.plat = pl; if (!(pl && pl.stone && pl.bad)) P.safe = { x: P.x, z: P.z }; }
+  if (P.y <= floor && floor > -1) { const up = floor - P.y; P.y = up > 0.3 && P.ground ? P.y + Math.min(up, 12 * dt) : floor; P.vy = 0; P.ground = true; P.plat = pl; if (!(pl && pl.stone && pl.bad)) P.safe = { x: P.x, z: P.z }; }
   else P.ground = false;
   lastLava = waters.some((w) => w.lava && inR(P.x, P.z, w)); const lastSand = waters.some((w) => w.sand && inR(P.x, P.z, w));
   if (P.y < -1.4) { Object.assign(P, { x: P.safe.x, z: P.safe.z, vy: 0 }); P.y = Math.max(0, groundAt(P.x, P.z) || 0); if (!quietSplash) toast(lastLava ? X('Aduh, panas! Coba lagi.', 'Ouch, hot! Try again.') : lastSand ? X('Pasir hisap! Coba lagi.', 'Quicksand! Try again.') : X('Byur! Coba lagi.', 'Splash! Try again.')); quietSplash = false; }
@@ -2518,7 +2588,7 @@ function loop(now) {
     RU.swirl.forEach((sw, i) => { sw.rotation.y = el * (i % 2 ? 0.8 : -0.8); });
     ['r_m1', 'r_m2', 'r_m3', 'r_boss'].forEach((k) => { const g = NPC[k]; if (g && g.visible) g.userData.fog.forEach((f2, i) => { f2.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); }); });
   }
-  updateArrow(el); if (guide && active && !modal && Math.floor(el * 2) !== lastGuideTick) { lastGuideTick = Math.floor(el * 2); const [a, b] = objective(); $('mTitle').textContent = `${a} · ★ ${curStars()}/39`; $('mHint').textContent = b; }
+  updateArrow(el); updateBeacons(el); if ((guide || nextReady()) && active && !modal && Math.floor(el * 2) !== lastGuideTick) { lastGuideTick = Math.floor(el * 2); const [a, b] = objective(); $('mTitle').textContent = `${a} · ★ ${curStars()}/39`; $('mHint').textContent = b; }
   for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; a.f(Math.min(1, a.t / a.d)); if (a.t >= a.d) anims.splice(i, 1); }
   for (let i = shakes.length - 1; i >= 0; i--) { const s = shakes[i]; s.t += dt; s.o.position.x = s.x + Math.sin(s.t * 60) * 0.15 * (1 - s.t / 0.4); if (s.t > 0.4) { s.o.position.x = s.x; shakes.splice(i, 1); } }
   // camera

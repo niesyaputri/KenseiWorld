@@ -6,6 +6,16 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.7.5
+
+- Peta tiap pulau kini menandai kapal ke pulau berikutnya (⛵), plus penunjuk arah utara (U).
+- Di Emerald Forest, gerbang utara ada di belakang pohon purba; kapalnya kini terlihat di luar gerbang.
+- Setelah kristal pulau pulih, panah emas otomatis menunjuk ke kapal dan petunjuk misi menyebut jaraknya.
+- Penanda ⛵ bercahaya di atas kapal/gerbang supaya mudah dicari.
+- Pintu keluar sekolah dan gua kini berupa gerbang hijau menyala bertuliskan KELUAR 🚪, dan ada pengingat saat masuk.
+- Tangga bisa dinaiki cukup dengan berjalan (lurus atau menyerong), tidak perlu melompat lagi.
+- Teks lama "segera hadir" untuk Crystal Cavern dan Frozen Peaks diperbarui.
+
 ## Versi 0.7.4
 
 - Hitung Kilat lebih ringan. Jumlah benar untuk 1, 2 dan 3 bintang: Pemula 5/7/9, Level 1 6/8/10, Level 2 8/10/12, Level 3 10/12/15.
