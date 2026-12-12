@@ -6,6 +6,10 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.7.2
+
+- Tombol ✕ (Nanti dulu) di pojok kanan atas setiap layar soal: kuis, Kilat, teka-teki angka, pasar, dan duel. Tombol Keluar di kuis kini bernama Nanti dulu.
+
 ## Versi 0.7
 - Level Pemula untuk kelas 1–3 SD: soal dari materi kelas 1–3 PintarKu (matematika, Bahasa Indonesia, English, IPAS, pola, tebak gambar, cerita pendek). Semua permainan di lima world punya versi Pemula (hitung tambah-kurang, pola +1/+2/+5/+10, bentuk bangun datar, setengah dan seperempat, angka Romawi I–X), duel lebih pendek, tulisan soal lebih besar, dan tombol Bacakan untuk membacakan soal.
 - Versi perempuan untuk setiap petualang (pilih Laki-laki atau Perempuan di layar awal). Profil lama dengan Penyihir Bulan atau Pemanah Hutan tetap memakai tampilan lamanya.
