@@ -1,10 +1,10 @@
-/* Kensei Adventure · The Lost Kingdom · v0.8.0
+/* Kensei Adventure · The Lost Kingdom · v0.8.1
    Worlds 1-7 (World 6 Future City, World 7 Royal Kingdom). World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
 const STORE = 'kensei.v2';
-const VERSION = '0.8.0'; // update this, sw.js CACHE and the ?v= in index.html on every release
+const VERSION = '0.8.1'; // update this, sw.js CACHE and the ?v= in index.html on every release
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -2594,14 +2594,14 @@ function moneyRound(i) {
 function talkUntung() { const W_ = who('Bendahara Untung', X('Penjaga kas kerajaan', 'Keeper of the royal treasury'), '#ffb020'); talk([P_('Bendahara Untung', X('Penjaga kas kerajaan', 'Keeper of the royal treasury'), '#ffb020', X('Buku kas kerajaan berantakan karena kabut! Bantu aku menghitung harta, belanja, dan tabungan.', 'The royal ledger is a mess because of the fog! Help me count treasure, shopping and savings.'))], [{ label: X('Hitung harta', 'Count the treasure'), fn: () => keypadPuzzle({ title: X('Hitung Harta', 'Count the Treasure'), rounds: [moneyRound(0), moneyRound(1), moneyRound(2)], whoHtml: W_, winTitle: X('Kas kerajaan rapi!', 'The treasury is in order!'), winText: X('Untung bisa membayar semua kebutuhan pesta.', 'Untung can pay for everything the feast needs.'), onWin: (sv) => setStars('k_money', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
 function talkNusa() { talk([P_('Kartografer Nusa', X('Pembuat peta', 'Mapmaker'), '#7b4fd6', X('Peta Nusantara di perpustakaan raja memudar. Bantu aku mengingat pulau, provinsi, dan negara-negara!', 'The archipelago map in the royal library is fading. Help me remember the islands, provinces and countries!'))], [{ label: X('Buka peta', 'Open the map'), fn: () => runQuiz({ title: X('Peta Nusantara', 'Map of the Archipelago'), kind: 'nusantara', whoHtml: who('Kartografer Nusa', X('Pembuat peta', 'Mapmaker'), '#7b4fd6'), onWin: (sv) => setStars('k_map', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
 // Cermin Simetri
-function mirrorRound(i) {
+function symmetryRound(i) {
   const L = S.level;
   if (L === 3 && i === 2) { const opts = [X('Persegi', 'Square'), X('Persegi panjang', 'Rectangle'), X('Segitiga sama kaki', 'Isosceles triangle'), X('Jajar genjang', 'Parallelogram')]; const o = shuffle(opts.map((t, k) => ({ t, k }))); return { q: X('Bangun datar mana yang punya 4 sumbu simetri?', 'Which flat shape has 4 lines of symmetry?'), opts: o.map((x) => x.t), a: o.findIndex((x) => x.k === 0), hint: X('Lipat bangunnya di kepala: tegak, mendatar, dan dua diagonal.', 'Fold the shape in your head: up, across and both diagonals.'), exp: X('Persegi punya 4 sumbu simetri: tegak, mendatar, dan dua diagonal.', 'A square has 4 lines of symmetry: vertical, horizontal and both diagonals.') }; }
   const n = L === 0 ? 4 : L === 1 ? 6 : 8, m = L === 0 ? 3 : L === 1 ? 4 : 5, h = n / 2, dens = L === 0 ? 0.4 : 0.45;
   let rows; do { rows = Array.from({ length: m }, () => { const left = Array.from({ length: h }, () => (Math.random() < dens ? '#' : '.')).join(''); return left + left.split('').reverse().join(''); }); } while (rows.join('').split('#').length - 1 < (L === 0 ? 4 : 8));
   return { q: X('Warnai kotak di sisi kanan supaya gambarnya simetris seperti bayangan cermin.', 'Colour the squares on the right so the picture mirrors the left side.'), mirror: { n, rows }, hint: X('Kotak di sebelah garis cermin berpasangan dengan kotak tepat di seberangnya.', 'Each square pairs with the one straight across the mirror line.'), exp: X('Sisi kanan sama persis dengan sisi kiri, hanya terbalik.', 'The right side matches the left, just flipped.') };
 }
-function talkLila() { const W_ = who('Pelukis Lila', X('Pelukis istana', 'Royal painter'), '#ff6a9a'); talk([P_('Pelukis Lila', X('Pelukis istana', 'Royal painter'), '#ff6a9a', X('Kabut menghapus separuh lukisan jendela istana! Bantu aku melukis sisi yang hilang supaya simetris.', 'The fog erased half of the palace window paintings! Help me paint the missing side so it is symmetric.'))], [{ label: X('Mulai melukis', 'Start painting'), fn: () => keypadPuzzle({ title: X('Cermin Simetri', 'Mirror Symmetry'), rounds: [mirrorRound(0), mirrorRound(1), mirrorRound(2)], whoHtml: W_, winTitle: X('Lukisannya indah!', 'The paintings are beautiful!'), winText: X('Jendela istana berkilau lagi.', 'The palace windows sparkle again.'), onWin: (sv) => setStars('k_mirror', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+function talkLila() { const W_ = who('Pelukis Lila', X('Pelukis istana', 'Royal painter'), '#ff6a9a'); talk([P_('Pelukis Lila', X('Pelukis istana', 'Royal painter'), '#ff6a9a', X('Kabut menghapus separuh lukisan jendela istana! Bantu aku melukis sisi yang hilang supaya simetris.', 'The fog erased half of the palace window paintings! Help me paint the missing side so it is symmetric.'))], [{ label: X('Mulai melukis', 'Start painting'), fn: () => keypadPuzzle({ title: X('Cermin Simetri', 'Mirror Symmetry'), rounds: [symmetryRound(0), symmetryRound(1), symmetryRound(2)], whoHtml: W_, winTitle: X('Lukisannya indah!', 'The paintings are beautiful!'), winText: X('Jendela istana berkilau lagi.', 'The palace windows sparkle again.'), onWin: (sv) => setStars('k_mirror', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
 // Irama Angka (drawbridge)
 const gcd = (a, b) => (b ? gcd(b, a % b) : a), lcm = (a, b) => a / gcd(a, b) * b;
 function ritmeRound(i) {
