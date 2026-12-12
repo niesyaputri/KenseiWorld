@@ -708,7 +708,7 @@ function speakQ(q) {
 }
 const speakBtn = () => (S.level === 0 ? `<button class="speak" data-a="speak" aria-label="${esc(X('Bacakan soal', 'Read aloud'))}">🔊 ${esc(X('Bacakan', 'Read aloud'))}</button>` : '');
 function openSheet(handler, low = false) { $('sheetPanel').classList.toggle('pemula', S.level === 0); SH = handler; modal = 'sheet'; resetInput(); $('sheet').classList.toggle('low', !!low); $('sheet').classList.remove('hidden'); renderSheet(); }
-function renderSheet() { if (!SH) return; $('sheetPanel').innerHTML = SH.render(); if (SH.after) SH.after(); }
+function renderSheet() { if (!SH) return; const xb = SH.x ? `<button class="xclose" data-a="${SH.x}" aria-label="${esc(X('Nanti dulu', 'Later'))}" title="${esc(X('Nanti dulu', 'Later'))}">✕</button>` : ''; $('sheetPanel').innerHTML = xb + SH.render(); if (SH.after) SH.after(); }
 function closeSheet() { if (SH && SH.close) SH.close(); SH = null; modal = null; $('sheet').classList.add('hidden'); refreshWorld(); updateHUD(); save(); }
 $('sheetPanel').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !SH) return; SH.on(b.dataset.a, b.dataset.v); });
 const who = (name, role, color) => `<div class="who"><div class="ava" style="background:${color}">${esc(name.charAt(0))}</div><div><div class="eyebrow">${esc(role)}</div><div class="h2">${esc(name)}</div></div></div>`;
@@ -730,6 +730,7 @@ function runQuiz(o) {
   const st = { qs: o.qs ? o.qs.slice() : Array.from({ length: n }, () => getQ(o.kind || 'any')), i: 0, ok: 0, wrong: new Set(), gone: new Set(), solved: false, res: [], done: false };
   const pass = o.pass ?? Math.ceil(n * 0.6);
   openSheet({
+    x: 'quit',
     render() {
       if (st.done) {
         const stars = ratioStars(st.ok, n), won = st.ok >= pass;
@@ -740,7 +741,7 @@ function runQuiz(o) {
       const q = st.qs[st.i];
       const dots = st.qs.map((_, k) => `<i class="${st.res[k] === true ? 'ok' : st.res[k] === false ? 'no' : ''} ${k === st.i ? 'cur' : ''}"></i>`).join('');
       const opts = q.opts.map((t, k) => `<button class="opt ${st.wrong.has(k) ? 'wrong' : ''} ${st.solved && k === q.ans ? 'right' : ''} ${st.gone.has(k) ? 'gone' : ''}" data-a="opt" data-v="${k}" ${st.solved || st.wrong.has(k) || st.gone.has(k) ? 'disabled' : ''}><span class="k">${'ABCD'[k]}</span><span>${q.html ? t : esc(cap(t))}</span></button>`).join('');
-      const pw = st.solved ? '' : `<div class="pows">${[['hint', 1], ['f50', 2], ['shield', 0]].map(([id]) => `<button class="pow" data-a="pow" data-v="${id}" ${S.inv[id] < 1 || (id === 'f50' && q.opts.length < 4) || (id === 'shield' && shieldOn) ? 'disabled' : ''}>${esc(nm(ITEMS[id][0]))}<b>x${S.inv[id]}</b></button>`).join('')}<button class="pow" data-a="quit">${esc(X('Keluar', 'Leave'))}<b>&nbsp;</b></button></div>`;
+      const pw = st.solved ? '' : `<div class="pows">${[['hint', 1], ['f50', 2], ['shield', 0]].map(([id]) => `<button class="pow" data-a="pow" data-v="${id}" ${S.inv[id] < 1 || (id === 'f50' && q.opts.length < 4) || (id === 'shield' && shieldOn) ? 'disabled' : ''}>${esc(nm(ITEMS[id][0]))}<b>x${S.inv[id]}</b></button>`).join('')}<button class="pow" data-a="quit">${esc(X('Nanti dulu', 'Later'))}<b>&nbsp;</b></button></div>`;
       let fb = '';
       if (st.solved) fb = `<div class="fb good"><b>${esc(st.res[st.i] ? X('Benar, hebat!', 'Correct, great!') : X('Nah, begitu!', 'There you go!'))}</b>${q.exp ? esc(X('Penjelasan: ', 'Why: ') + q.exp) : ''}</div>`;
       else if (st.wrong.size) fb = `<div class="fb retry"><b>${esc(X('Coba lagi ya!', 'Try again!'))}</b>${esc(X('Petunjuk: ', 'Hint: ') + (q.hint || (TIPS[q.cat] || TIPS.pu)[DB.lang === 'en' ? 1 : 0]))}</div>`;
@@ -848,6 +849,7 @@ function kilatQ() {
 function runKilat(tgt) {
   const st = { left: 60, score: 0, q: kilatQ(), inp: '', fb: '', done: false, timer: null };
   openSheet({
+    x: 'close',
     render() {
       if (st.done) { const s = st.score >= tgt * 2 ? 3 : st.score >= Math.ceil(tgt * 1.5) ? 2 : st.score >= tgt ? 1 : 0;
         return `<div class="center"><div class="eyebrow">${kilatName()}</div><div class="big">${st.score}</div><div class="stars">${s ? starStr(s) : '☆☆☆'}</div><div class="fb ${s ? 'good' : 'retry'}"><b>${esc(s ? X('Coach Max ingat lagi!', 'Coach Max remembers!') : X('Hampir! Coba lagi', 'So close! Try again'))}</b>${esc(X(`Target ${tgt} benar.`, `Target ${tgt} correct.`))}</div></div>${s ? '' : `<button class="primary" data-a="again">${esc(X('Coba lagi', 'Try again'))}</button>`}<button class="${s ? 'primary' : 'secondary'}" data-a="close">${esc(X('Selesai', 'Done'))}</button>`; }
@@ -873,6 +875,7 @@ function keypadPuzzle(o) {
   const st = { i: 0, inp: '', wrong: 0, ok: 0, solved: false, res: [], done: false };
   const n = o.rounds.length;
   openSheet({
+    x: 'close',
     render() {
       if (st.done) { const s = st.ok === n ? 3 : st.ok >= n - 1 ? 2 : 1; return `${o.whoHtml}<div class="center" style="margin-top:8px"><div class="big">${st.ok}/${n}</div><div class="stars">${starStr(s)}</div><div class="fb good"><b>${esc(o.winTitle)}</b>${esc(o.winText)}</div></div><button class="primary" data-a="close">${esc(X('Lanjutkan petualangan', 'Continue'))}</button>`; }
       const r = o.rounds[st.i];
@@ -1021,6 +1024,7 @@ function startDuel(id) {
   const g = NPC[id]; g.visible = true; cam.focus = { x: (P.x + g.position.x) / 2, z: (P.z + g.position.z) / 2 };
   P.rot = Math.atan2(g.position.x - P.x, g.position.z - P.z);
   openSheet({
+    x: 'leave',
     render() {
       const d = duel, name = X(d.m.n[0], d.m.n[1]);
       const hp = `<div class="hp"><span style="width:92px">${esc(name)}</span><div class="track"><i style="width:${d.hp / d.max * 100}%;background:#b080ff"></i></div><span>${d.hp}/${d.max}</span></div>
