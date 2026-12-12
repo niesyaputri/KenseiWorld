@@ -12,7 +12,8 @@ Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 - Di Emerald Forest, gerbang utara ada di belakang pohon purba; kapalnya kini terlihat di luar gerbang.
 - Setelah kristal pulau pulih, panah emas otomatis menunjuk ke kapal dan petunjuk misi menyebut jaraknya.
 - Penanda ⛵ bercahaya di atas kapal/gerbang supaya mudah dicari.
-- Pintu keluar sekolah dan gua diberi tanda hijau 🚪 yang menyala.
+- Pintu keluar sekolah dan gua kini berupa gerbang hijau menyala bertuliskan KELUAR 🚪, dan ada pengingat saat masuk.
+- Tangga bisa dinaiki cukup dengan berjalan (lurus atau menyerong), tidak perlu melompat lagi.
 - Teks lama "segera hadir" untuk Crystal Cavern dan Frozen Peaks diperbarui.
 
 ## Versi 0.7.4

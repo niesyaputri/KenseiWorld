@@ -696,7 +696,7 @@ function updateHUD() {
   $('coins').textContent = S.coins; $('crystals').textContent = `${S.crystals}/7`;
   const [a, b] = objective(); $('mTitle').textContent = `${a} · ★ ${curStars()}/39`; $('mHint').textContent = b;
   $('comboBox').classList.toggle('hidden', combo < 2 && !shieldOn); $('comboBox').textContent = `${combo >= 2 ? `Combo x${combo}` : ''}${shieldOn ? X('  · Perisai', '  · Shield') : ''}`;
-  $('actBtn').disabled = !near; $('near').textContent = near ? near.label() : IN(P.x) ? X('Pintu keluar: tanda hijau 🚪', 'Exit: the green 🚪 sign') : X('Ikuti penanda emas ✦', 'Follow the golden markers ✦');
+  $('actBtn').disabled = !near; $('near').textContent = near ? near.label() : IN(P.x) ? X('Pintu keluar: gerbang hijau KELUAR 🚪', 'Exit: the green EXIT gate 🚪') : X('Ikuti penanda emas ✦', 'Follow the golden markers ✦');
   $('runLbl').textContent = X('Lari', 'Run'); $('jumpLbl').textContent = X('Lompat', 'Jump'); $('actLbl').textContent = X('Interaksi', 'Interact');
   $('keys').textContent = X('WASD jalan · Shift lari · Spasi lompat · E interaksi · M peta', 'WASD move · Shift run · Space jump · E interact · M map');
 }
@@ -843,6 +843,7 @@ function useDoor(d) {
   if (d.lock && d.lock()) return toast(X('Pecahkan kode di panel samping pintu dulu.', 'Crack the code on the panel first.'));
   Object.assign(P, { x: d.to.x, z: d.to.z, y: 0, vy: 0, rot: d.to.rot }); P.safe = { x: P.x, z: P.z }; cam.yaw = 0; camReady = false;
   if (pet) pet.position.set(P.x + 1, 0, P.z + 1); refreshWorld(); updateHUD();
+  if (IN(d.to.x)) setTimeout(() => toast(X('Pintu keluar ada di gerbang hijau KELUAR 🚪', 'The way out is the green EXIT gate 🚪')), 600);
 }
 
 /* ================= speed challenge (Kali-Bagi Kilat) ================= */
@@ -2034,11 +2035,21 @@ function makeBeacons() {
     const g = grp(d.x, 0, d.z);
     box(g, 0, 0.04, 0, 2.6, 0.06, 1.6, 0x7de0b0, false, { emissive: 0x3fbf86, emissiveIntensity: 0.9 }, true);
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.7, 32), new THREE.MeshBasicMaterial({ color: 0x7de0b0, transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; g.add(ring);
-    const sp = sprite('🚪', '#7de0b0', '#14324a', 1.7); sp.position.set(0, 2.6, 0); g.add(sp);
+    const em = { emissive: 0x3fbf86, emissiveIntensity: 0.8 };
+    for (const sx2 of [-1.5, 1.5]) box(g, sx2, 1.5, 0.6, 0.35, 3, 0.35, 0x7de0b0, false, em, true);
+    box(g, 0, 3.1, 0.6, 3.4, 0.35, 0.35, 0x7de0b0, false, em, true);
+    const sp = labelSprite(X('KELUAR 🚪', 'EXIT 🚪')); sp.position.set(0, 4.3, 0.6); g.add(sp);
     exitSigns.push({ g, sp, ring });
   }
 }
 const exitSigns = [];
+function labelSprite(text) {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 112; const g = c.getContext('2d');
+  g.fillStyle = '#14324a'; g.beginPath(); if (g.roundRect) g.roundRect(4, 4, 312, 104, 40); else g.rect(4, 4, 312, 104); g.fill();
+  g.fillStyle = '#7de0b0'; g.beginPath(); if (g.roundRect) g.roundRect(12, 12, 296, 88, 34); else g.rect(12, 12, 296, 88); g.fill();
+  g.fillStyle = '#14324a'; g.font = '900 54px system-ui, -apple-system, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 160, 60);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(3.4, 1.2, 1); sp.renderOrder = 6; return sp;
+}
 function updateBeacons(el) {
   const gp = guidePoint();
   beacons.forEach((b) => {
@@ -2047,7 +2058,7 @@ function updateBeacons(el) {
     b.sp.position.y = b.top + Math.sin(el * 2.4) * (hot ? 0.35 : 0.12);
     const s = hot ? 2.4 + Math.sin(el * 4) * 0.2 : 1.8; b.sp.scale.set(s, s, 1);
   });
-  exitSigns.forEach((e) => { e.sp.position.y = 2.6 + Math.sin(el * 3) * 0.2; e.ring.scale.setScalar(1 + Math.sin(el * 3.4) * 0.08); });
+  exitSigns.forEach((e) => { e.sp.position.y = 4.3 + Math.sin(el * 3) * 0.2; e.ring.scale.setScalar(1 + Math.sin(el * 3.4) * 0.08); });
 }
 function makeArrow() {
   arrow = grp(0, 0, 0); const m = { emissive: 0xffb020, emissiveIntensity: 0.5 };
@@ -2481,11 +2492,12 @@ function groundAt(x, z) {
   if (!a) { if (NPC.bridgeArea.on && inR(x, z, NPC.bridgeArea)) a = NPC.bridgeArea; else return null; }
   const onBridge = NPC.bridgeArea.on && inR(x, z, NPC.bridgeArea);
   let h = (!onBridge && waters.some((w) => inR(x, z, w))) ? -3 : 0; let pl = null;
-  for (const p of plats) if (p.on && inR(x, z, p) && p.h >= h) { h = p.h; pl = p; }
+  for (const p of plats) { const m = p.stone ? 0 : 0.42; if (p.on && x >= p.x0 - m && x <= p.x1 + m && z >= p.z0 - m && z <= p.z1 + m && p.h >= h) { h = p.h; pl = p; } }
   groundAt.plat = pl; return h;
 }
+const STEP_UP = 1.2; // walk up stairs without jumping (v0.7.5)
 function blocked(x, z) {
-  const g = groundAt(x, z); if (g === null) return true; if (g > P.y + 0.45) return true;
+  const g = groundAt(x, z); if (g === null) return true; if (g > P.y + (P.ground ? STEP_UP : 0.45)) return true;
   for (const c of colliders) { if (c.off || P.y >= c.h - 0.1) continue; if (c.rect ? (x > c.x0 - 0.35 && x < c.x1 + 0.35 && z > c.z0 - 0.35 && z < c.z1 + 0.35) : Math.hypot(x - c.x, z - c.z) < c.r + 0.38) return true; }
   return false;
 }
@@ -2503,7 +2515,7 @@ function physics(dt) {
   if (jumpQ && P.ground) { P.vy = 7.4; P.ground = false; } jumpQ = false;
   P.vy -= 22 * dt; P.y += P.vy * dt;
   const g = groundAt(P.x, P.z), pl = groundAt.plat; const floor = g === null ? 0 : g;
-  if (P.y <= floor && floor > -1) { P.y = floor; P.vy = 0; P.ground = true; P.plat = pl; if (!(pl && pl.stone && pl.bad)) P.safe = { x: P.x, z: P.z }; }
+  if (P.y <= floor && floor > -1) { const up = floor - P.y; P.y = up > 0.3 && P.ground ? P.y + Math.min(up, 12 * dt) : floor; P.vy = 0; P.ground = true; P.plat = pl; if (!(pl && pl.stone && pl.bad)) P.safe = { x: P.x, z: P.z }; }
   else P.ground = false;
   lastLava = waters.some((w) => w.lava && inR(P.x, P.z, w)); const lastSand = waters.some((w) => w.sand && inR(P.x, P.z, w));
   if (P.y < -1.4) { Object.assign(P, { x: P.safe.x, z: P.safe.z, vy: 0 }); P.y = Math.max(0, groundAt(P.x, P.z) || 0); if (!quietSplash) toast(lastLava ? X('Aduh, panas! Coba lagi.', 'Ouch, hot! Try again.') : lastSand ? X('Pasir hisap! Coba lagi.', 'Quicksand! Try again.') : X('Byur! Coba lagi.', 'Splash! Try again.')); quietSplash = false; }
