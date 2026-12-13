@@ -6,6 +6,11 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.8.2
+
+- Lari otomatis: makin jauh joystick didorong, makin cepat petualang berlari. Dorong sedikit untuk jalan pelan di dekat tangga dan pintu, dorong penuh untuk lari (sekitar 70% lebih cepat dari jalan biasa).
+- Di keyboard: tahan tombol arah sebentar dan petualang mulai lari sendiri. Shift dan tombol Lari tetap bisa dipakai.
+
 ## Versi 0.8.1
 
 - Perbaikan: game sempat macet di layar memuat pada versi 0.8.0. Teka-teki Cermin Simetri di World 7 kini memakai nama fungsinya sendiri.

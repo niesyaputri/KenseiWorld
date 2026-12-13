@@ -1,10 +1,10 @@
-/* Kensei Adventure · The Lost Kingdom · v0.8.1
+/* Kensei Adventure · The Lost Kingdom · v0.8.2
    Worlds 1-7 (World 6 Future City, World 7 Royal Kingdom). World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
 const STORE = 'kensei.v2';
-const VERSION = '0.8.1'; // update this, sw.js CACHE and the ?v= in index.html on every release
+const VERSION = '0.8.2'; // update this, sw.js CACHE and the ?v= in index.html on every release
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -729,7 +729,7 @@ function updateHUD() {
   $('comboBox').classList.toggle('hidden', combo < 2 && !shieldOn); $('comboBox').textContent = `${combo >= 2 ? `Combo x${combo}` : ''}${shieldOn ? X('  · Perisai', '  · Shield') : ''}`;
   $('actBtn').disabled = !near; $('near').textContent = near ? near.label() : IN(P.x) ? X('Pintu keluar: gerbang hijau KELUAR 🚪', 'Exit: the green EXIT gate 🚪') : X('Ikuti penanda emas ✦', 'Follow the golden markers ✦');
   $('runLbl').textContent = X('Lari', 'Run'); $('jumpLbl').textContent = X('Lompat', 'Jump'); $('actLbl').textContent = X('Interaksi', 'Interact');
-  $('keys').textContent = X('WASD jalan · Shift lari · Spasi lompat · E interaksi · M peta', 'WASD move · Shift run · Space jump · E interact · M map');
+  $('keys').textContent = X('WASD jalan (tahan = lari) · Shift lari · Spasi lompat · E interaksi · M peta', 'WASD move (hold = run) · Shift run · Space jump · E interact · M map');
 }
 let toastT = null;
 function toast(s) { $('toast').textContent = s; $('toast').classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('hidden'), 2600); }
@@ -3192,22 +3192,41 @@ function groundAt(x, z) {
   groundAt.plat = pl; return h;
 }
 const STEP_UP = 1.2; // walk up stairs without jumping (v0.7.5)
+/* auto-run (v0.8.2): the further the joystick is pushed, the faster the hero goes.
+   Small push = slow and careful (stairs, doors), full push = run. Keyboard: walk first,
+   then run by itself after holding a direction for a moment; Shift or the Run button = run at once. */
+const WALK_SP = 6.5, RUN_SP = 11, KEY_RUN_AFTER = 0.6, KEY_RAMP = 0.4;
+function moveSpeed(m, fromKeys, runNow, holdT) {
+  if (m <= 0.08) return 0;
+  const k = Math.min(1, m);
+  if (fromKeys) { if (runNow) return RUN_SP; const t = Math.max(0, Math.min(1, (holdT - KEY_RUN_AFTER) / KEY_RAMP)); return WALK_SP + (RUN_SP - WALK_SP) * t; }
+  if (runNow) return RUN_SP * Math.min(1, k / 0.5);
+  if (k <= 0.6) return WALK_SP * k / 0.6;
+  return WALK_SP + (RUN_SP - WALK_SP) * Math.min(1, (k - 0.6) / 0.35);
+}
+let keyHold = 0, curSp = 0;
 function blocked(x, z) {
   const g = groundAt(x, z); if (g === null) return true; if (g > P.y + (P.ground ? STEP_UP : 0.45)) return true;
   for (const c of colliders) { if (c.off || P.y >= c.h - 0.1) continue; if (c.rect ? (x > c.x0 - 0.35 && x < c.x1 + 0.35 && z > c.z0 - 0.35 && z < c.z1 + 0.35) : Math.hypot(x - c.x, z - c.z) < c.r + 0.38) return true; }
   return false;
 }
 function physics(dt) {
-  let ix = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0) + joy.x;
-  let iz = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0) + joy.y;
-  const mag = Math.hypot(ix, iz); let moving = false; const running = runHeld || keys.has('shift');
+  const kx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+  const kz = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+  const fromKeys = (kx !== 0 || kz !== 0) && joy.id === null;
+  let ix = kx + joy.x, iz = kz + joy.y;
+  const mag = Math.hypot(ix, iz); let moving = false, running = false;
+  keyHold = fromKeys ? keyHold + dt : 0;
   if (mag > 0.08) {
-    if (mag > 1) { ix /= mag; iz /= mag; }
+    const want = moveSpeed(mag, fromKeys, runHeld || keys.has('shift'), keyHold);
+    curSp += (want - curSp) * Math.min(1, dt * 10); // smooth speed changes, no sudden jerk
+    ix /= mag; iz /= mag;
     const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw); const dx = ix * c + iz * s, dz = -ix * s + iz * c;
-    const sp = running ? 11 : 6.5; const nx = P.x + dx * sp * dt, nz = P.z + dz * sp * dt;
+    const sp = curSp; running = sp > 8.5; const nx = P.x + dx * sp * dt, nz = P.z + dz * sp * dt;
     if (!blocked(nx, P.z)) P.x = nx; if (!blocked(P.x, nz)) P.z = nz;
     P.rot = Math.atan2(dx, dz); moving = true;
   }
+  else curSp = 0;
   if (jumpQ && P.ground) { P.vy = 7.4; P.ground = false; } jumpQ = false;
   P.vy -= 22 * dt; P.y += P.vy * dt;
   const g = groundAt(P.x, P.z), pl = groundAt.plat; const floor = g === null ? 0 : g;
