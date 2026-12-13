@@ -6,6 +6,13 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.8.3
+
+- Efek suara: bunyi lembut saat melompat, jawaban benar, jawaban salah, mendapat bintang, dan menang melawan bos. Semua suara dibuat langsung oleh game (tanpa file suara). Bisa dimatikan di Menu > Suara.
+- Joystick menyala kuning saat petualang sedang berlari.
+- Hewan peliharaan ikut berlari lebih cepat dan tidak tertinggal jauh.
+- Soal offline (folder pk/) disamakan dengan PintarKu v1.11, jadi soal baru juga muncul tanpa internet.
+
 ## Versi 0.8.2
 
 - Lari otomatis: makin jauh joystick didorong, makin cepat petualang berlari. Dorong sedikit untuk jalan pelan di dekat tangga dan pintu, dorong penuh untuk lari (sekitar 70% lebih cepat dari jalan biasa).
