@@ -6,6 +6,11 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.8.5
+- Pengaman update: skrip kecil di index.html, terpisah dari game.js. Kalau satu versi rusak (seperti v0.8.0 yang macet di 8%), game tetap mencari versi berikutnya sendiri dan memuat ulang begitu perbaikan tayang. Tombol Coba lagi mengambil halaman terbaru. Paling banyak 3 muat ulang otomatis dalam 2 menit.
+- Musik latar lembut buatan browser: lagu berbeda di tiap pulau, plus gua, sekolah dan duel bos. Mulai setelah ketukan pertama, lebih pelan dari efek suara, turun sedikit saat soal terbuka. Menu > Musik untuk mematikan, terpisah dari Suara.
+- Gambar soal dari PintarKu (pecahan, bangun datar, jam, tabel, sudoku) tidak hitam lagi: bagian diwarnai ungu lembut, bagian lain putih bergaris.
+
 ## Versi 0.8.4
 
 - Efek suara baru: byur saat kecebur air, cling saat mengambil barang, membuka peti, atau mendapat hadiah, bunyi pintu saat masuk dan keluar gua atau sekolah, klakson saat berlayar, bunyi meriah saat kristal pulih setelah bos kalah, dan klik pelan saat menekan tombol. Semua ikut Menu > Suara.

@@ -1,10 +1,11 @@
-/* Kensei Adventure · The Lost Kingdom · v0.8.4
+/* Kensei Adventure · The Lost Kingdom · v0.8.5
    Worlds 1-7 (World 6 Future City, World 7 Royal Kingdom). World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
+window.__kwBoot = 1; // v0.8.5: tells the update safeguard in index.html that this file started
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
 const STORE = 'kensei.v2';
-const VERSION = '0.8.4'; // update this, sw.js CACHE and the ?v= in index.html on every release
+const VERSION = '0.8.5'; // update this, sw.js CACHE and the ?v= in index.html on every release
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -738,10 +739,11 @@ let toastT = null;
 let AC = null, ACout = null; const lastSfx = {};
 const soundOn = () => DB.sound !== false;
 function audioUnlock() {
-  if (!soundOn()) return;
+  if (!soundOn() && !musicOn()) return;
   try {
     if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); ACout = AC.createGain(); ACout.gain.value = 0.22; ACout.connect(AC.destination); }
     if (AC.state !== 'running') AC.resume();
+    musicWake();
     if (!audioUnlock.done) { const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0); audioUnlock.done = true; }
   } catch (e) { /* no audio on this device */ }
 }
@@ -779,7 +781,107 @@ function sfx(name) {
   if (!soundOn() || !AC || AC.state !== 'running' || document.hidden || !SFX[name]) return;
   const now = AC.currentTime; if (lastSfx[name] && now - lastSfx[name] < 0.06) return; lastSfx[name] = now;
   try { SFX[name](now + 0.01); } catch (e) { /* ignore */ }
+  if (name !== 'click' && MU.master) { musicDuck(); musicTick(); }
 }
+/* ================= background music (v0.8.5): soft tunes made in the browser, no music files =================
+   Each island has its own gentle loop (own key, speed and instrument); the cave, the school and boss duels have their own.
+   It starts after the first tap (iPhone rule), stays well under the sound effects, dips a little while a question is open
+   and when an effect plays, and stops while the game is in the background. Menu > "Musik" turns it off and on, separately from "Suara". */
+const musicOn = () => DB.music !== false;
+const MUSIC_VOL = 0.07; // whole music level (sound effects use 0.22)
+const MID = (m) => 440 * Math.pow(2, (m - 69) / 12);
+// scale = semitones from the root; prog = chord roots as scale steps; mel = lead voice wave; feel: 'bell' long ring, 'arp' arpeggio, 'pulse' soft beat
+const THEMES = {
+  w1: { root: 60, scale: [0, 2, 4, 7, 9], prog: [0, 5, 3, 4], bpm: 84, mel: 'sine', pad: 'sine', bright: 1500, seed: 11 },          // Emerald Forest: C pentatonic, flute
+  w2: { root: 62, scale: [0, 2, 4, 5, 7, 9, 10], prog: [0, 3, 6, 4], bpm: 100, mel: 'triangle', pad: 'triangle', bright: 1300, seed: 23, swing: 0.18 }, // Pirate Bay: D mixolydian sway
+  w3: { root: 57, scale: [0, 3, 5, 7, 10], prog: [0, 3, 4, 0], bpm: 68, mel: 'sine', pad: 'sine', bright: 1100, seed: 37, feel: 'bell', sparse: 0.55 }, // Crystal Cavern: A minor bells
+  w4: { root: 64, scale: [0, 2, 4, 6, 7, 9, 11], prog: [0, 3, 1, 4], bpm: 72, mel: 'sine', pad: 'sine', bright: 1800, seed: 41, feel: 'bell', sparse: 0.5 }, // Frozen Peaks: E lydian celesta
+  w5: { root: 62, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 3, 0], bpm: 80, mel: 'triangle', pad: 'sine', bright: 1200, seed: 53 },  // Ancient Ruins: D desert scale
+  w6: { root: 65, scale: [0, 2, 4, 7, 9], prog: [0, 3, 4, 5], bpm: 96, mel: 'triangle', pad: 'sine', bright: 1600, seed: 67, feel: 'arp' }, // Future City: F arpeggios
+  w7: { root: 58, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], bpm: 88, mel: 'triangle', pad: 'triangle', bright: 1400, seed: 71 }, // Royal Kingdom: Bb major, regal
+  cave: { root: 53, scale: [0, 3, 5, 7, 10], prog: [0, 4, 3, 0], bpm: 62, mel: 'sine', pad: 'sine', bright: 900, seed: 83, feel: 'bell', sparse: 0.62 }, // cave: low and calm
+  school: { root: 65, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], bpm: 96, mel: 'triangle', pad: 'sine', bright: 1700, seed: 97 }, // school: cheerful F major
+  boss: { root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 6, 4], bpm: 110, mel: 'triangle', pad: 'triangle', bright: 1300, seed: 101, feel: 'pulse' } // boss: A minor, brave but soft
+};
+const MU = { key: null, bus: null, step: 0, next: 0, theme: null, tune: null, timer: null, master: null, duck: 1 };
+function makeTune(th) { // a fixed 8-bar melody per theme, so each island has its own recognisable song that loops
+  let s = th.seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const n = th.scale.length, bars = [];
+  for (let b = 0; b < 8; b++) {
+    const chord = th.prog[b % 4], notes = []; let last = chord;
+    for (let i = 0; i < 8; i++) {
+      const rest = (i % 2 === 1 && rnd() < (th.sparse || 0.35)) || (b % 4 === 3 && i >= 6);
+      if (rest) { notes.push(null); continue; }
+      const tones = [chord, chord + 2, chord + 4]; // chord tones in scale steps
+      const st = (i % 4 === 0) ? tones[Math.floor(rnd() * 3)] : last + (rnd() < 0.5 ? -1 : 1) * (rnd() < 0.7 ? 1 : 2);
+      last = Math.max(-2, Math.min(n + 4, st)); notes.push(last);
+    }
+    bars.push(notes);
+  }
+  return bars;
+}
+const deg = (th, d, oct) => { const n = th.scale.length; const o = Math.floor(d / n), k = ((d % n) + n) % n; return th.root + th.scale[k] + 12 * (o + (oct || 0)); };
+function mNote(bus, f, t, dur, type, vol, att, cut) {
+  const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(vol, t + (att || 0.02)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  if (cut) { const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); fl.connect(gn); } else o.connect(gn);
+  gn.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+}
+function mSchedule() {
+  if (!MU.bus || !MU.theme || !AC || AC.state !== 'running') return;
+  const th = MU.theme, eighth = 60 / th.bpm / 2;
+  if (MU.next < AC.currentTime) MU.next = AC.currentTime + 0.05;
+  while (MU.next < AC.currentTime + 0.45) {
+    const t = MU.next, i = MU.step % 8, bar = Math.floor(MU.step / 8) % 8, chord = th.prog[bar % 4];
+    const sw = th.swing && i % 2 === 1 ? eighth * th.swing : 0;
+    if (i === 0) { // soft pad chord and bass at the start of each bar
+      [0, 2, 4].forEach((d) => mNote(MU.bus, MID(deg(th, chord + d, -1)), t, eighth * 8.4, th.pad, 0.09, 0.5, th.bright * 0.7));
+      mNote(MU.bus, MID(deg(th, chord, -2)), t, eighth * 3.5, 'triangle', 0.16, 0.03, 600);
+    }
+    if (th.feel === 'pulse' && i % 2 === 0) mNote(MU.bus, MID(deg(th, chord, -2)), t, eighth * 0.9, 'triangle', 0.1, 0.01, 500);
+    if (th.feel === 'arp') mNote(MU.bus, MID(deg(th, chord + [0, 2, 4, 7][i % 4], 0)), t, eighth * 1.2, 'sine', 0.06, 0.01, th.bright);
+    const m = MU.tune[bar][i];
+    if (m !== null) {
+      const bell = th.feel === 'bell';
+      mNote(MU.bus, MID(deg(th, m, bell ? 1 : 0)), t + sw, bell ? eighth * 5 : eighth * 1.7, th.mel, bell ? 0.12 : 0.14, bell ? 0.005 : 0.03, th.bright);
+      if (bell) mNote(MU.bus, MID(deg(th, m, 2)), t + sw, eighth * 3, 'sine', 0.03, 0.005);
+    }
+    MU.step++; MU.next += eighth;
+  }
+}
+function musicKey() {
+  if (typeof active === 'undefined' || !active) return 'w1';
+  if (duel && /boss$/.test(duel.id)) return 'boss';
+  if (IN(P.x)) return inSchool(P.x, P.z) ? 'school' : 'cave';
+  return 'w' + WORLD();
+}
+function musicSetKey(k) { // fade the old tune out and start the new one from its first bar
+  if (k === MU.key && MU.bus) return; MU.key = k;
+  const now = AC.currentTime;
+  if (MU.bus) { const old = MU.bus; old.gain.cancelScheduledValues(now); old.gain.setValueAtTime(old.gain.value, now); old.gain.linearRampToValueAtTime(0.0001, now + 1.2); setTimeout(() => { try { old.disconnect(); } catch (e) {} }, 1800); }
+  const bus = AC.createGain(); bus.gain.setValueAtTime(0.0001, now); bus.gain.linearRampToValueAtTime(1, now + 1.6); bus.connect(MU.master);
+  MU.bus = bus; MU.theme = THEMES[k] || THEMES.w1; MU.tune = makeTune(MU.theme); MU.step = 0; MU.next = now + 0.25;
+}
+function musicLevel() { return musicOn() && !document.hidden ? MUSIC_VOL * (modal ? 0.7 : 1) * MU.duck : 0; }
+function musicWake() { // called on every tap: makes the music bus and the scheduler once the audio is allowed
+  try {
+    if (!AC || !musicOn()) return;
+    if (!MU.master) { MU.master = AC.createGain(); MU.master.gain.value = 0; MU.master.connect(AC.destination); }
+    if (!MU.timer) MU.timer = setInterval(musicTick, 120);
+  } catch (e) { /* no music on this device */ }
+}
+let muLevel = -1;
+function musicTick() {
+  try {
+    if (!AC || !MU.master) return;
+    if (!musicOn() || document.hidden) { if (muLevel !== 0) { const t = AC.currentTime; MU.master.gain.cancelScheduledValues(t); MU.master.gain.setTargetAtTime(0, t, 0.25); muLevel = 0; } if (!musicOn() && MU.bus) { const b = MU.bus; MU.bus = null; MU.key = null; setTimeout(() => { try { b.disconnect(); } catch (e) {} }, 1500); } return; }
+    if (AC.state !== 'running') return;
+    musicSetKey(musicKey());
+    const lv = musicLevel(); if (Math.abs(lv - muLevel) > 1e-4) { const t = AC.currentTime; MU.master.gain.cancelScheduledValues(t); MU.master.gain.setTargetAtTime(lv, t, 0.3); muLevel = lv; }
+    mSchedule();
+  } catch (e) { /* ignore */ }
+}
+function musicDuck() { MU.duck = 0.6; clearTimeout(musicDuck.t); musicDuck.t = setTimeout(() => { MU.duck = 1; }, 350); }
 function toast(s) { $('toast').textContent = s; $('toast').classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('hidden'), 2600); }
 function flash() { const f = $('flash'); f.style.opacity = 0.6; setTimeout(() => { f.style.opacity = 0; }, 120); }
 
@@ -3128,6 +3230,7 @@ function openMenu() {
         <button class="secondary" data-a="map">${esc(X('Peta', 'Map'))}</button>
         <button class="secondary" data-a="train">${esc(X('Latihan bebas (pilih jurus)', 'Free practice (pick a skill)'))}</button>
         <button class="secondary" data-a="sound">${esc(soundOn() ? X('Suara: Nyala (ketuk untuk matikan)', 'Sound: On (tap to turn off)') : X('Suara: Mati (ketuk untuk nyalakan)', 'Sound: Off (tap to turn on)'))}</button>
+        <button class="secondary" data-a="music">${esc(musicOn() ? X('Musik: Nyala (ketuk untuk matikan)', 'Music: On (tap to turn off)') : X('Musik: Mati (ketuk untuk nyalakan)', 'Music: Off (tap to turn on)'))}</button>
         <button class="secondary" data-a="lang">${esc(X('Bahasa: Indonesia → English', 'Language: English → Indonesia'))}</button>
         <button class="secondary" data-a="start">${esc(X('Keluar ke menu utama', 'Exit to main menu'))}</button>
         <button class="secondary" data-a="reset">${esc(WORLD() === 7 ? X('Ulangi Royal Kingdom dari awal', 'Restart Royal Kingdom') : WORLD() === 6 ? X('Ulangi Future City dari awal', 'Restart Future City') : WORLD() === 5 ? X('Ulangi Ancient Ruins dari awal', 'Restart Ancient Ruins') : WORLD() === 4 ? X('Ulangi Frozen Peaks dari awal', 'Restart Frozen Peaks') : WORLD() === 3 ? X('Ulangi Crystal Cavern dari awal', 'Restart Crystal Cavern') : WORLD() === 2 ? X('Ulangi Pirate Bay dari awal', 'Restart Pirate Bay') : X('Ulangi Emerald Forest dari awal', 'Restart Emerald Forest'))}</button>`;
@@ -3139,6 +3242,7 @@ function openMenu() {
       if (a === 'map') { closeSheet(); return setTimeout(openMap, 50); }
       if (a === 'train') { closeSheet(); return setTimeout(openTraining, 50); }
       if (a === 'lang') { DB.lang = DB.lang === 'en' ? 'id' : 'en'; save(); renderSheet(); updateHUD(); return; }
+      if (a === 'music') { DB.music = !musicOn(); save(); if (musicOn()) audioUnlock(); musicTick(); renderSheet(); return; }
       if (a === 'sound') { DB.sound = !soundOn(); save(); if (soundOn()) { audioUnlock(); setTimeout(() => sfx('right'), 60); } renderSheet(); return; }
       if (a === 'cam') { cam.yaw = 0; cam.dist = 17; return closeSheet(); }
       if (a === 'start') { closeSheet(); active = false; $('hud').classList.add('hidden'); renderStart(); $('start').classList.remove('hidden'); return; }
@@ -3448,19 +3552,11 @@ renderStart();
     setLoad(80, X('Membangun Emerald Forest…', 'Building Emerald Forest…'));
     buildWorld(); requestAnimationFrame(loop);
     setLoad(100); $('loading').classList.add('hidden');
-  } catch (e) { console.error(e); $('loadtext').textContent = X('Dunia 3D tidak dapat dimuat. Pastikan internet aktif lalu coba lagi.', 'The 3D world could not load. Check your internet and try again.'); $('reload').classList.remove('hidden'); }
-  // auto-update: when a new version is published, the new service worker takes over and the game reloads itself
-  // at a quiet moment (no question open), so phones never need a manual cache clear.
-  try {
-    if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) {
-      const sw = navigator.serviceWorker, hadCtl = !!sw.controller;
-      sw.addEventListener('controllerchange', () => { if (!hadCtl) return; save(); if (modal) window.__kwReload = true; else location.reload(); });
-      sw.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
-        const check = () => reg.update().catch(() => {});
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
-        setInterval(check, 15 * 60 * 1000);
-      }).catch(() => {});
-    }
-  } catch (e) { }
+    if (window.__kwOk) window.__kwOk(); // v0.8.5: the world is built; the safeguard in index.html now watches for updates
+  } catch (e) { console.error(e); $('loadtext').textContent = X('Dunia 3D tidak dapat dimuat. Pastikan internet aktif lalu coba lagi.', 'The 3D world could not load. Check your internet and try again.'); $('reload').classList.remove('hidden'); if (window.__kwFail) window.__kwFail(2); }
+  // auto-update now lives in the small script in index.html (v0.8.5), apart from this file, so a broken release
+  // can still fetch the next fix. It reloads at a quiet moment (no question open); these two hooks tell it when that is.
+  window.__kwBusy = () => !!modal;
+  window.__kwSave = save;
 })();
 }
