@@ -60,7 +60,7 @@ button:disabled{cursor:default;opacity:.45}
 <p id="lockMsg" class="lockmsg" aria-live="polite"></p>
 <button id="lockBtn" class="primary">Buka · Unlock</button>
 <p class="cfoot">© 2026 CreanovativeCo · Kensei Adventure</p></div></div>
-<div id="loading" class="loading"><div><div class="tag">THE LOST KINGDOM</div><h1 class="brand">KENSEI<br><span>ADVENTURE</span></h1><div class="bar"><i id="loadbar"></i></div><p id="loadtext" class="tag">Memuat dunia 3D…</p><div class="cbrand light"><svg class="cfox" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 6l9 8h10l9-8-2 14c0 9-6 14-12 14S8 29 8 20z" fill="#f2994a"/><path d="M8 20c0 9 6 14 12 14s12-5 12-14l-12 6z" fill="#fff"/><circle cx="15" cy="20" r="2" fill="#14324a"/><circle cx="25" cy="20" r="2" fill="#14324a"/><path d="M18 26h4l-2 2z" fill="#14324a"/></svg><span>by CreanovativeCo</span></div><button id="reload" class="hidden" style="min-height:52px;padding:0 22px;border-radius:14px;background:#2f9e6b;color:#fff;font-weight:900" onclick="location.reload()">Coba lagi</button></div></div>
+<div id="loading" class="loading"><div><div class="tag">THE LOST KINGDOM</div><h1 class="brand">KENSEI<br><span>ADVENTURE</span></h1><div class="bar"><i id="loadbar"></i></div><p id="loadtext" class="tag">Memuat dunia 3D…</p><div class="cbrand light"><svg class="cfox" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 6l9 8h10l9-8-2 14c0 9-6 14-12 14S8 29 8 20z" fill="#f2994a"/><path d="M8 20c0 9 6 14 12 14s12-5 12-14l-12 6z" fill="#fff"/><circle cx="15" cy="20" r="2" fill="#14324a"/><circle cx="25" cy="20" r="2" fill="#14324a"/><path d="M18 26h4l-2 2z" fill="#14324a"/></svg><span>by CreanovativeCo</span></div><button id="reload" class="hidden" style="min-height:52px;padding:0 22px;border-radius:14px;background:#2f9e6b;color:#fff;font-weight:900" onclick="window.__kwRetry?__kwRetry():location.reload()">Coba lagi</button></div></div>
 
 <style>
 .hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;z-index:5}
@@ -183,6 +183,17 @@ input.txt{flex:1;min-height:54px;border:2px solid #dbe8e2;background:#fff;border
 .read{max-height:28vh;overflow:auto;background:#fff;border:2px solid #e3ece9;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.55;font-weight:600;white-space:pre-line;margin-top:10px}
 .vis{margin:0 0 12px;padding:10px;background:#fff;border:2px solid #e3ece9;border-radius:14px;text-align:center;font-size:26px;overflow-x:auto}
 .vis svg{max-width:100%;height:auto}
+/* v0.8.5: colours for PintarKu's question pictures (fractions, 2D shapes, clocks). PintarKu draws them with its own colour names,
+   which Kensei did not have, so they showed solid black. Shaded part = soft lavender, unshaded = white, with a clear outline. */
+.vis,.opt{--accent:#c4b2f4;--accent-2:#f2a07b;--card:#fff}
+.vis .fracbar{max-width:300px}.vis .shape{width:130px}.vis .clock{width:170px}
+.vis .shape circle,.vis .shape rect,.vis .shape polygon{stroke:var(--ink);stroke-width:2.5}
+.vis .emoji-row{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;font-size:28px;max-width:220px;margin:0 auto}.vis .op{display:block;font-size:28px}
+.vis .groups{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.vis .grp{border:2px dashed #a58be8;border-radius:14px;padding:4px 6px}.vis .grp .emoji-row{font-size:22px}
+.vis .picto{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left}.vis .picto .pr{display:flex;gap:8px;align-items:center;font-size:15px}.vis .picto .pr b{width:90px;flex:none}.vis .picto .pr span{font-size:20px;letter-spacing:2px}.vis .picto .pk{font-size:13px;font-weight:800;color:var(--muted)}.vis .picto .half{display:inline-block;width:.6em;overflow:hidden;vertical-align:bottom;font-style:normal}.vis .small{font-size:14px}
+.vis .fig-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}.vis .fig-grid{display:grid;grid-template-columns:repeat(3,70px);gap:8px;justify-content:center}.vis .mirror-bar{width:6px;height:70px;border-radius:4px;background:repeating-linear-gradient(180deg,#8ea8ff 0 8px,#c9d6ff 8px 14px)}
+.vis .sudoku{border-collapse:collapse;margin:6px auto}.vis .sudoku td{width:42px;height:42px;border:1px solid #c9c3ea;text-align:center;font-size:22px;font-weight:900}.vis .sudoku td.bb{border-bottom:3px solid var(--ink)}.vis .sudoku td.br{border-right:3px solid var(--ink)}.vis .sudoku td.ask{background:#ffebd2;color:#7a4a12}
+.vis .tka-table{border-collapse:collapse;margin:6px auto;font-size:15px}.vis .tka-table th,.vis .tka-table td{border:1px solid #d6dfdc;padding:6px 12px;text-align:center}.vis .tka-table th{background:#ece8ff}
 .opt{min-height:58px;text-align:left;padding:10px 12px;background:#fff;border:2px solid #dfeae6;border-radius:16px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;box-shadow:0 3px 0 #dfeae6;width:100%}
 .opt .k{width:28px;height:28px;flex:none;border-radius:8px;background:#ecf3f0;display:grid;place-items:center;font-size:13px;font-weight:900}
 .opt svg{max-width:100%;height:auto}
@@ -245,6 +256,66 @@ input.txt{flex:1;min-height:54px;border:2px solid #dbe8e2;background:#fff;border
 <div class="flash" id="flash"></div>
 <div id="saved">Tersimpan ✓</div>
 
-<script src="game.js?v=0.8.4" type="module"></script>
+<script src="game.js?v=0.8.5" type="module" onerror="window.__kwFail&&__kwFail(1)"></script>
+<script>
+/* v0.8.5 update safeguard. This small script is separate from game.js on purpose: if a release breaks game.js
+   (like v0.8.0, stuck at 8%), this still runs, keeps looking for the next version and reloads by itself once a fix is live. */
+(function () {
+  var tag = document.querySelector('script[src*="game.js"]'), m = tag && /[?&]v=([\d.]+)/.exec(tag.src), V = m ? m[1] : '';
+  var ok = false, bad = false, shown = false, going = false, t0 = Date.now(), reg = null, poll = null;
+  var online = 'serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$/.test(location.hostname) || location.hostname === 'localhost';
+  var en = false; try { en = (JSON.parse(localStorage.getItem('kensei.v2') || '{}') || {}).lang === 'en'; } catch (e) {}
+  function T(a, b) { return en ? b : a; }
+  function el(id) { return document.getElementById(id); }
+  function canReload() { // never more than 3 automatic reloads in 2 minutes, so a bad network can't cause a loop
+    try { var now = Date.now(), r = JSON.parse(sessionStorage.getItem('kwAuto') || '[]').filter(function (x) { return now - x < 120000; });
+      if (r.length >= 3) return false; r.push(now); sessionStorage.setItem('kwAuto', JSON.stringify(r)); } catch (e) {}
+    return true;
+  }
+  function reload(force) {
+    if (ok && !force) { try { if (window.__kwSave) window.__kwSave(); } catch (e) {} if (window.__kwBusy && window.__kwBusy()) { window.__kwReload = true; return; } }
+    if (going) return;
+    if (force || canReload()) { going = true; setTimeout(function () { going = false; }, 5000); location.reload(); }
+  }
+  function check() { // is a different version live? then take it
+    if (reg) reg.update().catch(function () {});
+    if (!online || !V || !navigator.onLine) return;
+    fetch('index.html', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var n = /game\.js\?v=([\d.]+)/.exec(t || ''); if (n && n[1] !== V) reload();
+    }).catch(function () {});
+  }
+  function show() {
+    if (shown || ok) return; shown = true;
+    var t = el('loadtext'), b = el('reload');
+    if (t && bad) t.textContent = T('Versi ini belum bisa dimuat. Kensei mencari perbaikan sendiri, tunggu sebentar atau ketuk Coba lagi.', 'This version could not load. Kensei is looking for a fix by itself: wait a moment or tap Try again.');
+    if (b) { b.classList.remove('hidden'); if (en) b.textContent = 'Try again'; }
+  }
+  function trouble() { if (ok) return; if (!poll) poll = setInterval(check, 20000); check(); }
+  // why: 1 = game.js did not download, 2 = the 3D world or questions could not load (game.js shows its own text), else = game.js is broken
+  window.__kwFail = function (why) { if (ok) return; if (why !== 2) bad = true; trouble(); show(); };
+  window.__kwOk = function () { ok = true; bad = false; if (poll) { clearInterval(poll); poll = null; } try { sessionStorage.removeItem('kwAuto'); } catch (e) {} };
+  window.__kwRetry = function () { // Coba lagi: fetch the newest page past every cache, then reload
+    var b = el('reload'); if (b) b.disabled = true;
+    var done = function () { reload(true); };
+    if (reg) reg.update().catch(function () {});
+    if (navigator.onLine) fetch('index.html', { cache: 'reload' }).then(done, done); else done();
+  };
+  addEventListener('error', function (e) { // a broken game.js shows up here (a SyntaxError means it never ran)
+    var f = (e && e.filename) || ''; if (!ok && (/game\.js/.test(f) || (!window.__kwBoot && /SyntaxError/.test(String(e && e.message))))) window.__kwFail();
+  });
+  setTimeout(function () { if (!window.__kwBoot && !ok) trouble(); }, 10000); // game.js has not even started after 10 s
+  setTimeout(function () { if (!ok) { if (!window.__kwBoot) bad = true; trouble(); show(); } }, 25000); // still loading after 25 s
+  function wake() { if (document.visibilityState !== 'visible') return; if (ok) check(); else if (Date.now() - t0 > 8000) { trouble(); show(); } }
+  document.addEventListener('visibilitychange', wake);
+  addEventListener('pageshow', function (e) { if (e.persisted) wake(); }); // a phone may resume an old frozen page
+  addEventListener('online', function () { if (!ok || bad) check(); });
+  setInterval(function () { if (ok && document.visibilityState === 'visible') check(); }, 15 * 60 * 1000);
+  if (online && 'serviceWorker' in navigator) {
+    var sw = navigator.serviceWorker, hadCtl = !!sw.controller;
+    sw.addEventListener('controllerchange', function () { if (hadCtl) reload(); }); // a new version took over
+    sw.register('sw.js', { updateViaCache: 'none' }).then(function (r) { reg = r; if (bad) r.update().catch(function () {}); }).catch(function () {});
+  }
+})();
+</script>
 </body>
 </html>
