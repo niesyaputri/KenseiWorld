@@ -1,11 +1,11 @@
-/* Kensei Adventure · The Lost Kingdom · v0.8.5
-   Worlds 1-7 (World 6 Future City, World 7 Royal Kingdom). World 1: Emerald Forest. Questions come from PintarKu (read only). */
+/* Kensei Adventure · The Lost Kingdom · v0.9.0
+   Worlds 1-8 (World 6 Future City, World 7 Royal Kingdom, World 8 Rainbow Sky: secret island). World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
 window.__kwBoot = 1; // v0.8.5: tells the update safeguard in index.html that this file started
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
 const STORE = 'kensei.v2';
-const VERSION = '0.8.5'; // update this, sw.js CACHE and the ?v= in index.html on every release
+const VERSION = '0.9.0'; // update this, sw.js CACHE and the ?v= in index.html on every release
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -24,10 +24,11 @@ const freshWorld4 = () => ({ stars: {}, f: { intro: false, pengQ: 0, peng: [], d
 const freshWorld5 = () => ({ stars: {}, f: { intro: false, tabQ: 0, tabs: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
 const freshWorld6 = () => ({ stars: {}, f: { intro: false, bitQ: 0, bits: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
 const freshWorld7 = () => ({ stars: {}, f: { intro: false, starQ: 0, crowns: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
+const freshWorld8 = () => ({ stars: {}, f: { intro: false, seen: false, bookQ: 0, books: [], door: false, path: false, boss: false, secrets: [], monsters: {} } });
 const freshWorld = () => ({ stars: {}, f: { prologue: false, gemsQ: 0, gems: [], chicksQ: 0, chicks: [], bridge: false, path: false, code: false, boss: false, secrets: [], monsters: {} } });
 const newProfile = () => ({ id: 'p' + Date.now().toString(36), name: '', hero: 0, girl: false, charge: 0, skin: null, hair: null, shirt: null, hat: 'default', pet: 'cat', level: 1, coins: 0, xp: 0, crystals: 0, best: 0,
-  inv: { hint: 2, f50: 1, shield: 1 }, owned: { hats: [], pets: ['cat'] }, mastery: { hitung: [0, 0], kata: [0, 0], alam: [0, 0], logika: [0, 0] }, review: [], w: freshWorld(), w2: freshWorld2(), w3: freshWorld3(), w4: freshWorld4(), w5: freshWorld5(), w6: freshWorld6(), w7: freshWorld7(), petXp: 0, daily: null, streak: { last: '', count: 0 }, badges: [], earned: 0 });
-function migrate(p) { if (p.girl === undefined && p.hero !== undefined) p.girl = p.hero === 1 || p.hero === 5; const d = newProfile(); for (const k of Object.keys(d)) if (p[k] === undefined) p[k] = d[k]; if (!p.w2) p.w2 = freshWorld2(); if (!p.w3) p.w3 = freshWorld3(); if (!p.w4) p.w4 = freshWorld4(); if (!p.w5) p.w5 = freshWorld5(); if (!p.w6) p.w6 = freshWorld6(); if (!p.w7) p.w7 = freshWorld7(); return p; }
+  inv: { hint: 2, f50: 1, shield: 1 }, owned: { hats: [], pets: ['cat'] }, mastery: { hitung: [0, 0], kata: [0, 0], alam: [0, 0], logika: [0, 0] }, review: [], w: freshWorld(), w2: freshWorld2(), w3: freshWorld3(), w4: freshWorld4(), w5: freshWorld5(), w6: freshWorld6(), w7: freshWorld7(), w8: freshWorld8(), petXp: 0, daily: null, streak: { last: '', count: 0 }, badges: [], earned: 0 });
+function migrate(p) { if (p.girl === undefined && p.hero !== undefined) p.girl = p.hero === 1 || p.hero === 5; const d = newProfile(); for (const k of Object.keys(d)) if (p[k] === undefined) p[k] = d[k]; [['w', freshWorld], ['w2', freshWorld2], ['w3', freshWorld3], ['w4', freshWorld4], ['w5', freshWorld5], ['w6', freshWorld6], ['w7', freshWorld7], ['w8', freshWorld8]].forEach(([k, fn]) => { const d0 = fn(); if (!p[k] || typeof p[k] !== 'object') p[k] = d0; else { if (!p[k].stars) p[k].stars = {}; p[k].f = Object.assign(d0.f, p[k].f || {}); } }); return p; } // v0.9.0: also fills flags a newer version adds
 Object.values(DB.profiles).forEach(migrate);
 let S = (DB.cur && DB.profiles[DB.cur]) ? DB.profiles[DB.cur] : newProfile();
 const X = (a, b) => (DB.lang === 'en' ? b : a);
@@ -37,8 +38,8 @@ function save() {
   try { localStorage.setItem(STORE, JSON.stringify(DB)); } catch (e) { /* storage off */ }
   if (typeof active !== 'undefined' && active && Date.now() - savedT > 4000) { savedT = Date.now(); const el = document.getElementById('saved'); if (el) { el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1300); } }
 }
-const W = () => S.w, F = () => S.w.f, W2 = () => S.w2, F2 = () => S.w2.f, W3 = () => S.w3, F3 = () => S.w3.f, W4 = () => S.w4, F4 = () => S.w4.f, W5 = () => S.w5, F5 = () => S.w5.f, W6 = () => S.w6, F6 = () => S.w6.f, W7 = () => S.w7, F7 = () => S.w7.f;
-const WORLD = () => (P.z < -450 ? 6 : P.z > 450 ? 7 : P.z < -200 ? 5 : P.z > 200 ? 4 : P.x < -150 ? 2 : P.x > 250 ? 3 : 1);
+const W = () => S.w, F = () => S.w.f, W2 = () => S.w2, F2 = () => S.w2.f, W3 = () => S.w3, F3 = () => S.w3.f, W4 = () => S.w4, F4 = () => S.w4.f, W5 = () => S.w5, F5 = () => S.w5.f, W6 = () => S.w6, F6 = () => S.w6.f, W7 = () => S.w7, F7 = () => S.w7.f, W8 = () => S.w8, F8 = () => S.w8.f;
+const WORLD = () => (P.z > 750 ? 8 : P.z < -450 ? 6 : P.z > 450 ? 7 : P.z < -200 ? 5 : P.z > 200 ? 4 : P.x < -150 ? 2 : P.x > 250 ? 3 : 1);
 const IN = (x) => x > 150 && x < 250;
 let combo = 0, shieldOn = false;
 
@@ -67,13 +68,14 @@ const SKINS = [0xf6d2b0, 0xe8b48a, 0xc98d64, 0x8d5a3b];
 const HAIRS = [0x2b2429, 0x5a3a28, 0x8a5a34, 0xd9b46a, 0xdfe2f7, 0xc0563a];
 const SHIRTS = [0x3caa6e, 0x4f86e8, 0xf2994a, 0xd66ba0, 0x7b62d8, 0x30364a, 0xf2f5fa];
 const HATS = { cap: [['Topi Bisbol', 'Baseball Cap'], 60], flower: [['Mahkota Bunga', 'Flower Crown'], 90], wizard: [['Topi Penyihir', 'Wizard Hat'], 120], phones: [['Headphone', 'Headphones'], 150], crown: [['Mahkota Raja', 'Royal Crown'], 300] };
-const HAT_SPECIAL = { sun: [['Mahkota Matahari', 'Sun Crown'], 0], holo: [['Kacamata Hologram', 'Hologram Glasses'], 0], hero: [['Mahkota Pahlawan', 'Hero Crown'], 0] };
+const HAT_SPECIAL = { sun: [['Mahkota Matahari', 'Sun Crown'], 0], holo: [['Kacamata Hologram', 'Hologram Glasses'], 0], hero: [['Mahkota Pahlawan', 'Hero Crown'], 0], rainbow: [['Lingkaran Pelangi', 'Rainbow Halo'], 0] };
 const hatName = (k) => nm((HATS[k] || HAT_SPECIAL[k] || [['?', '?']])[0]);
 const nm = (a) => X(a[0], a[1]);
 const PETS = { cat: [['Kucing Oren', 'Orange Cat'], 0], dog: [['Anjing', 'Puppy'], 0], bird: [['Burung', 'Bird'], 0], chick: [['Anak Ayam', 'Chick'], 100], rabbit: [['Kelinci', 'Bunny'], 150], fox: [['Rubah Kecil', 'Little Fox'], 250], panda: [['Panda', 'Panda'], 300], dragon: [['Naga Kecil', 'Baby Dragon'], 400] };
+const PET_SPECIAL = { cloud: [['Awan Kecil', 'Little Cloud'], 0] };
 const STARTER = ['cat', 'dog', 'bird'];
 const petLevel = () => ((S.petXp || 0) >= 900 ? 3 : (S.petXp || 0) >= 300 ? 2 : 1);
-const EVO = { cat: [['Kucing Oren', 'Orange Cat'], ['Singa Muda', 'Young Lion'], ['Singa Bintang', 'Star Lion']], dog: [['Anjing', 'Puppy'], ['Serigala Muda', 'Young Wolf'], ['Serigala Bulan', 'Moon Wolf']], bird: [['Burung', 'Bird'], ['Elang', 'Eagle'], ['Phoenix', 'Phoenix']], chick: [['Anak Ayam', 'Chick'], ['Ayam Jago', 'Rooster'], ['Ayam Emas', 'Golden Rooster']], rabbit: [['Kelinci', 'Bunny'], ['Kelinci Salju', 'Snow Bunny'], ['Kelinci Bulan', 'Moon Bunny']], fox: [['Rubah Kecil', 'Little Fox'], ['Rubah Api', 'Fire Fox'], ['Rubah Bintang', 'Star Fox']], panda: [['Panda', 'Panda'], ['Panda Kungfu', 'Kung Fu Panda'], ['Panda Emas', 'Golden Panda']], dragon: [['Naga Kecil', 'Baby Dragon'], ['Naga Muda', 'Young Dragon'], ['Naga Langit', 'Sky Dragon']] };
+const EVO = { cloud: [['Awan Kecil', 'Little Cloud'], ['Awan Pelangi', 'Rainbow Cloud'], ['Awan Bintang', 'Star Cloud']], cat: [['Kucing Oren', 'Orange Cat'], ['Singa Muda', 'Young Lion'], ['Singa Bintang', 'Star Lion']], dog: [['Anjing', 'Puppy'], ['Serigala Muda', 'Young Wolf'], ['Serigala Bulan', 'Moon Wolf']], bird: [['Burung', 'Bird'], ['Elang', 'Eagle'], ['Phoenix', 'Phoenix']], chick: [['Anak Ayam', 'Chick'], ['Ayam Jago', 'Rooster'], ['Ayam Emas', 'Golden Rooster']], rabbit: [['Kelinci', 'Bunny'], ['Kelinci Salju', 'Snow Bunny'], ['Kelinci Bulan', 'Moon Bunny']], fox: [['Rubah Kecil', 'Little Fox'], ['Rubah Api', 'Fire Fox'], ['Rubah Bintang', 'Star Fox']], panda: [['Panda', 'Panda'], ['Panda Kungfu', 'Kung Fu Panda'], ['Panda Emas', 'Golden Panda']], dragon: [['Naga Kecil', 'Baby Dragon'], ['Naga Muda', 'Young Dragon'], ['Naga Langit', 'Sky Dragon']] };
 const petName = () => nm((EVO[S.pet] || EVO.cat)[petLevel() - 1]);
 const ITEMS = { hint: [['Petunjuk', 'Hint'], 15, ['Hapus 1 pilihan salah', 'Remove 1 wrong option']], f50: [['50 : 50', '50 : 50'], 25, ['Hapus 2 pilihan salah', 'Remove 2 wrong options']], shield: [['Perisai', 'Shield'], 35, ['Combo aman saat salah sekali', 'Keeps your combo once']] };
 function heroSpec() { const h = HEROES[S.hero]; const b = S.girl && h.g ? h.g : h; return { skin: S.skin ?? b.skin, hair: S.hair ?? b.hair, shirt: S.shirt ?? b.shirt, pants: b.pants, acc: b.acc, hat: S.hat === 'default' ? h.hat : S.hat, girl: !!S.girl }; }
@@ -300,8 +302,11 @@ const stages6Done = () => STAR6.filter((k) => W6().stars[k]).length;
 const STAR7 = ['k_c1', 'k_c2', 'k_m1', 'k_m2', 'k_m3', 'k_word', 'k_frac', 'k_pepatah', 'k_money', 'k_map', 'k_mirror', 'k_path', 'k_door'];
 const stars7Total = () => STAR7.reduce((a, k) => a + (W7().stars[k] || 0), 0);
 const stages7Done = () => STAR7.filter((k) => W7().stars[k]).length;
-const curStars = () => (WORLD() === 7 ? stars7Total() : WORLD() === 6 ? stars6Total() : WORLD() === 5 ? stars5Total() : WORLD() === 2 ? stars2Total() : WORLD() === 3 ? stars3Total() : WORLD() === 4 ? stars4Total() : starsTotal());
-function setStars(id, st) { const w = id.startsWith('n_') ? S.w6 : id.startsWith('k_') ? S.w7 : id.startsWith('p_') ? S.w2 : id.startsWith('c_') ? S.w3 : id.startsWith('f_') ? S.w4 : id.startsWith('r_') ? S.w5 : S.w; const first = !w.stars[id]; if (st > 0) sfx('star'); w.stars[id] = Math.max(w.stars[id] || 0, st); dailyHit('stage'); save(); checkBadges(); }
+const STAR8 = ['s_c1', 's_c2', 's_m1', 's_m2', 's_m3', 's_rain', 's_post', 's_spell', 's_weather', 's_star', 's_shelf', 's_path', 's_door'];
+const stars8Total = () => STAR8.reduce((a, k) => a + (W8().stars[k] || 0), 0);
+const stages8Done = () => STAR8.filter((k) => W8().stars[k]).length;
+const curStars = () => (WORLD() === 8 ? stars8Total() : WORLD() === 7 ? stars7Total() : WORLD() === 6 ? stars6Total() : WORLD() === 5 ? stars5Total() : WORLD() === 2 ? stars2Total() : WORLD() === 3 ? stars3Total() : WORLD() === 4 ? stars4Total() : starsTotal());
+function setStars(id, st) { const w = id.startsWith('s_') ? S.w8 : id.startsWith('n_') ? S.w6 : id.startsWith('k_') ? S.w7 : id.startsWith('p_') ? S.w2 : id.startsWith('c_') ? S.w3 : id.startsWith('f_') ? S.w4 : id.startsWith('r_') ? S.w5 : S.w; const first = !w.stars[id]; if (st > 0) sfx('star'); w.stars[id] = Math.max(w.stars[id] || 0, st); dailyHit('stage'); save(); checkBadges(); }
 const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const ratioStars = (ok, n) => { const r = ok / n; return r >= 0.999 ? 3 : r >= 0.79 ? 2 : r >= 0.59 ? 1 : 0; };
 
@@ -380,6 +385,7 @@ function character(c, kind = 'hero') {
   if (h === 'holo') { box(g, 0, 2.08, 0.47, 1.06, 0.26, 0.08, 0x4fc3f7, false, { transparent: true, opacity: 0.75, emissive: 0x4fc3f7, emissiveIntensity: 0.9 }, true); for (const x of [-0.56, 0.56]) box(g, x, 2.08, 0.1, 0.08, 0.12, 0.75, 0xc9d3e2); box(g, 0, 2.6, 0, 1.0, 0.08, 0.8, 0xc9d3e2); }
   if (h === 'hero') { box(g, 0, 2.62, 0, 1.12, 0.2, 0.92, 0xffc850); for (const [x, z] of [[-0.44, 0.34], [0, 0.36], [0.44, 0.34], [-0.44, -0.34], [0.44, -0.34], [0, -0.36]]) box(g, x, 2.9, z, 0.18, 0.4, 0.18, 0xffd84a, false, { emissive: 0xffb000, emissiveIntensity: 0.4 }, true); box(g, 0, 2.66, 0.5, 0.22, 0.2, 0.08, 0x7b4fd6, false, { emissive: 0x7b4fd6, emissiveIntensity: 0.6 }, true); for (const x of [-0.35, 0.35]) box(g, x, 2.66, 0.48, 0.14, 0.14, 0.06, 0xff6a9a, false, { emissive: 0xff3a7a, emissiveIntensity: 0.5 }, true); }
   if (h === 'sun') { box(g, 0, 2.62, 0, 1.08, 0.18, 0.87, 0xffb020); for (const [x, z] of [[-0.42, 0.32], [0, 0.32], [0.42, 0.32], [-0.42, -0.32], [0.42, -0.32]]) box(g, x, 2.86, z, 0.16, 0.36, 0.16, 0xffd84a, false, { emissive: 0xffa000, emissiveIntensity: 0.5 }, true); box(g, 0, 2.7, 0.48, 0.3, 0.3, 0.1, 0xff6a2a, false, { emissive: 0xff5000, emissiveIntensity: 0.6 }, true); }
+  if (h === 'rainbow') [0xff9aa2, 0xffc48c, 0xffe58f, 0xa8e6b0, 0x9fd3ff, 0xa7b4f5, 0xc9a7f5].forEach((col, i) => { const a = Math.PI * (i + 0.5) / 7; box(g, Math.cos(a) * 0.78, 2.5 + Math.sin(a) * 0.78, -0.08, 0.26, 0.26, 0.22, col, false, { emissive: col, emissiveIntensity: 0.25 }); });
   if (h === 'crown') { box(g, 0, 2.62, 0, 1.08, 0.18, 0.87, 0xffc850); for (const x of [-0.42, 0, 0.42]) box(g, x, 2.82, 0.32, 0.18, 0.28, 0.18, 0xffc850); box(g, 0, 2.66, 0.48, 0.17, 0.16, 0.1, 0x8261d8); }
   if (kind === 'elder') { box(g, 0, 1.72, 0.43, 0.7, 0.32, 0.1, 0xf2f2f2, false); box(g, 0, 2.52, 0, 1.12, 0.12, 0.95, 0xe8e3d8); box(g, 0.95, 1.2, 0.2, 0.14, 2.4, 0.14, 0x8c6348); }
   if (kind === 'king') { box(g, 0, 2.62, 0, 1.08, 0.18, 0.87, 0xffc850); for (const x of [-0.42, 0, 0.42]) box(g, x, 2.8, 0.32, 0.18, 0.28, 0.18, 0xffc850); box(g, 0, 1.1, -0.43, 1.14, 1.35, 0.13, 0x7b62d8); box(g, 0, 1.72, 0.43, 0.6, 0.3, 0.1, 0xf2f2f2, false); }
@@ -390,7 +396,7 @@ function character(c, kind = 'hero') {
 }
 function evolvePet(g, kind, lv) {
   g.scale.setScalar(1 + (lv - 1) * 0.22); if (lv < 2) return;
-  const tint = { cat: 0xd88a3a, dog: 0x9aa5b5, bird: 0xff8a3d, chick: 0xffc850, rabbit: 0xeaf4ff, fox: 0xff6a3a, panda: 0x2b2d36, dragon: 0x3f8fd8 }[kind] || 0xffc850;
+  const tint = { cat: 0xd88a3a, dog: 0x9aa5b5, bird: 0xff8a3d, chick: 0xffc850, rabbit: 0xeaf4ff, fox: 0xff6a3a, panda: 0x2b2d36, dragon: 0x3f8fd8, cloud: 0xc9a7f5 }[kind] || 0xffc850;
   const sc = box(g, 0, 0.62, 0.32, 0.6, 0.14, 0.2, lv === 3 ? 0xffd978 : 0x6ec6f2, false, {}, true); sc.userData.evo = 1;
   if (kind === 'cat') box(g, 0, 0.78, 0.36, 0.78, 0.66, 0.42, tint);
   if (kind === 'dog') for (const x of [-0.17, 0.17]) box(g, x, 1.12, 0.45, 0.12, 0.28, 0.12, 0x6c7488);
@@ -399,7 +405,7 @@ function evolvePet(g, kind, lv) {
   if (kind === 'fox') box(g, 0, 0.75, -0.75, 0.26, 0.26, 0.5, tint);
   if (lv === 3) {
     const crown = grp(0, kind === 'bird' ? 0.85 : 1.25, kind === 'bird' ? 0.18 : 0.38, g); box(crown, 0, 0, 0, 0.42, 0.12, 0.34, 0xffc850, false, {}, true); for (const x of [-0.14, 0, 0.14]) box(crown, x, 0.12, 0, 0.08, 0.14, 0.08, 0xffc850, false, {}, true);
-    if (kind !== 'bird' && kind !== 'dragon') { const wl = grp(-0.32, 0.6, 0, g), wr = grp(0.32, 0.6, 0, g); box(wl, -0.25, 0, 0, 0.5, 0.06, 0.5, 0xffffff, false, { emissive: 0xb6e0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }, true); box(wr, 0.25, 0, 0, 0.5, 0.06, 0.5, 0xffffff, false, { emissive: 0xb6e0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }, true); g.userData.wings = [wl, wr]; }
+    if (kind !== 'bird' && kind !== 'dragon' && kind !== 'cloud') { const wl = grp(-0.32, 0.6, 0, g), wr = grp(0.32, 0.6, 0, g); box(wl, -0.25, 0, 0, 0.5, 0.06, 0.5, 0xffffff, false, { emissive: 0xb6e0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }, true); box(wr, 0.25, 0, 0, 0.5, 0.06, 0.5, 0xffffff, false, { emissive: 0xb6e0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }, true); g.userData.wings = [wl, wr]; }
     const aura = box(g, 0, 0.5, 0, 1.4, 1.4, 1.6, 0xffe9a8, false, { transparent: true, opacity: 0.12, emissive: 0xffd060, emissiveIntensity: 0.6, depthWrite: false }, true); aura.castShadow = false;
   }
 }
@@ -409,6 +415,7 @@ function petModel(kind) {
   if (kind === 'rabbit') { box(g, 0, 0.3, 0, 0.5, 0.45, 0.65, 0xf6f6f6); box(g, 0, 0.62, 0.3, 0.44, 0.4, 0.4, 0xf6f6f6); for (const x of [-0.1, 0.1]) { box(g, x, 1.0, 0.25, 0.12, 0.45, 0.1, 0xf6f6f6); box(g, x, 1.0, 0.31, 0.06, 0.32, 0.02, 0xffc0d0, false); box(g, x, 0.66, 0.505, 0.05, 0.06, 0.02, 0x29394a, false); } box(g, 0, 0.35, -0.36, 0.18, 0.18, 0.12, 0xffffff); return g; }
   if (kind === 'panda') { box(g, 0, 0.38, 0, 0.6, 0.55, 0.75, 0xf4f4f4); box(g, 0, 0.38, 0, 0.62, 0.3, 0.4, 0x2b2d36); box(g, 0, 0.8, 0.34, 0.55, 0.48, 0.45, 0xf4f4f4); for (const x of [-0.2, 0.2]) { box(g, x, 1.08, 0.3, 0.16, 0.16, 0.14, 0x2b2d36); box(g, x * 0.6, 0.84, 0.565, 0.13, 0.14, 0.02, 0x2b2d36, false); } for (const [x, z] of [[-0.18, 0.25], [0.18, 0.25], [-0.18, -0.25], [0.18, -0.25]]) box(g, x, 0.1, z, 0.18, 0.2, 0.18, 0x2b2d36); return g; }
   if (kind === 'dog') { box(g, 0, 0.38, 0, 0.5, 0.42, 0.9, 0xc89b6e); box(g, 0, 0.75, 0.45, 0.5, 0.46, 0.46, 0xc89b6e); box(g, 0, 0.66, 0.74, 0.26, 0.2, 0.16, 0xe8d0b0); box(g, 0, 0.72, 0.83, 0.1, 0.08, 0.04, 0x29394a, false); for (const x of [-0.29, 0.29]) box(g, x, 0.74, 0.42, 0.1, 0.36, 0.22, 0x8a623d); for (const x of [-0.12, 0.12]) box(g, x, 0.82, 0.685, 0.06, 0.07, 0.02, 0x29394a, false); box(g, 0, 0.62, -0.5, 0.12, 0.12, 0.36, 0x8a623d); for (const [x, z] of [[-0.15, 0.3], [0.15, 0.3], [-0.15, -0.3], [0.15, -0.3]]) box(g, x, 0.09, z, 0.14, 0.18, 0.14, 0x8a623d); return g; }
+  if (kind === 'cloud') { box(g, 0, 0.35, 0, 0.8, 0.45, 0.6, 0xffffff); box(g, -0.28, 0.5, 0, 0.4, 0.4, 0.5, 0xffffff); box(g, 0.26, 0.55, 0, 0.45, 0.45, 0.5, 0xf6f3ff); for (const x of [-0.14, 0.14]) box(g, x, 0.44, 0.305, 0.06, 0.08, 0.02, 0x29394a, false); box(g, 0, 0.33, 0.305, 0.14, 0.04, 0.02, 0xff9eb5, false); [0xff9aa2, 0xffe58f, 0x9fd3ff, 0xc9a7f5].forEach((col, i) => box(g, -0.24 + i * 0.16, 0.1, 0, 0.12, 0.1, 0.12, col, false)); return g; }
   if (kind === 'chick') { box(g, 0, 0.35, 0, 0.5, 0.5, 0.5, 0xffe08a); box(g, 0, 0.75, 0.1, 0.4, 0.35, 0.4, 0xffe08a); box(g, 0, 0.72, 0.36, 0.14, 0.08, 0.14, 0xf28f3b); for (const x of [-0.11, 0.11]) box(g, x, 0.82, 0.305, 0.06, 0.07, 0.02, 0x29394a, false); return g; }
   const col = kind === 'fox' ? 0xf28f3b : kind === 'dragon' ? 0x4dc4a2 : 0xffb86b, dark = kind === 'fox' ? 0xd4752a : kind === 'dragon' ? 0x36a585 : 0xf2984a;
   box(g, 0, 0.35, 0, 0.5, 0.4, 0.9, col); box(g, 0, 0.72, 0.42, 0.55, 0.5, 0.5, col);
@@ -449,8 +456,12 @@ function monsterModel(kind) {
   if (kind === 'dragonling') { box(g, 0, 1.6, 0, 1.6, 1.3, 3.2, 0xb6a0ff); box(g, 0, 2.6, 2.0, 1.2, 1.1, 1.3, 0xc9b6ff); box(g, 0, 2.35, 2.8, 0.8, 0.5, 0.6, 0xb6a0ff); for (const x of [-0.35, 0.35]) box(g, x, 3.35, 1.8, 0.2, 0.5, 0.2, 0xffe08a); box(g, 0, 1.3, -2.1, 0.6, 0.6, 1.4, 0xb6a0ff); box(g, 0, 1.1, -3.0, 0.4, 0.4, 0.8, 0x8a6ad8); for (const z of [0.8, -0.8]) for (const x of [-0.6, 0.6]) box(g, x, 0.5, z, 0.4, 1, 0.4, 0x8a6ad8); const wl = grp(-0.8, 2.3, 0.2, g), wr = grp(0.8, 2.3, 0.2, g); box(wl, -1.2, 0, 0, 2.4, 0.1, 1.8, 0xe8ddff); box(wr, 1.2, 0, 0, 2.4, 0.1, 1.8, 0xe8ddff); g.userData.wings = [wl, wr]; }
   if (kind === 'shadowknight') { const c = character({ skin: 0x8a7ab0, hair: 0x14141c, shirt: 0x3a2f5a, pants: 0x2c2a3a, acc: 0, hat: '' }); c.scale.setScalar(1.5); g.add(c); box(g, 0, 3.9, 0, 1.75, 0.45, 1.45, 0x2c2a3a); box(g, 0, 4.35, -0.1, 0.25, 0.5, 0.9, 0x8a6ad8); box(g, 0, 1.8, -0.62, 1.7, 2.3, 0.12, 0x2a2140); box(g, 1.45, 1.9, 0.4, 0.16, 2.2, 0.16, 0xb6a0ff, false, { emissive: 0x8a6ad8, emissiveIntensity: 0.5 }, true); }
   if (kind === 'nebula') { const c = character({ skin: 0xb6a0ff, hair: 0x2a1f44, shirt: 0x46307a, pants: 0x2c2a3a, acc: 0, hat: '' }); c.scale.setScalar(1.7); g.add(c); box(g, 0, 4.45, 0, 1.9, 0.3, 1.5, 0xffc850); for (const [x, z] of [[-0.7, 0.55], [0, 0.6], [0.7, 0.55], [-0.7, -0.55], [0.7, -0.55]]) box(g, x, 4.8, z, 0.25, 0.45, 0.25, 0xffc850); box(g, 0, 4.5, 0.78, 0.35, 0.3, 0.06, 0x8a6ad8, false, { emissive: 0x8a6ad8, emissiveIntensity: 0.8 }, true); box(g, 0, 1.9, -0.72, 2.3, 2.9, 0.14, 0x2a1f44); for (const [x, y, sc] of [[-1.3, 2.8, 0.35], [1.3, 2.8, 0.35]]) gem(g, x, y, 0, sc, 0x8a6ad8); box(g, 1.6, 2.1, 0.5, 0.2, 2.8, 0.2, 0x3a2a5a); gem(g, 1.6, 3.7, 0.5, 0.4, 0xb6a0ff); }
-  const eyeY = { jamur: 0.8, serigala: 1.5, golem: 3.05, akar: 3.2, kepiting: 1.6, pirate: 2.08, gurita: 2.0, captain: 3.34, bat: 2.3, spider: 1.1, cgolem: 3.05, vex: 3.55, snowwolf: 1.5, yeti: 3.15, lavagolem: 3.05, wyrm: 2.75, scorpion: 1.0, mummy: 2.08, statue: 3.05, sphinx: 2.95, drone: 2.05, sweeper: 1.3, mecha: 3.05, omega: 4.35, knight: 2.08, dragonling: 2.75, shadowknight: 3.12, nebula: 3.55 }[kind], eyeZ = { jamur: 0.46, serigala: 1.36, golem: 0.51, akar: 0.81, kepiting: 0.5, pirate: 0.43, gurita: 0.76, captain: 0.68, bat: 0.42, spider: 1.36, cgolem: 0.51, vex: 0.72, snowwolf: 1.36, yeti: 0.62, lavagolem: 0.56, wyrm: 2.66, scorpion: 1.26, mummy: 0.43, statue: 0.51, sphinx: 1.94, drone: 2.64, sweeper: 0.71, mecha: 0.51, omega: 0.71, knight: 0.43, dragonling: 2.66, shadowknight: 0.65, nebula: 0.72 }[kind];
-  const ex = kind === 'captain' || kind === 'vex' || kind === 'omega' || kind === 'nebula' ? 0.36 : kind === 'sphinx' || kind === 'shadowknight' ? 0.32 : 0.22; for (const x of [-ex, ex]) box(g, x, eyeY, eyeZ, 0.16, 0.16, 0.04, 0xd0a0ff, false, { emissive: 0xb080ff, emissiveIntensity: 0.9 }, true);
+  if (kind === 'crow') { const b = grp(0, 1.4, 0, g); box(b, 0, 0, 0, 0.9, 0.9, 1.3, 0x5d6a8a); box(b, 0, 0.5, 0.6, 0.75, 0.7, 0.7, 0x6b7a9a); box(b, 0, 0.4, 1.05, 0.3, 0.18, 0.4, 0xffc850); box(b, 0, 0.2, -0.85, 0.6, 0.12, 0.6, 0x46547b); box(b, 0, 0.95, 0.5, 0.2, 0.3, 0.2, 0x46547b); for (const x of [-0.2, 0.2]) box(g, x, 0.7, 0.1, 0.12, 1.4, 0.12, 0xffc850); const wl = grp(-0.45, 0.2, 0, b), wr = grp(0.45, 0.2, 0, b); box(wl, -0.8, 0, 0, 1.6, 0.1, 0.9, 0x46547b); box(wr, 0.8, 0, 0, 1.6, 0.1, 0.9, 0x46547b); gem(g, 0, 2.9, 0, 0.22, 0xffe58f); g.userData.wings = [wl, wr]; }
+  if (kind === 'fairy') { const c = character({ skin: 0xd9c8f0, hair: 0x46307a, shirt: 0x7b62d8, pants: 0x46547b, acc: 0, hat: '' }); g.add(c); const wl = grp(-0.3, 1.5, -0.4, g), wr = grp(0.3, 1.5, -0.4, g); box(wl, -0.6, 0.25, 0, 1.2, 1.4, 0.06, 0xbfe6ff, false, { transparent: true, opacity: 0.7, emissive: 0x9fd3ff, emissiveIntensity: 0.4 }, true); box(wr, 0.6, 0.25, 0, 1.2, 1.4, 0.06, 0xbfe6ff, false, { transparent: true, opacity: 0.7, emissive: 0x9fd3ff, emissiveIntensity: 0.4 }, true); g.userData.wings = [wl, wr]; for (const [x, y] of [[0, 2.85], [0.12, 3.05]]) box(g, x, y, 0, 0.16, 0.3, 0.1, 0xffe58f, false, { emissive: 0xffd060, emissiveIntensity: 0.8 }, true); box(g, 0.95, 1.3, 0.3, 0.1, 1.2, 0.1, 0xffe58f); }
+  if (kind === 'cloudgolem') { box(g, 0, 1.6, 0, 1.8, 1.8, 1.2, 0xd9d4ee); box(g, 0, 3, 0, 1.2, 1, 1, 0xe8e4f6); for (const x of [-1.2, 1.2]) box(g, x, 1.5, 0, 0.6, 1.8, 0.6, 0xc4bce0); for (const x of [-0.45, 0.45]) box(g, x, 0.4, 0, 0.6, 0.8, 0.7, 0xc4bce0); for (const [x, y, z] of [[-0.9, 2.5, 0], [0.9, 2.6, 0.1], [0, 3.6, 0], [0, 1.0, 0.5]]) box(g, x, y, z, 0.8, 0.6, 0.8, 0xf4f2ff); gem(g, 0, 1.8, 0.62, 0.25, 0x9fd3ff); }
+  if (kind === 'mendung') { box(g, 0, 2.6, 0, 5, 3, 4, 0x7d86a6); box(g, -2.2, 3.4, 0.2, 2.6, 2.4, 3.2, 0x8a93b0); box(g, 2.2, 3.6, -0.2, 2.8, 2.6, 3.2, 0x6f789a); box(g, 0, 4.4, 0, 3, 1.6, 3, 0x9aa2bd); box(g, 0, 1.0, 0, 4, 0.6, 3, 0x6f789a); for (const x of [-1.4, 0, 1.4]) box(g, x, 0.35, 0.6, 0.12, 0.7, 0.12, 0x9fd3ff, false, { emissive: 0x6fa8ff, emissiveIntensity: 0.6 }, true); for (const x of [-0.7, 0.7]) box(g, x, 3.2, 2.02, 0.6, 0.5, 0.04, 0xe9e4ff, false); box(g, 0, 2.25, 2.03, 1.2, 0.14, 0.04, 0x3a3f5a, false); for (const x of [-0.62, 0.62]) box(g, x, 2.15, 2.03, 0.14, 0.14, 0.04, 0x3a3f5a, false); gem(g, 2.8, 5.2, 0, 0.45, 0xffe58f); gem(g, -2.6, 4.9, 0.3, 0.35, 0xffe58f); }
+  const eyeY = { jamur: 0.8, serigala: 1.5, golem: 3.05, akar: 3.2, kepiting: 1.6, pirate: 2.08, gurita: 2.0, captain: 3.34, bat: 2.3, spider: 1.1, cgolem: 3.05, vex: 3.55, snowwolf: 1.5, yeti: 3.15, lavagolem: 3.05, wyrm: 2.75, scorpion: 1.0, mummy: 2.08, statue: 3.05, sphinx: 2.95, drone: 2.05, sweeper: 1.3, mecha: 3.05, omega: 4.35, knight: 2.08, dragonling: 2.75, shadowknight: 3.12, nebula: 3.55, crow: 1.95, fairy: 2.08, cloudgolem: 3.05, mendung: 3.2 }[kind], eyeZ = { jamur: 0.46, serigala: 1.36, golem: 0.51, akar: 0.81, kepiting: 0.5, pirate: 0.43, gurita: 0.76, captain: 0.68, bat: 0.42, spider: 1.36, cgolem: 0.51, vex: 0.72, snowwolf: 1.36, yeti: 0.62, lavagolem: 0.56, wyrm: 2.66, scorpion: 1.26, mummy: 0.43, statue: 0.51, sphinx: 1.94, drone: 2.64, sweeper: 0.71, mecha: 0.51, omega: 0.71, knight: 0.43, dragonling: 2.66, shadowknight: 0.65, nebula: 0.72, crow: 0.96, fairy: 0.43, cloudgolem: 0.51, mendung: 2.05 }[kind];
+  const ex = kind === 'mendung' ? 0.7 : kind === 'captain' || kind === 'vex' || kind === 'omega' || kind === 'nebula' ? 0.36 : kind === 'sphinx' || kind === 'shadowknight' ? 0.32 : 0.22; for (const x of [-ex, ex]) box(g, x, eyeY, eyeZ, 0.16, 0.16, 0.04, 0xd0a0ff, false, { emissive: 0xb080ff, emissiveIntensity: 0.9 }, true);
   const fog = []; for (let i = 0; i < 6; i++) { const f = box(g, (rnd() - 0.5) * 3, 0.5 + rnd() * 2.5, (rnd() - 0.5) * 3, 0.6, 0.6, 0.6, K, false, { transparent: true, opacity: 0.35, emissive: 0x6b4b9a, emissiveIntensity: 0.3 }, true); fog.push(f); }
   g.userData.fog = fog; return g;
 }
@@ -610,8 +621,8 @@ function buildWorld() {
   NPC.gems = [[-27, -21, 5.2], [-4.6, -20.6, 5.6], [195, 30, 1.2]].map(([x, z, y], k) => { const g = grp(x, y, z); const m = gem(g, 0, 0, 0, 0.42, 0x3fe08a); return { k, g, m, x, z, y }; });
   NPC.chicks = [[14, 28.5], [-22.5, 27.5], [25, 11.5], [-25, 12]].map(([x, z], k) => { const g = petModel('chick'); g.position.set(x, 0, z); g.scale.setScalar(0.8); scene.add(g); return { k, g, x, z }; });
 
-  buildPirate(); buildCavern(); buildFrozen(); buildRuins(); buildCity(); buildKingdom();
-  defineTargets(); defineTargets2(); defineTargets3(); defineTargets4(); defineTargets5(); defineTargets6(); defineTargets7();
+  buildPirate(); buildCavern(); buildFrozen(); buildRuins(); buildCity(); buildKingdom(); buildSky();
+  defineTargets(); defineTargets2(); defineTargets3(); defineTargets4(); defineTargets5(); defineTargets6(); defineTargets7(); defineTargets8();
   pet = petModel(S.pet); scene.add(pet); makeArrow(); makeBeacons();
   makePlayer(); refreshWorld();
   world = true; addEventListener('resize', resize); resize();
@@ -623,11 +634,12 @@ function resize() { if (!renderer) return; renderer.setSize(innerWidth, innerHei
 /* fog of forgetting: the world loses colour until knowledge returns */
 let greyNow = -1;
 function applyGrey() {
-  const g = WORLD() === 7 ? (F7().boss ? 0 : 0.5 * (1 - stages7Done() / STAR7.length * 0.85)) : WORLD() === 6 ? (F6().boss ? 0 : 0.5 * (1 - stages6Done() / STAR6.length * 0.85)) : WORLD() === 5 ? (F5().boss ? 0 : 0.5 * (1 - stages5Done() / STAR5.length * 0.85)) : WORLD() === 4 ? (F4().boss ? 0 : 0.5 * (1 - stages4Done() / STAR4.length * 0.85)) : WORLD() === 3 ? (F3().boss ? 0 : 0.45 * (1 - stages3Done() / STAR3.length * 0.85)) : WORLD() === 2 ? (F2().boss ? 0 : 0.55 * (1 - stages2Done() / STAR2.length * 0.85)) : (F().boss ? 0 : 0.55 * (1 - stagesDone() / STAR_STAGES.length * 0.85));
+  const g = WORLD() === 8 ? (F8().boss ? 0 : 0.5 * (1 - stages8Done() / STAR8.length * 0.85)) : WORLD() === 7 ? (F7().boss ? 0 : 0.5 * (1 - stages7Done() / STAR7.length * 0.85)) : WORLD() === 6 ? (F6().boss ? 0 : 0.5 * (1 - stages6Done() / STAR6.length * 0.85)) : WORLD() === 5 ? (F5().boss ? 0 : 0.5 * (1 - stages5Done() / STAR5.length * 0.85)) : WORLD() === 4 ? (F4().boss ? 0 : 0.5 * (1 - stages4Done() / STAR4.length * 0.85)) : WORLD() === 3 ? (F3().boss ? 0 : 0.45 * (1 - stages3Done() / STAR3.length * 0.85)) : WORLD() === 2 ? (F2().boss ? 0 : 0.55 * (1 - stages2Done() / STAR2.length * 0.85)) : (F().boss ? 0 : 0.55 * (1 - stagesDone() / STAR_STAGES.length * 0.85));
   if (Math.abs(g - greyNow) < 0.005) return; greyNow = g;
   const tmp = new THREE.Color();
   mats.forEach((m) => { if (m.userData.keep) return; const b = m.userData.base; const l = b.r * 0.3 + b.g * 0.59 + b.b * 0.11; tmp.setRGB(l * 0.95 + 0.04, l * 0.95 + 0.03, l + 0.06); m.color.copy(b).lerp(tmp, g); });
   if (WORLD() === 6) { scene.fog.color.set(0xdfe9f7); scene.fog.near = 45; scene.fog.far = 130; scene.background.set(0xbfd6f2).lerp(new THREE.Color(0xc4c8d0), g); }
+  else if (WORLD() === 8) { scene.fog.color.set(0xf6f1ff); scene.fog.near = 45; scene.fog.far = 135; scene.background.set(0xcfe6ff).lerp(new THREE.Color(0xc8c4d0), g); }
   else if (WORLD() === 7) { scene.fog.color.set(0xf0e6f7); scene.fog.near = 45; scene.fog.far = 130; scene.background.set(0xd9c8ff).lerp(new THREE.Color(0xc8c4d0), g); }
   else if (WORLD() === 5) { scene.fog.color.set(0xf3e2bf); scene.fog.near = 45; scene.fog.far = 130; scene.background.set(0xf7d9a0).lerp(new THREE.Color(0xcfc8bc), g); }
   else if (WORLD() === 4) { scene.fog.color.set(0xe4f0f8); scene.fog.near = 40; scene.fog.far = 120; scene.background.set(0xcfe8f7).lerp(new THREE.Color(0xc4c8d0), g); }
@@ -664,7 +676,7 @@ function defineTargets() {
 }
 function addMarker(t) {
   const big = ['m1', 'm2', 'm3', 'boss'].includes(t.id);
-  const y = (t.y || 0) + (t.id === 'boss' ? 7.8 : big ? 3.9 : t.id.startsWith('c') || t.id.startsWith('x') ? 2.3 : 3.5);
+  const y = (t.y || 0) + (t.id === 'boss' ? 7.8 : t.id === 's_boss' ? 6.6 : big ? 3.9 : t.id.startsWith('c') || t.id.startsWith('x') ? 2.3 : 3.5);
   const g = grp(t.x, y, t.z); const d = gem(g, 0, 0, 0, 0.32, 0xffcf60);
   if (t.num) { const sp = sprite(String(t.num)); sp.position.set(0, 0.95, 0); g.add(sp); }
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.3, 32), new THREE.MeshBasicMaterial({ color: 0xffd96c, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
@@ -691,6 +703,7 @@ function refreshWorld() {
   if (RU.ship) refreshWorld5();
   if (FC.ship) refreshWorld6();
   if (FK.ship) refreshWorld7();
+  if (FS.ship) refreshWorld8();
   applyGrey();
 }
 
@@ -705,6 +718,7 @@ function objective() {
   if (!guide && WORLD() === 5) return objective5();
   if (!guide && WORLD() === 6) return objective6();
   if (!guide && WORLD() === 7) return objective7();
+  if (!guide && WORLD() === 8) return objective8();
   if (guide) { const g = guidePoint(); const d = g ? Math.round(Math.hypot(g.x - P.x, g.z - P.z)) : 0; return [X('Tujuan: ', 'Goal: ') + stageName(guide), g && g !== guide ? X(`Lewat pintu dulu · ${d} m`, `Go through the door first · ${d} m`) : `${d} m · ${X('ikuti panah emas', 'follow the golden arrow')}`]; }
   if (!f.prologue) return [X('Temui Elder Rowan', 'Meet Elder Rowan'), X('Ia menunggu di dekat sumur desa.', 'He waits by the village well.')];
   if (f.boss) return [X('Kristal Alam kembali!', 'Nature Crystal restored!'), X('Kapal di gerbang utara (di belakang pohon purba) bisa membawamu ke pulau lain.', 'The ship at the north gate (behind the ancient tree) can take you to other islands.')];
@@ -713,7 +727,8 @@ function objective() {
   if (!f.path && !f.bridge) return [X('Seberangi sungai', 'Cross the river'), X('Bantu Fisher Finn (5) atau Builder Bram (4).', 'Help Fisher Finn (5) or Builder Bram (4).')];
   return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Penjaga`, `Collect ${BOSS_STARS}★ to face the Guardian`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
 }
-function areaName() { if (WORLD() === 6) return P.x > 8 ? X('Distrik Sains', 'Science District') : P.z < NZ - 23.6 ? X('Lab Rahasia', 'Secret Lab') : P.z < NZ - 10 ? X('Observatorium', 'Observatory') : X('Alun-alun Kota', 'City Square');
+function areaName() { if (WORLD() === 8) return P.z < SZ - 23.6 && P.x > 14 ? X('Aula Perpustakaan', 'Library Hall') : P.x > 8 ? X('Pulau Perpustakaan', 'Library Isle') : P.z < SZ - 10 ? X('Menara Bintang', 'Star Tower') : X('Kota Awan', 'Cloud Town');
+  if (WORLD() === 6) return P.x > 8 ? X('Distrik Sains', 'Science District') : P.z < NZ - 23.6 ? X('Lab Rahasia', 'Secret Lab') : P.z < NZ - 10 ? X('Observatorium', 'Observatory') : X('Alun-alun Kota', 'City Square');
   if (WORLD() === 7) return P.z < KZ - 23.6 && P.x > 14 ? X('Ruang Singgasana', 'Throne Room') : P.x > 8 ? X('Halaman Dalam', 'Inner Courtyard') : P.z < KZ - 10 ? X('Perpustakaan Raja', 'Royal Library') : X('Kota Kerajaan', 'Royal Town');
   if (WORLD() === 5) return P.x > 8 ? X('Lembah Raja', 'Valley of Kings') : P.z < RZ - 23.6 ? X('Makam Rahasia', 'Secret Tomb') : P.z < RZ - 10 ? X('Kuil Piramida', 'Pyramid Temple') : X('Pasar Oasis', 'Oasis Bazaar');
   if (WORLD() === 4) return P.x > 8 ? X('Thunder Volcano', 'Thunder Volcano') : P.z < 290 ? X('Puncak Salju', 'Snow Peaks') : X('Desa Salju', 'Snow Village');
@@ -799,6 +814,7 @@ const THEMES = {
   w5: { root: 62, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 3, 0], bpm: 80, mel: 'triangle', pad: 'sine', bright: 1200, seed: 53 },  // Ancient Ruins: D desert scale
   w6: { root: 65, scale: [0, 2, 4, 7, 9], prog: [0, 3, 4, 5], bpm: 96, mel: 'triangle', pad: 'sine', bright: 1600, seed: 67, feel: 'arp' }, // Future City: F arpeggios
   w7: { root: 58, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], bpm: 88, mel: 'triangle', pad: 'triangle', bright: 1400, seed: 71 }, // Royal Kingdom: Bb major, regal
+  w8: { root: 63, scale: [0, 2, 4, 7, 9], prog: [0, 3, 4, 2], bpm: 76, mel: 'sine', pad: 'sine', bright: 1700, seed: 89, feel: 'bell', sparse: 0.5 }, // Rainbow Sky: Eb pentatonic, dreamy bells
   cave: { root: 53, scale: [0, 3, 5, 7, 10], prog: [0, 4, 3, 0], bpm: 62, mel: 'sine', pad: 'sine', bright: 900, seed: 83, feel: 'bell', sparse: 0.62 }, // cave: low and calm
   school: { root: 65, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], bpm: 96, mel: 'triangle', pad: 'sine', bright: 1700, seed: 97 }, // school: cheerful F major
   boss: { root: 57, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 6, 4], bpm: 110, mel: 'triangle', pad: 'triangle', bright: 1300, seed: 101, feel: 'pulse' } // boss: A minor, brave but soft
@@ -958,7 +974,7 @@ function runQuiz(o) {
   });
 }
 function chestStage(id) { runQuiz({ title: X('Peti Harta', 'Treasure Chest'), kind: 'any', onWin: (s) => { dailyHit('chest'); setStars(id, s); }, after: () => { sfx('pickup'); toast(X('Peti terbuka! Isinya koin.', 'Chest opened! Coins inside.')); } }); }
-function secretChest(id) { runQuiz({ title: X('Peti Rahasia', 'Secret Chest'), kind: 'hard', n: 3, pass: 2, bonus: 40, onWin: () => { (id.startsWith('n_') ? F6() : id.startsWith('k_') ? F7() : id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : id.startsWith('r_') ? F5() : F()).secrets.push(id); S.inv.hint++; dailyHit('chest'); save(); checkBadges(); }, after: () => { sfx('pickup'); toast(X('Peti rahasia: +40 koin dan 1 Petunjuk!', 'Secret chest: +40 coins and 1 Hint!')); } }); }
+function secretChest(id) { runQuiz({ title: X('Peti Rahasia', 'Secret Chest'), kind: 'hard', n: 3, pass: 2, bonus: 40, onWin: () => { (id.startsWith('s_') ? F8() : id.startsWith('n_') ? F6() : id.startsWith('k_') ? F7() : id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : id.startsWith('r_') ? F5() : F()).secrets.push(id); S.inv.hint++; dailyHit('chest'); save(); checkBadges(); }, after: () => { sfx('pickup'); toast(X('Peti rahasia: +40 koin dan 1 Petunjuk!', 'Secret chest: +40 coins and 1 Hint!')); } }); }
 
 /* ================= story & NPC talks ================= */
 function prologue() {
@@ -1218,7 +1234,11 @@ const MON = {
   k_m1: { n: ['Ksatria Kabut', 'Fog Knight'], hp: 10, weak: 'kata', c: '#8a93a8' },
   k_m2: { n: ['Naga Kecil', 'Little Dragon'], hp: 11, weak: 'alam', c: '#8a6ad8' },
   k_m3: { n: ['Ksatria Bayangan', 'Shadow Knight'], hp: 12, weak: 'logika', c: '#3a2f5a' },
-  k_boss: { n: ['Lord Nebula', 'Lord Nebula'], hp: 18, weak: 'kata', c: '#46307a', phases: ['hitung', 'kata', 'logika', 'alam', 'kata'] }
+  k_boss: { n: ['Lord Nebula', 'Lord Nebula'], hp: 18, weak: 'kata', c: '#46307a', phases: ['hitung', 'kata', 'logika', 'alam', 'kata'] },
+  s_m1: { n: ['Gagak Badai', 'Storm Crow'], hp: 12, weak: 'kata', c: '#5d6a8a' },
+  s_m2: { n: ['Peri Petir', 'Thunder Fairy'], hp: 13, weak: 'alam', c: '#7b62d8' },
+  s_m3: { n: ['Golem Awan', 'Cloud Golem'], hp: 14, weak: 'logika', c: '#a99fd0' },
+  s_boss: { n: ['Mega Mendung', 'Mega Mendung'], hp: 19, weak: 'hitung', c: '#6f789a', phases: ['hitung', 'kata', 'alam', 'logika', 'kata', 'hitung'] }
 };
 let duel = null;
 function startDuel(id) {
@@ -1282,7 +1302,7 @@ function startDuel(id) {
         else { d.q = null; if (d.m.phases) { const hit = d.max - d.hp; d.weak = d.m.phases[Math.min(d.m.phases.length - 1, Math.floor(hit / 3))]; } }
       }
       if (a === 'again') { closeSheet(); setTimeout(() => startDuel(d.id), 50); return; }
-      if (a === 'leave') { const won = d.done && !d.lost; closeSheet(); duel = null; cam.focus = null; if (won && isBoss) (id === 'boss' ? bossWin() : id === 'p_boss' ? bossWin2() : id === 'c_boss' ? bossWin3() : id === 'r_boss' ? bossWin5() : id === 'n_boss' ? bossWin6() : id === 'k_boss' ? bossWin7() : bossWin4()); return; }
+      if (a === 'leave') { const won = d.done && !d.lost; closeSheet(); duel = null; cam.focus = null; if (won && isBoss) (id === 'boss' ? bossWin() : id === 'p_boss' ? bossWin2() : id === 'c_boss' ? bossWin3() : id === 'r_boss' ? bossWin5() : id === 'n_boss' ? bossWin6() : id === 'k_boss' ? bossWin7() : id === 's_boss' ? bossWin8() : bossWin4()); return; }
       renderSheet(); updateHUD();
     },
     close() { cam.focus = null; }
@@ -1299,7 +1319,8 @@ function finishDuel(s) {
   else if (id === 'r_boss') { F5().boss = true; S.crystals = Math.max(S.crystals, 5); gain(200, 160); if (!S.owned.hats.includes('sun')) S.owned.hats.push('sun'); }
   else if (id === 'n_boss') { F6().boss = true; S.crystals = Math.max(S.crystals, 6); gain(250, 180); if (!S.owned.hats.includes('holo')) S.owned.hats.push('holo'); }
   else if (id === 'k_boss') { F7().boss = true; S.crystals = Math.max(S.crystals, 7); gain(300, 200); if (!S.owned.hats.includes('hero')) S.owned.hats.push('hero'); }
-  else { const fl = id.startsWith('n_') ? F6() : id.startsWith('k_') ? F7() : id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : id.startsWith('r_') ? F5() : F(); const again = fl.monsters[id]; fl.monsters[id] = true; setStars(id, s); gain(again ? 10 : 25, 30); }
+  else if (id === 's_boss') { F8().boss = true; gain(300, 200); if (!S.owned.hats.includes('rainbow')) S.owned.hats.push('rainbow'); if (!S.owned.pets.includes('cloud')) S.owned.pets.push('cloud'); }
+  else { const fl = id.startsWith('s_') ? F8() : id.startsWith('n_') ? F6() : id.startsWith('k_') ? F7() : id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : id.startsWith('r_') ? F5() : F(); const again = fl.monsters[id]; fl.monsters[id] = true; setStars(id, s); gain(again ? 10 : 25, 30); }
   save(); checkBadges();
 }
 function bossWin() {
@@ -1472,12 +1493,13 @@ function shipMenu(from) {
   if (from !== 5 && F4().boss) b.push({ label: X('Ke Ancient Ruins', 'To Ancient Ruins'), fn: () => travel(5) });
   if (from !== 6 && F5().boss) b.push({ label: X('Ke Future City', 'To Future City'), fn: () => travel(6) });
   if (from !== 7 && F6().boss) b.push({ label: X('Ke Royal Kingdom', 'To Royal Kingdom'), fn: () => travel(7) });
+  if (from !== 8 && F7().boss) b.push({ label: X('Ke Rainbow Sky ✨', 'To Rainbow Sky ✨'), fn: () => travel(8) });
   b.push({ label: X('Tutup', 'Close') });
   talk([P_(X('Kapal Kensei', 'The Kensei'), X('Kapal antar pulau', 'Island ship'), '#3f8fd8', X('Mau berlayar ke mana?', 'Where shall we sail?'))], b);
 }
 function travel(w) {
   sfx('horn');
-  if (w === 7) Object.assign(P, { x: 0, z: KZ + 25.5, rot: Math.PI }); else if (w === 6) Object.assign(P, { x: 0, z: NZ + 25.5, rot: Math.PI }); else if (w === 5) Object.assign(P, { x: 0, z: RZ + 25.5, rot: Math.PI }); else if (w === 4) Object.assign(P, { x: 0, z: FZ + 25.5, rot: Math.PI }); else if (w === 3) Object.assign(P, { x: CX3, z: 25.5, rot: Math.PI }); else if (w === 2) Object.assign(P, { x: CX, z: 25.5, rot: Math.PI }); else Object.assign(P, { x: 4, z: -27, rot: 0 });
+  if (w === 8) Object.assign(P, { x: 0, z: SZ + 25.5, rot: Math.PI }); else if (w === 7) Object.assign(P, { x: 0, z: KZ + 25.5, rot: Math.PI }); else if (w === 6) Object.assign(P, { x: 0, z: NZ + 25.5, rot: Math.PI }); else if (w === 5) Object.assign(P, { x: 0, z: RZ + 25.5, rot: Math.PI }); else if (w === 4) Object.assign(P, { x: 0, z: FZ + 25.5, rot: Math.PI }); else if (w === 3) Object.assign(P, { x: CX3, z: 25.5, rot: Math.PI }); else if (w === 2) Object.assign(P, { x: CX, z: 25.5, rot: Math.PI }); else Object.assign(P, { x: 4, z: -27, rot: 0 });
   P.y = 0; P.vy = 0; P.safe = { x: P.x, z: P.z }; camReady = false; greyNow = -1; guide = null;
   if (pet) pet.position.set(P.x + 1, 0, P.z + 1); flash(); refreshWorld(); updateHUD();
   if (w === 2 && !F2().intro) setTimeout(intro2, 400);
@@ -1486,6 +1508,7 @@ function travel(w) {
   if (w === 5 && !F5().intro) setTimeout(intro5, 400);
   if (w === 6 && !F6().intro) setTimeout(intro6, 400);
   if (w === 7 && !F7().intro) setTimeout(intro7, 400);
+  if (w === 8 && !F8().intro) setTimeout(intro8, 400);
 }
 /* treasure map: grid directions */
 const DIRS = { U: [0, -1], S: [0, 1], T: [1, 0], B: [-1, 0], TL: [1, -1], BL: [-1, -1], TG: [1, 1], BD: [-1, 1] };
@@ -2804,18 +2827,386 @@ function ending7() {
     P_(...NEB(), X('Aku… aku cuma ingin semua orang memperhatikanku. Karena tak ada yang mengajakku bermain, aku membuat semua orang lupa.', 'I… I only wanted everyone to notice me. No one ever asked me to play, so I made everyone forget.')),
     P_('Nebi', X('Kabut yang sudah baik', 'The fog, now kind'), '#b6a0ff', X('Kabutku hilang. Bolehkah aku belajar bersama kalian? Panggil aku Nebi.', 'My fog is gone. May I learn with you all? Call me Nebi.')),
     P_(...KING(), X(`Tujuh kristal sudah pulang! Kerajaan Pengetahuan bersinar lagi. Terima kasih, Pahlawan ${S.name}! Semua pulau tetap terbuka untuk dimainkan lagi.`, `All seven crystals are home! The Kingdom of Knowledge shines again. Thank you, Hero ${S.name}! Every island stays open to play again.`), sumHTML7() + rewardHTML7())
-  ], [{ label: X('Pakai Mahkota Pahlawan', 'Wear the Hero Crown'), fn: () => { S.hat = 'hero'; save(); makePlayer(); toast(X('Mahkota Pahlawan terpasang!', 'Hero Crown on!')); } }, { label: X('Nanti saja', 'Maybe later') }]);
+  ], [{ label: X('Pakai Mahkota Pahlawan', 'Wear the Hero Crown'), fn: () => { S.hat = 'hero'; save(); makePlayer(); toast(X('Mahkota Pahlawan terpasang!', 'Hero Crown on!')); setTimeout(unlockScene8, 2600); } }, { label: X('Nanti saja', 'Maybe later'), fn: () => setTimeout(unlockScene8, 900) }]);
 }
 function talkNebi() { talk([P_('Nebi', X('Kabut yang sudah baik', 'The fog, now kind'), '#b6a0ff', pick([X('Hari ini aku belajar perkalian 7. Seru sekali!', 'Today I learned the 7 times table. So much fun!'), X('Terima kasih sudah mau berteman denganku.', 'Thank you for being my friend.'), X('Aku sekarang membantu Raja menjaga perpustakaan.', 'I help the King look after the library now.')]))]); }
+
+/* ================= World 8: Rainbow Sky (secret island, v0.9.0) ================= */
+const SZ = 900; const FS = {};
+const RB = [0xff9aa2, 0xffc48c, 0xffe58f, 0xa8e6b0, 0x9fd3ff, 0xa7b4f5, 0xc9a7f5];
+const RBH = ['#ff9aa2', '#ffc48c', '#ffe58f', '#a8e6b0', '#9fd3ff', '#a7b4f5', '#c9a7f5'];
+function puff(par, x, y, z, s, c = 0xffffff, o, keep) { box(par, x, y, z, 2.2 * s, 1.0 * s, 1.8 * s, c, false, o, keep); box(par, x - 0.75 * s, y + 0.3 * s, z, 1.2 * s, 1.0 * s, 1.3 * s, c, false, o, keep); box(par, x + 0.6 * s, y + 0.4 * s, z + 0.1 * s, 1.3 * s, 1.1 * s, 1.4 * s, c, false, o, keep); }
+function rainbowArch(par, x, y, z, r, rot = 0, sz = 0.5) {
+  const g = grp(x, y, z, par); g.rotation.y = rot;
+  RB.forEach((c, i) => { const rr = r - i * sz * 0.72; for (let k = 0; k <= 14; k++) { const a = Math.PI * k / 14; box(g, Math.cos(a) * rr, Math.sin(a) * rr, 0, sz, sz, sz * 0.7, c, false); } });
+  return g;
+}
+function skyTree(x, z, s = 1) { const g = grp(x, 0, z); occl.push(g); g.scale.setScalar(s); box(g, 0, 1.4, 0, 0.6, 2.8, 0.6, 0xd9c8f0); puff(g, 0, 3.2, 0, 1.2, 0xffffff); box(g, 0, 3.9, 0, 1.2, 0.6, 1.2, 0xffd6e6); circ(x, z, 0.7 * s, 3); }
+function skyBook(c) { const g = new THREE.Group(); box(g, 0, 0.35, 0, 0.7, 0.18, 0.95, c); box(g, 0.04, 0.35, 0, 0.62, 0.12, 0.88, 0xfff8ec, false); box(g, -0.33, 0.35, 0, 0.06, 0.2, 0.95, c); gem(g, 0, 0.75, 0, 0.12, c); return g; }
+function buildSky() {
+  area(-28, 28, SZ - 24, SZ + 24, 'sky'); area(-3, 3, SZ + 24, SZ + 31, 'dock8');
+  // two floating clouds with a sky gap between them
+  box(scene, -11, -1.6, SZ, 34, 3, 48, 0xe4ddff); box(scene, -11, -0.15, SZ, 34, 0.3, 48, 0xfbf8ff);
+  box(scene, 21, -1.6, SZ, 14, 3, 48, 0xe4ddff); box(scene, 21, -0.15, SZ, 14, 0.3, 48, 0xfbf8ff);
+  for (let i = 0; i < 26; i++) { const e = i % 4; const x = e === 0 ? -29 : e === 1 ? 29 : -26 + rnd() * 52, z = e === 2 ? SZ - 25 : e === 3 ? SZ + 25 : SZ - 22 + rnd() * 44; if (x > 5 && x < 15) continue; puff(scene, x, -1.4 - rnd() * 1.2, z, 1.2 + rnd() * 0.8, 0xf6f3ff); }
+  waters.push({ x0: 6, x1: 14, z0: SZ - 24, z1: SZ + 24, sky: true });
+  FS.gap = box(scene, 10, -3, SZ, 8, 0.1, 48, 0xbfe4ff, false, { transparent: true, opacity: 0.55 }, true);
+  for (const x of [5.6, 14.4]) box(scene, x, 0.25, SZ, 0.8, 0.5, 48, 0xffffff);
+  for (let i = 0; i < 12; i++) box(scene, 0, 0.05, SZ + 24.5 + i * 0.55, 6, 0.18, 0.5, i % 2 ? 0xffe3ef : 0xf6e9ff);
+  FS.ship = shipModel(0, SZ + 35, 0); for (const z of [SZ + 31, SZ + 35, SZ + 39]) puff(scene, 0, -1.2, z, 1.6, 0xffffff);
+  path(-4, SZ + 18, 3.2, 12, 0xf2e9ff); path(-10, SZ + 10, 24, 3.2, 0xf2e9ff); path(-10, SZ - 2, 3.2, 22, 0xf2e9ff); path(-2, SZ - 12, 18, 3.2, 0xf2e9ff);
+  for (let i = 0; i < 7; i++) path(-10, SZ + 9.4 + i * 0.2, 24, 0.2, RB[i]);
+  // the big rainbow over the island (fades with the fog, shines again when stages are done)
+  FS.bigRain = rainbowArch(scene, -6, 0, SZ - 14, 15, 0, 0.9);
+  // balloon bridge across the sky gap (appears after Captain Kapas's stage)
+  FS.bridgeP = plat(10, SZ, 9, 3, 0.25, 0xffffff, 0xf1eaff); FS.bridgeP.mesh.visible = false; FS.bridgeP.on = false;
+  FS.bbr = grp(10, 0, SZ); for (let i = 0; i < 9; i++) box(FS.bbr, -4 + i, 0.15, 0, 0.95, 0.3, 3, i % 2 ? 0xfff2f7 : 0xffffff);
+  [[-4, -1.4], [4, -1.4], [-4, 1.4], [4, 1.4], [0, -1.4], [0, 1.4]].forEach(([x, z], k) => { box(FS.bbr, x, 2.2, z, 0.06, 4, 0.06, 0xb6a0ff, false); box(FS.bbr, x, 4.6, z, 1.0, 1.2, 1.0, RB[k], false, { roughness: 0.4 }); });
+  FS.bbr.position.y = 9;
+  // north-west: Menara Bintang (star tower)
+  const ob = grp(-18, 0, SZ - 18); occl.push(ob);
+  box(ob, 0, 2, 0, 18, 4, 11, 0xf4efff); box(ob, 0, 4.3, 0, 18.6, 0.6, 11.6, 0xa7b4f5); box(ob, 0, 5.4, 0, 12, 1.6, 7, 0xf4efff); box(ob, 0, 6.6, 0, 8, 0.8, 5, 0xa7b4f5); box(ob, 0, 7.6, 0, 4, 1.2, 3, 0xffffff);
+  box(ob, 1.5, 8.6, 0, 3.2, 0.6, 0.6, 0x7b62d8); for (let i = 0; i < 6; i++) box(ob, -7.5 + i * 3, 2, 5.52, 0.7, 3.6, 0.2, 0xe9e2ff);
+  box(ob, 0, 1.3, 5.53, 2.4, 2.6, 0.08, 0x7b62d8, false); for (const x of [-4, 4]) box(ob, x, 2.4, 5.54, 1.4, 1.4, 0.05, 0xbfe6ff, false);
+  for (let i = 0; i < 5; i++) gem(ob, -6 + i * 3, 10 + (i % 2) * 0.8, 0, 0.3, 0xffe58f);
+  solid(-28, -8, SZ - 24, SZ - 12);
+  lampPost(-22, SZ - 4); lampPost(2, SZ + 14); lampPost(2, SZ - 8);
+  // cottages and stalls of the sky town
+  cottage(-16, SZ + 17, 0xff9aa2); cottage(-24, SZ + 8, 0xa7b4f5); cottage(-9, SZ + 21.5, 0x9fd3ff);
+  // Iris's rainbow fountain
+  const fo = grp(-6, 0, SZ + 5); occl.push(fo); box(fo, 0, 0.4, 0, 6, 0.8, 4, 0xffffff); FS.pool = box(fo, 0, 0.85, 0, 5, 0.1, 3, 0xbfe4ff, false, { roughness: 0.15 }); FS.fRain = rainbowArch(fo, 0, 0.9, 0, 2.2, 0, 0.32); solid(-9, -3, SZ + 3, SZ + 7);
+  // Wren's bird post
+  const po = grp(-14, 0, SZ + 13.4); box(po, 0, 0.5, 0, 3.4, 1, 1.4, 0xffd6e6); for (const x of [-1.6, 1.6]) box(po, x, 1.5, 0.6, 0.14, 3, 0.14, 0xb6a0ff); box(po, 0, 3, 0.4, 3.8, 0.2, 2, 0x9fd3ff);
+  for (let i = 0; i < 4; i++) { box(po, -1.2 + i * 0.8, 1.3, 0, 0.6, 0.5, 0.5, RB[i * 2]); box(po, -1.2 + i * 0.8, 1.3, 0.26, 0.16, 0.16, 0.02, 0x46547b, false); } solid(-15.8, -12.2, SZ + 12.6, SZ + 14.2);
+  // Professor Cumulus's weather station
+  const ws = grp(-21, 0, SZ + 1); occl.push(ws); box(ws, 0, 1.2, 0, 3, 2.4, 3, 0xffffff); box(ws, 0, 2.6, 0, 3.4, 0.4, 3.4, 0x9fd3ff); box(ws, 0, 3.6, 0, 0.12, 1.6, 0.12, 0x7b62d8); FS.vane = grp(0, 4.3, 0, ws); box(FS.vane, 0, 0, 0, 1.6, 0.12, 0.12, 0xffc48c); box(FS.vane, 0.8, 0, 0, 0.3, 0.3, 0.06, 0xff9aa2); box(ws, 0, 0.6, -1.55, 1.2, 1.2, 0.1, 0x7b62d8, false); solid(-22.5, -19.5, SZ - 0.5, SZ + 2.5);
+  // star board (Orin), floating shelves (Lyra), telescope (Stella), balloon basket (Kapas)
+  const sb = grp(-14, 0, SZ - 5); box(sb, 0, 1, 0, 0.2, 2, 0.2, 0x7b62d8); box(sb, 0, 2.3, 0, 2.4, 1.4, 0.12, 0x2b2d5a); for (const [x, y] of [[-0.8, 2.6], [-0.3, 2.1], [0.2, 2.5], [0.7, 2.0], [0.9, 2.7]]) box(sb, x, y, 0.08, 0.14, 0.14, 0.04, 0xffe58f, false, { emissive: 0xffd060, emissiveIntensity: 0.8 }, true); circ(-14, SZ - 5, 0.5);
+  FS.shelf = grp(-26, 0, SZ - 9); box(FS.shelf, 0, 0.3, 0, 1.4, 0.6, 1.4, 0xffffff); for (let k = 0; k < 3; k++) { const sh = grp(0, 1.4 + k * 0.9, 0, FS.shelf); box(sh, 0, 0, 0, 2.2, 0.12, 0.8, 0xd9c8f0); for (let j = 0; j < 4; j++) box(sh, -0.8 + j * 0.5, 0.3, 0, 0.3, 0.5, 0.6, RB[(j + k * 2) % 7]); } circ(-26, SZ - 9, 0.8);
+  const tl = grp(4.6, 0, SZ + 11.6); box(tl, 0, 0.6, 0, 0.6, 1.2, 0.6, 0xd9c8f0); const tb = box(tl, 0, 1.6, 0.3, 0.4, 0.4, 1.6, 0x7b62d8); tb.rotation.x = -0.6; circ(4.6, SZ + 11.6, 0.5);
+  const bk = grp(2.5, 0, SZ + 4.5); box(bk, 0, 0.5, 0, 1.4, 1, 1.4, 0xc89660); for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) box(bk, x, 1.6, z, 0.06, 1.2, 0.06, 0x8a5a34, false); box(bk, 0, 3.2, 0, 2.2, 2, 2.2, 0xff9aa2); box(bk, 0, 4.4, 0, 1.6, 0.6, 1.6, 0xffc48c); circ(2.5, SZ + 4.5, 0.8);
+  [[-26, SZ + 22, 1], [-27, SZ - 2, 0.9], [-12, SZ - 8, 0.9], [2, SZ - 5, 0.85], [24, SZ + 22, 0.9], [18, SZ + 20, 0.8]].forEach((q) => skyTree(...q));
+  // east cloud: the Cloud Library with the Four-Knowledge Gate
+  const hall = grp(21, 0, SZ - 30); occl.push(hall);
+  box(hall, 0, -0.2, 0, 13, 0.4, 13, 0xfbf8ff); for (let i = 0; i < 4; i++) box(hall, 0, 0.02, -4 + i * 2.6, 3, 0.04, 2, RB[i + 2], false);
+  box(hall, 0, 3, -6.3, 14, 6, 0.6, 0xf4efff); for (const x of [-6.6, 6.6]) box(hall, x, 3, 0, 0.6, 6, 13, 0xf4efff);
+  for (const x of [-5.8, 5.8]) for (let k = 0; k < 3; k++) { box(hall, x, 1 + k * 1.6, -2, 0.9, 0.12, 6, 0xd9c8f0); for (let j = 0; j < 6; j++) box(hall, x, 1.35 + k * 1.6, -4.4 + j * 0.9, 0.6, 0.55, 0.3, RB[(j + k) % 7]); }
+  for (let i = 0; i < 6; i++) box(hall, -3 + i * 1.2, 3.8 + (i % 2) * 0.5, -5.6, 0.6, 0.8, 0.12, RB[i], false);
+  FS.fall = []; for (let i = 0; i < 4; i++) FS.fall.push(box(hall, 2.6 + i * 0.6, 2.6, -1.5, 0.5, 5.2, 0.3, 0xffffff, false, { transparent: true, opacity: 0.55 }, true));
+  areas.push(FS.room = { x0: 15, x1: 27, z0: SZ - 36, z1: SZ - 23.6, tag: 'skyhall', on: false });
+  const fac = grp(21, 0, SZ - 22); occl.push(fac);
+  for (const x of [-4.25, 4.25]) { box(fac, x, 3.5, 0, 5.5, 7, 4, 0xf4efff); for (let k = -2; k <= 2; k++) box(fac, x + k * 1.1, 7.3, 1.6, 0.6, 0.6, 0.6, 0xffffff); box(fac, x, 4.2, 2.02, 1.2, 1.6, 0.05, 0xbfe6ff, false); }
+  box(fac, 0, 6, 0, 3, 2, 4, 0xf4efff); box(fac, 0, 7.4, 0, 4, 0.8, 4.4, 0xa7b4f5); skyBookIcon(fac);
+  for (const x of [-7.2, 7.2]) { box(fac, x, 5, 0, 2.6, 10, 2.6, 0xe9e2ff); puff(fac, x, 10.6, 0, 1.4, 0xffffff); }
+  FS.door = box(fac, 0, 2.5, 0, 3, 5, 0.8, 0x9fd3ff, true, { emissive: 0xc9a7f5, emissiveIntensity: 0.15 }, true);
+  FS.locks = []; for (let i = 0; i < 4; i++) FS.locks.push(gem(fac, -0.9 + i * 0.6, 3.8, 0.45, 0.18, [0xff9aa2, 0xffe58f, 0xa8e6b0, 0x9fd3ff][i]));
+  solid(14, 19.5, SZ - 24, SZ - 20); solid(22.5, 28, SZ - 24, SZ - 20);
+  colliders.push(FS.doorCol = { rect: true, x0: 19.5, x1: 22.5, z0: SZ - 22.4, z1: SZ - 21.6, h: 99 });
+  // cloud tower with low steps (secret chest on top)
+  plat(24, SZ - 6, 3, 3, 4.2, 0xffffff, 0xf1eaff);
+  [[8.1, 0.6], [6.9, 1.2], [5.7, 1.8], [4.5, 2.4], [3.3, 3.0], [2.1, 3.6]].forEach(([dz, h], k) => plat(24, SZ - 6 + dz, 1.8, 1.2, h, RB[k], 0xf1eaff)); // one straight staircase facing the town
+  // fireworks for the ending
+  FS.fire = []; for (let i = 0; i < 7; i++) { const g = gem(scene, -12 + i * 4, 14, SZ - 10 + (i % 2) * 8, 0.5, RB[i]); g.visible = false; FS.fire.push(g); }
+  // rainbow bridge at the Royal Kingdom dock, shown once Lord Nebula is beaten
+  FS.kRain = rainbowArch(scene, 0, 0, KZ + 31, 4.2, 0, 0.4); FS.kRain.visible = false;
+  // NPCs
+  const npc = (id, x, z, spec, kind, rot = 0) => { const g = character(spec, kind); g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); circ(x, z, 0.6); NPC[id] = g; return g; };
+  npc('snebi', -4, SZ + 18.5, { skin: 0xd9c8f0, hair: 0x7b4fd6, shirt: 0xb6a0ff, pants: 0x46547b, acc: 0, hat: '' }, '', 0);
+  npc('sking', 4, SZ + 19, { skin: 0xe6b287, hair: 0x8a5a34, shirt: 0xbb527a, pants: 0x46547b, acc: 0, hat: '' }, 'king', -0.3);
+  npc('iris', -6, SZ + 8.2, { skin: 0xf1c9a5, hair: 0xff9aa2, shirt: 0xffe58f, pants: 0xa7b4f5, acc: 0, hat: '' }, '', 0);
+  npc('wren', -14, SZ + 11.6, { skin: 0xd9a07a, hair: 0x5a3a28, shirt: 0x9fd3ff, pants: 0x46547b, acc: 0, hat: '' }, 'hatnpc', 0);
+  npc('stella', 3, SZ + 10, { skin: 0xc98d64, hair: 0x2b2429, shirt: 0x7b62d8, pants: 0x30364a, acc: 0, hat: '' }, '', -0.3);
+  npc('cumulus', -21, SZ - 1.2, { skin: 0xe9b991, hair: 0xeeeeee, shirt: 0xffffff, pants: 0x9fd3ff, acc: 0, hat: '' }, 'elder', 0.2);
+  npc('orin', -14, SZ - 3, { skin: 0xa86b4c, hair: 0x14141c, shirt: 0x2b2d5a, pants: 0x30364a, acc: 0, hat: '' }, '', 0.2);
+  npc('lyra', -22, SZ - 6.5, { skin: 0xf1c9a5, hair: 0x8a5a34, shirt: 0xa8e6b0, pants: 0x46547b, acc: 0, hat: '' }, '', 0.3);
+  npc('kapas', 4, SZ + 2.5, { skin: 0xd9a07a, hair: 0xffffff, shirt: 0xff9aa2, pants: 0x46547b, acc: 0, hat: '' }, 'hatnpc', -0.5);
+  npc('bulu', -20, SZ + 20, { skin: 0xf1c9a5, hair: 0xc9a7f5, shirt: 0xffc48c, pants: 0x46547b, acc: 0, hat: '' }, 'apron', 0.2);
+  const mon = (id, kind, x, z, rot = 0, sc = 1) => { const g = monsterModel(kind); g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(sc); scene.add(g); NPC[id] = g; circ(x, z, kind === 'mendung' ? 2.4 : 1.2); return g; };
+  mon('s_m1', 'crow', -1, SZ - 1, 0.4); mon('s_m2', 'fairy', -17, SZ - 9, 0.3); mon('s_m3', 'cloudgolem', 19, SZ + 4, -0.3); mon('s_boss', 'mendung', 21, SZ - 29, 0);
+  const chest = (x, z, y = 0, secret = false) => { const g = grp(x, y, z); if (!secret) box(g, 0, 0.1, 0, 2.4, 0.2, 2.0, 0xf2e9ff); box(g, 0, 0.62, 0, 1.6, 0.8, 1.05, secret ? 0x5a4a8a : 0x9fd3ff); const lid = grp(0, 1.02, -0.52, g); box(lid, 0, 0.12, 0.52, 1.66, 0.28, 1.1, secret ? 0x7a68b8 : 0xc9a7f5); for (const xx of [-0.6, 0.6]) box(g, xx, 0.64, 0.54, 0.16, 0.86, 0.08, 0xffe58f); box(g, 0, 0.8, 0.56, 0.26, 0.3, 0.1, 0xffe58f); g.userData.lid = lid; if (!y) circ(x, z, 0.9); return g; };
+  NPC.s_c1 = chest(-26, SZ + 4); NPC.s_c2 = chest(23, SZ + 15); NPC.s_x1 = chest(24, SZ - 6, 4.2, true); NPC.s_x2 = chest(25, SZ - 33, 0, true);
+  FS.books = [[-26, SZ + 23.5], [-26.5, SZ - 6], [-4, SZ - 22], [-13, SZ + 23.5], [-1, SZ + 7.5], [3, SZ - 16], [-27.3, SZ + 12]].map(([x, z], k) => { const g = skyBook(RB[k]); g.position.set(x, 0, z); scene.add(g); return { k, g, x, z }; });
+}
+function megaModel() {
+  const g = new THREE.Group();
+  box(g, 0, 2.6, 0, 5, 3, 4, 0xf4f7ff); box(g, -2.2, 3.4, 0.2, 2.6, 2.4, 3.2, 0xe8f1ff); box(g, 2.2, 3.6, -0.2, 2.8, 2.6, 3.2, 0xdfeaff); box(g, 0, 4.4, 0, 3, 1.6, 3, 0xffffff); box(g, 0, 1.0, 0, 4, 0.6, 3, 0xe8f1ff);
+  for (const [x, y] of [[-1.7, 3.7], [1.7, 3.5], [-1.9, 1.8], [1.9, 1.9], [0, 4.05]]) { box(g, x, y, 2.02, 0.5, 0.5, 0.04, 0x9fd3ff, false); box(g, x, y, 2.04, 0.22, 0.22, 0.04, 0x7b62d8, false); }
+  for (const x of [-0.7, 0.7]) { box(g, x, 3.0, 2.03, 0.34, 0.44, 0.04, 0x29394a, false); box(g, x + 0.08, 3.1, 2.05, 0.1, 0.12, 0.02, 0xffffff, false); box(g, x * 1.6, 2.55, 2.03, 0.4, 0.18, 0.04, 0xffb3c7, false); }
+  box(g, 0, 2.3, 2.03, 0.8, 0.12, 0.04, 0x29394a, false); for (const x of [-0.46, 0.46]) box(g, x, 2.4, 2.03, 0.14, 0.14, 0.04, 0x29394a, false);
+  rainbowArch(g, 0, 5.1, 0, 2.6, 0, 0.3);
+  return g;
+}
+function skyBookIcon(par) { const g = grp(0, 8.4, 0.6, par); box(g, -0.45, 0, 0, 0.9, 0.12, 1.1, 0xffffff); box(g, 0.45, 0, 0, 0.9, 0.12, 1.1, 0xffffff); g.rotation.x = -0.9; gem(par, 0, 9.4, 0, 0.45, 0xc9a7f5); }
+
+function defineTargets8() {
+  const st = (id) => !W8().stars[id];
+  const T8 = (o) => { o.w = 8; return T(o); };
+  T8({ id: 's_nebi', x: -4, z: SZ + 18.5, mark: () => !F8().intro || (F8().intro && (F8().bookQ === 0 || (F8().bookQ === 1 && F8().books.length === 7))), label: () => X('Nebi · bicara', 'Nebi · talk'), act: talkNebi8 });
+  T8({ id: 's_king', x: 4, z: SZ + 19, label: () => X('Raja Kensei · bicara', 'King Kensei · talk'), act: talkKing8 });
+  T8({ id: 's_shop', x: -20, z: SZ + 20, label: () => X('Nona Bulu · Toko Kapas', 'Miss Bulu · Cotton Shop'), act: openShop });
+  T8({ id: 's_ship', x: 0, z: SZ + 28.5, r: 3.4, label: () => X('Kapal · berlayar', 'Ship · sail'), act: () => shipMenu(8) });
+  T8({ id: 's_c1', x: -26, z: SZ + 4, num: 1, mark: () => st('s_c1'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('s_c1') });
+  T8({ id: 's_rain', x: -6, z: SZ + 8.2, num: 2, mark: () => st('s_rain'), label: () => X('Penjaga Iris · Pelangi Angka', 'Keeper Iris · Number Rainbow'), act: talkIrisSky });
+  T8({ id: 's_post', x: -14, z: SZ + 11.6, num: 3, mark: () => st('s_post'), label: () => X('Tukang Pos Wren · Pos Burung Surat', 'Postman Wren · Bird Post'), act: talkWren });
+  T8({ id: 's_spell', x: 3, z: SZ + 10, num: 4, mark: () => st('s_spell'), label: () => X('Astronom Stella · Eja Bintang', 'Astronomer Stella · Star Spelling'), act: talkStella });
+  T8({ id: 's_m1', x: -1, z: SZ - 1, num: 5, r: 3, mark: () => !F8().monsters.s_m1, avail: () => !F8().monsters.s_m1, label: () => X('Gagak Badai · duel', 'Storm Crow · duel'), act: () => startDuel('s_m1') });
+  T8({ id: 's_weather', x: -21, z: SZ - 1.2, num: 6, mark: () => st('s_weather'), label: () => X('Profesor Cumulus · Stasiun Cuaca', 'Professor Cumulus · Weather Station'), act: talkCumulus });
+  T8({ id: 's_star', x: -14, z: SZ - 3, num: 7, mark: () => st('s_star'), label: () => X('Penjaga Malam Orin · Rasi Bintang', 'Night Keeper Orin · Star Patterns'), act: talkOrin });
+  T8({ id: 's_shelf', x: -22, z: SZ - 6.5, num: 8, mark: () => st('s_shelf'), label: () => X('Pustakawan Lyra · Rak Buku Melayang', 'Librarian Lyra · Floating Shelves'), act: talkLyra });
+  T8({ id: 's_m2', x: -17, z: SZ - 9, num: 9, r: 3, mark: () => !F8().monsters.s_m2, avail: () => !F8().monsters.s_m2, label: () => X('Peri Petir · duel', 'Thunder Fairy · duel'), act: () => startDuel('s_m2') });
+  T8({ id: 's_path', x: 4, z: SZ + 2.5, num: 10, mark: () => !F8().path, label: () => X('Kapten Kapas · Jembatan Balon', 'Captain Kapas · Balloon Bridge'), act: talkKapas });
+  T8({ id: 's_m3', x: 19, z: SZ + 4, num: 11, r: 3.2, mark: () => !F8().monsters.s_m3, avail: () => !F8().monsters.s_m3, label: () => X('Golem Awan · duel', 'Cloud Golem · duel'), act: () => startDuel('s_m3') });
+  T8({ id: 's_c2', x: 23, z: SZ + 15, num: 12, mark: () => st('s_c2'), label: () => X('Peti Harta · 5 soal', 'Treasure Chest · 5 questions'), act: () => chestStage('s_c2') });
+  T8({ id: 's_door', x: 21, z: SZ - 19.2, num: 13, r: 3, mark: () => !F8().door, label: () => X('Gerbang Empat Ilmu · 4 kunci', 'Four-Knowledge Gate · 4 locks'), act: talkSkyDoor });
+  T8({ id: 's_x1', x: 24, z: SZ - 6, y: 4.2, mark: () => !F8().secrets.includes('s_x1'), avail: () => !F8().secrets.includes('s_x1'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('s_x1') });
+  T8({ id: 's_x2', x: 25, z: SZ - 33, mark: () => !F8().secrets.includes('s_x2'), avail: () => !F8().secrets.includes('s_x2'), label: () => X('Peti Rahasia', 'Secret Chest'), act: () => secretChest('s_x2') });
+  T8({ id: 's_boss', x: 21, z: SZ - 29, r: 4.6, mark: () => !F8().boss && stars8Total() >= BOSS_STARS, avail: () => !F8().boss, label: () => X('Mega Mendung · bos rahasia', 'Mega Mendung · secret boss'), act: talkMendung });
+  T8({ id: 's_mega', x: 21, z: SZ - 29, r: 3.4, avail: () => F8().boss, label: () => X('Mega · bicara', 'Mega · talk'), act: talkMega });
+  targets.filter((t) => t.w === 8 && t.mark).forEach(addMarker);
+}
+function objective8() {
+  const f = F8();
+  if (!f.intro) return [X('Temui Nebi', 'Meet Nebi'), X('Ia menunggu di dekat dermaga.', 'Nebi waits by the dock.')];
+  if (f.boss) return [X('Rainbow Sky bersinar!', 'Rainbow Sky shines!'), X('Kamu Pahlawan Legenda Kensei. Sertifikatmu ada di Nebi.', 'You are a Kensei Legend. Nebi keeps your certificate.')];
+  if (stars8Total() >= BOSS_STARS && !f.door) return [X('Buka Gerbang Empat Ilmu', 'Open the Four-Knowledge Gate'), X('Pecahkan 4 kunci (13) di Perpustakaan Awan.', 'Crack the 4 locks (13) at the Cloud Library.')];
+  if (stars8Total() >= BOSS_STARS) return [X('Hadapi Mega Mendung', 'Face Mega Mendung'), X('Ia menunggu di aula Perpustakaan Awan.', 'It waits in the Cloud Library hall.')];
+  if (!f.path) return [X(`Kumpulkan ${BOSS_STARS}★`, `Collect ${BOSS_STARS}★`), X('Kapten Kapas (10) bisa memasang Jembatan Balon ke Perpustakaan Awan.', 'Captain Kapas (10) can set up the Balloon Bridge to the Cloud Library.')];
+  return [X(`Kumpulkan ${BOSS_STARS}★ untuk menantang Mega Mendung`, `Collect ${BOSS_STARS}★ to face Mega Mendung`), X('Ikuti penanda emas bernomor.', 'Follow the numbered golden markers.')];
+}
+function refreshWorld8() {
+  const f = F8();
+  ['s_c1', 's_c2', 's_x1', 's_x2'].forEach((k) => { const done = k.includes('x') ? f.secrets.includes(k) : !!W8().stars[k]; NPC[k].userData.lid.rotation.x = done ? -1.1 : 0; });
+  FS.room.on = f.door; FS.door.visible = !f.door; FS.doorCol.off = f.door; FS.locks.forEach((g) => { g.visible = !f.door; });
+  FS.bridgeP.on = f.path; if (!FS.bridgeAnim) FS.bbr.position.y = f.path ? 0 : 9;
+  ['s_m1', 's_m2', 's_m3', 's_boss'].forEach((k) => { const gone = k === 's_boss' ? f.boss : !!f.monsters[k]; if (!(duel && duel.id === k)) NPC[k].visible = !gone; colliders.forEach((c) => { if (!c.rect && Math.abs(c.x - NPC[k].position.x) < 0.01 && Math.abs(c.z - NPC[k].position.z) < 0.01) c.off = k === 's_boss' ? false : gone; }); });
+  if (f.boss && !NPC.mega) { const g = megaModel(); g.position.set(21, 0, SZ - 29); scene.add(g); NPC.mega = g; }
+  if (NPC.mega) NPC.mega.visible = f.boss;
+  FS.books.forEach((b) => { const got = f.books.includes(b.k); b.g.visible = !got || f.bookQ === 2; if (got && f.bookQ === 2) b.g.position.set(-6.4 + b.k * 0.9, 0, SZ + 16.6); });
+  FS.kRain.visible = !!F7().boss;
+}
+function raiseBalloonBridge() { FS.bridgeAnim = true; anims.push({ t: 0, d: 1.8, f: (q) => { FS.bbr.position.y = 9 * (1 - q) * (1 - q); if (q >= 1) FS.bridgeAnim = false; } }); }
+const NEBI = () => ['Nebi', X('Sahabat dari kabut', 'Friend from the fog'), '#b6a0ff'];
+const IRIS = () => ['Penjaga Iris', X('Penjaga pelangi', 'Rainbow keeper'), '#ff9aa2'];
+const MEGA = () => ['Mega Mendung', X('Raksasa awan lupa', 'Giant cloud of forgetting'), '#6f7fa6'];
+// one-time scene for heroes who already brought all seven crystals home
+function unlockScene8() {
+  if (!F7().boss || F8().seen) return;
+  F8().seen = true; save(); flash(); sfx('crystal');
+  talk([
+    P_(...NEBI(), X(`${S.name}! Ketujuh kristal berdengung bersama. Dengar? Mereka menunjuk ke atas awan.`, `${S.name}! All seven crystals are humming together. Hear that? They point above the clouds.`)),
+    P_(...NEBI(), X('Di sana ada pulau rahasia, Rainbow Sky. Sisa kabutku dulu terbang ke sana dan menjadi Mega Mendung. Pelangi di sana jadi pudar. Maukah kamu menolongku?', 'Up there is a secret island, Rainbow Sky. My leftover fog flew there and became Mega Mendung. Its rainbow has faded. Will you help me?'))
+  ], [{ label: X('Ayo, Nebi!', "Let's go, Nebi!"), fn: () => travel(8) }, { label: X('Nanti saja', 'Maybe later'), fn: () => toast(X('Rainbow Sky ada di menu Kapal Kensei.', 'Rainbow Sky is in the Kensei ship menu.')) }]);
+}
+function intro8() {
+  F8().intro = true; F8().seen = true; save(); refreshWorld();
+  talk([
+    P_(...NEBI(), X(`Selamat datang di Rainbow Sky, ${S.name}! Di pulau awan ini ada Perpustakaan Awan, tempat semua buku di dunia disimpan.`, `Welcome to Rainbow Sky, ${S.name}! This cloud island holds the Cloud Library, where every book in the world is kept.`)),
+    P_(...NEBI(), X('Sisa kabutku dulu berkumpul menjadi Mega Mendung. Ia menutup Perpustakaan Awan dengan Gerbang Empat Ilmu, dan buku-buku jadi beterbangan.', 'My leftover fog gathered into Mega Mendung. It shut the Cloud Library with the Four-Knowledge Gate, and the books flew away.')),
+    P_(...KING(), X(`Aku ikut naik kapal! Bantu warga langit dan kumpulkan ${BOSS_STARS} bintang. Kapten Kapas bisa memasang jembatan balon ke Perpustakaan Awan.`, `I came along on the ship! Help the sky folk and collect ${BOSS_STARS} stars. Captain Kapas can set up a balloon bridge to the Cloud Library.`)),
+    P_(...IRIS(), X('Pelangi kami pudar karena lupa. Setiap tahap yang kamu selesaikan membuat warnanya kembali sedikit demi sedikit.', 'Our rainbow faded because of forgetting. Every stage you finish brings its colours back bit by bit.'))
+  ]);
+}
+function talkKing8() { if (!F8().intro) return intro8(); talk([P_(...KING(), F8().boss ? X(`Pahlawan Legenda ${S.name}! Festival Pelangi tidak akan pernah kami lupakan.`, `Legendary Hero ${S.name}! We will never forget the Rainbow Festival.`) : X(`Bintang Rainbow Sky ${stars8Total()}/39. Butuh ${BOSS_STARS} untuk menantang Mega Mendung.`, `Rainbow Sky stars ${stars8Total()}/39. You need ${BOSS_STARS} to face Mega Mendung.`))]); }
+function talkNebi8() {
+  const f = F8();
+  if (!f.intro) return intro8();
+  if (f.boss) return talk([P_(...NEBI(), pick([X('Buku-buku sudah pulang ke rak. Aku dan Mega sekarang membaca bersama setiap sore.', 'The books are back on the shelves. Mega and I read together every afternoon now.'), X('Terima kasih sudah jadi sahabatku sampai ke atas awan.', 'Thank you for being my friend all the way above the clouds.'), X('Sertifikatmu sudah siap. Mau lihat lagi?', 'Your certificate is ready. Want to see it again?')]))], [{ label: X('Lihat sertifikat', 'See certificate'), fn: openCert }, { label: X('Tutup', 'Close') }]);
+  if (f.bookQ === 0) { f.bookQ = 1; save(); refreshWorld(); return talk([P_(...NEBI(), X('Tujuh Buku Pelangi terbang keluar dari Perpustakaan Awan dan mendarat di seluruh kota awan. Tolong kumpulkan, ya! Lihat di peta.', 'Seven Rainbow Books flew out of the Cloud Library and landed all over the cloud town. Please collect them! Check the map.'))]); }
+  if (f.bookQ === 1 && f.books.length === 7) { f.bookQ = 2; sfx('pickup'); gain(120, 80); S.inv.shield++; S.inv.f50++; S.inv.hint++; save(); refreshWorld(); return talk([P_(...NEBI(), X('Ketujuh Buku Pelangi lengkap! Ini 120 koin, sebuah Perisai, satu 50 : 50, dan satu Petunjuk untukmu.', 'All seven Rainbow Books are back! Here are 120 coins, a Shield, a 50 : 50 and a Hint.'))]); }
+  if (f.bookQ === 1) return talk([P_(...NEBI(), X(`Sudah ketemu ${f.books.length}/7 Buku Pelangi. Lihat di peta, ya.`, `Found ${f.books.length}/7 Rainbow Books. Check the map.`))]);
+  talk([P_(...NEBI(), X(`Buku-buku bersinar lagi. Bintang Rainbow Sky ${stars8Total()}/39.`, `The books shine again. Rainbow Sky stars ${stars8Total()}/39.`))]);
+}
+// Pelangi Angka: order numbers from smallest
+const fmtDec = (v) => (DB.lang === 'en' ? String(v) : String(v).replace('.', ','));
+function rainRound(i) {
+  const L = S.level; let vals, show = (v) => String(v);
+  const uniq = (n, f) => { const s = new Set(); let guard = 0; while (s.size < n && guard++ < 200) s.add(f()); return [...s]; };
+  if (L === 0) vals = uniq(4, () => R(1, [20, 50, 100][i]));
+  else if (L === 1) vals = uniq(i === 2 ? 5 : 4, () => (i === 0 ? R(10, 99) : R(100, 999)));
+  else if (L === 2) {
+    if (i === 0) vals = uniq(4, () => R(1000, 9999));
+    else { vals = uniq(4, () => R(1, 99) / 10); show = fmtDec; }
+    if (i === 2) { vals = uniq(4, () => R(1, 999) / 100); show = fmtDec; }
+  } else {
+    if (i === 0) vals = uniq(5, () => R(-20, 20));
+    else if (i === 1) { const F_ = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [1, 6], [5, 6], [1, 8], [3, 8]]; const s = new Map(); shuffle(F_).forEach(([a, b]) => { const v = a / b; if (s.size < 4 && ![...s.keys()].some((x) => Math.abs(x - v) < 1e-9)) s.set(v, `${a}/${b}`); }); vals = [...s.keys()]; show = (v) => s.get(v); }
+    else { vals = uniq(4, () => pick([R(1, 9) / 10, R(1, 99) / 100, R(1, 999) / 1000])); show = fmtDec; }
+  }
+  const order = vals.slice().sort((a, b) => a - b).map(show);
+  let words; do words = shuffle(vals.map((v, k) => ({ t: show(v), k }))); while (words.map((w) => w.t).join(' ') === order.join(' '));
+  return { q: X('Ketuk angka-angka ini dari yang paling kecil sampai paling besar supaya pita pelangi tersusun lagi.', 'Tap these numbers from the smallest to the biggest to line up the rainbow ribbons again.'), words, order, sep: '<', hint: L >= 3 && i === 0 ? X('Bilangan negatif lebih kecil dari nol. Makin jauh dari nol, makin kecil.', 'Negative numbers are smaller than zero. The further from zero, the smaller.') : L >= 2 && i > 0 ? X('Bandingkan angka di depan koma dulu, lalu angka di belakang koma satu per satu.', 'Compare the whole part first, then each digit after the point.') : X('Cari angka yang paling kecil dulu.', 'Find the smallest number first.'), exp: order.join(' < ') };
+}
+function talkIrisSky() { const W_ = who(...IRIS()); talk([P_(...IRIS(), X('Pita-pita pelangiku diberi angka, tapi kabut mengacak urutannya! Bantu aku menyusunnya dari yang terkecil.', 'My rainbow ribbons carry numbers, but the fog mixed up their order! Help me line them up from the smallest.'))], [{ label: X('Susun pelangi', 'Line up the rainbow'), fn: () => keypadPuzzle({ title: X('Pelangi Angka', 'Number Rainbow'), rounds: [rainRound(0), rainRound(1), rainRound(2)], whoHtml: W_, winTitle: X('Pelanginya tersusun!', 'The rainbow is in order!'), winText: X('Satu warna pelangi kembali bersinar.', 'One rainbow colour shines again.'), onWin: (sv) => setStars('s_rain', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+// Pos Burung Surat: reading comprehension
+function talkWren() {
+  const mk = () => { const set = readingSet(); return set ? { title: X('Pos Burung Surat', 'Bird Post'), qs: set.qs, reading: set, whoHtml: who('Tukang Pos Wren', X('Pengantar surat langit', 'Sky postman'), '#4fa3ff'), onWin: (s) => setStars('s_post', s), regen: mk } : { title: X('Pos Burung Surat', 'Bird Post'), kind: 'kata', whoHtml: who('Tukang Pos Wren', X('Pengantar surat langit', 'Sky postman'), '#4fa3ff'), onWin: (s) => setStars('s_post', s) }; };
+  talk([P_('Tukang Pos Wren', X('Pengantar surat langit', 'Sky postman'), '#4fa3ff', X('Burung-burung pos membawa surat dari seluruh pulau. Baca suratnya dengan teliti, lalu jawab pertanyaannya supaya surat sampai ke alamat yang benar!', 'The post birds bring letters from every island. Read each letter carefully, then answer the questions so it reaches the right home!'))], [{ label: X('Baca surat', 'Read the letters'), fn: () => runQuiz(mk()) }, { label: X('Nanti dulu', 'Later') }]);
+}
+// Eja Bintang: English spelling with letter tiles
+const SPELL8 = [
+  [['cat', '🐱', 'kucing', 'a pet that says meow'], ['dog', '🐶', 'anjing', 'a pet that barks'], ['sun', '☀️', 'matahari', 'it shines in the day'], ['sky', '🌤️', 'langit', 'it is above us, blue'], ['bee', '🐝', 'lebah', 'it makes honey'], ['cup', '🥤', 'gelas', 'you drink from it'], ['hat', '🎩', 'topi', 'you wear it on your head'], ['egg', '🥚', 'telur', 'a hen lays it'], ['fox', '🦊', 'rubah', 'an orange animal with a bushy tail'], ['owl', '🦉', 'burung hantu', 'a bird awake at night'], ['bus', '🚌', 'bus', 'a big car for many people'], ['red', '🔴', 'merah', 'the colour of a strawberry']],
+  [['star', '⭐', 'bintang', 'it twinkles at night'], ['moon', '🌙', 'bulan', 'it glows in the night sky'], ['bird', '🐦', 'burung', 'it has wings and feathers'], ['book', '📘', 'buku', 'you read it'], ['rain', '🌧️', 'hujan', 'water falling from clouds'], ['fish', '🐟', 'ikan', 'it swims in water'], ['frog', '🐸', 'katak', 'a green animal that hops'], ['cake', '🎂', 'kue', 'a sweet treat for birthdays'], ['blue', '🔵', 'biru', 'the colour of the sky'], ['kite', '🪁', 'layang-layang', 'it flies on a string'], ['tree', '🌳', 'pohon', 'it has a trunk and leaves'], ['milk', '🥛', 'susu', 'a white drink from cows']],
+  [['cloud', '☁️', 'awan', 'it floats in the sky'], ['light', '💡', 'cahaya', 'it helps you see'], ['water', '💧', 'air', 'you drink it every day'], ['apple', '🍎', 'apel', 'a red or green fruit'], ['house', '🏠', 'rumah', 'a family lives in it'], ['smile', '😊', 'senyum', 'a happy face does it'], ['green', '🟢', 'hijau', 'the colour of leaves'], ['happy', '😄', 'senang', 'feeling glad'], ['plant', '🌱', 'tanaman', 'it grows from a seed'], ['brave', '🦁', 'berani', 'not afraid'], ['river', '🏞️', 'sungai', 'water flowing to the sea'], ['night', '🌃', 'malam', 'when it is dark outside']],
+  [['rainbow', '🌈', 'pelangi', 'colours in the sky after rain'], ['thunder', '⛈️', 'guntur', 'the loud sound in a storm'], ['library', '📚', 'perpustakaan', 'a place full of books'], ['weather', '🌦️', 'cuaca', 'sunny, rainy or windy'], ['planet', '🪐', 'planet', 'Earth is one of them'], ['rocket', '🚀', 'roket', 'it flies to space'], ['garden', '🌷', 'kebun', 'flowers grow there'], ['teacher', '🧑‍🏫', 'guru', 'a person who teaches'], ['sunshine', '🌞', 'sinar matahari', 'the light of the sun'], ['balloon', '🎈', 'balon', 'it floats when filled with air'], ['kingdom', '🏰', 'kerajaan', 'a land ruled by a king'], ['umbrella', '☂️', 'payung', 'it keeps you dry in the rain']]
+];
+function spellRound(i) {
+  const L = S.level, pool = SPELL8[L === 3 && i === 0 ? 2 : Math.min(3, L)];
+  const [w, em, idm, enc] = pick(pool); const letters = w.toUpperCase().split('');
+  let words, guard = 0; do words = shuffle(letters.map((t, k) => ({ t, k }))); while (guard++ < 30 && words.map((x) => x.t).join('') === letters.join(''));
+  return { q: X(`Susun huruf menjadi kata bahasa Inggris untuk ${em} "${idm}".`, `Spell the English word for ${em}: ${enc}.`), words, order: letters, hint: X(`Kata ini punya ${letters.length} huruf dan dimulai dengan huruf ${letters[0]}.`, `It has ${letters.length} letters and starts with ${letters[0]}.`), exp: X(`${w.toUpperCase()} artinya ${idm}.`, `${w.toUpperCase()}: ${enc}.`) };
+}
+function talkStella() { const A = ['Astronom Stella', X('Pengamat bintang', 'Star watcher'), '#7b62d8']; talk([P_(...A, X('Setiap rasi bintang punya nama dalam bahasa Inggris, tapi kabut mengacak hurufnya! Bantu aku mengejanya lagi.', 'Every star picture has an English name, but the fog scrambled the letters! Help me spell them again.'))], [{ label: X('Eja bintang', 'Spell the stars'), fn: () => keypadPuzzle({ title: X('Eja Bintang', 'Star Spelling'), rounds: [spellRound(0), spellRound(1), spellRound(2)], whoHtml: who(...A), winTitle: X('Bintang-bintang bersinar!', 'The stars shine!'), winText: X('Teleskop Stella bisa melihat jelas lagi.', "Stella's telescope sees clearly again."), onWin: (sv) => setStars('s_spell', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+// Stasiun Cuaca: water cycle steps and weather science
+const CYCLE = [
+  [['Matahari menyinari laut', 'The sun warms the sea'], ['Uap air naik', 'Water vapour rises'], ['Uap menjadi awan', 'The vapour becomes clouds'], ['Hujan turun', 'Rain falls'], ['Air mengalir ke laut', 'Water flows back to the sea']]
+];
+const WX = [
+  [[['Benda yang kita pakai supaya tidak basah saat hujan adalah …', 'What do we use to stay dry in the rain?'], [['payung', 'umbrella'], ['kacamata', 'glasses'], ['sendok', 'spoon'], ['bantal', 'pillow']]], [['Pelangi biasanya muncul saat …', 'A rainbow usually appears when …'], [['hujan dan matahari bersinar', 'it rains while the sun shines'], ['tengah malam', 'it is midnight'], ['salju tebal turun', 'heavy snow falls'], ['ada gempa', 'there is an earthquake']]], [['Langit yang penuh awan gelap tandanya akan …', 'A sky full of dark clouds means it will soon …'], [['hujan', 'rain'], ['panas terik', 'be very hot'], ['bersalju', 'snow on a beach'], ['pelangi saja', 'only show a rainbow']]], [['Saat cuaca panas, sebaiknya kita …', 'On a hot day we should …'], [['banyak minum air', 'drink plenty of water'], ['memakai jaket tebal', 'wear a thick jacket'], ['tidak minum', 'not drink at all'], ['bermain di bawah terik lama-lama', 'play in the hot sun for hours']]]],
+  [[['Awan terbentuk dari …', 'Clouds are made of …'], [['uap air', 'water vapour'], ['asap kayu', 'wood smoke'], ['kapas', 'cotton'], ['pasir', 'sand']]], [['Alat untuk mengukur suhu udara adalah …', 'A tool to measure air temperature is a …'], [['termometer', 'thermometer'], ['penggaris', 'ruler'], ['timbangan', 'scale'], ['kompas', 'compass']]], [['Alat yang menunjukkan arah angin adalah …', 'A tool that shows the wind direction is a …'], [['baling-baling cuaca', 'weather vane'], ['jam dinding', 'wall clock'], ['termometer', 'thermometer'], ['teleskop', 'telescope']]], [['Air yang dipanaskan matahari akan …', 'Water warmed by the sun will …'], [['menguap', 'evaporate'], ['membeku', 'freeze'], ['menjadi batu', 'turn to stone'], ['hilang selamanya', 'vanish forever']]]],
+  [[['Perubahan air menjadi uap disebut …', 'Water changing into vapour is called …'], [['penguapan', 'evaporation'], ['pembekuan', 'freezing'], ['pencairan', 'melting'], ['pengendapan', 'settling']]], [['Uap air yang berubah menjadi titik air disebut …', 'Vapour turning into droplets is called …'], [['pengembunan', 'condensation'], ['penguapan', 'evaporation'], ['penyubliman', 'sublimation'], ['pembakaran', 'burning']]], [['Alat untuk mengukur banyaknya air hujan adalah …', 'A tool to measure how much rain falls is a …'], [['penakar hujan', 'rain gauge'], ['barometer', 'barometer'], ['termometer', 'thermometer'], ['higrometer', 'hygrometer']]], [['Angin bertiup dari daerah bertekanan …', 'Wind blows from an area of …'], [['tinggi ke rendah', 'high to low pressure'], ['rendah ke tinggi', 'low to high pressure'], ['sama ke sama', 'equal to equal pressure'], ['dingin ke beku', 'cold to frozen air']]]],
+  [[['Pelangi terjadi karena cahaya matahari dibiaskan oleh …', 'A rainbow forms when sunlight is bent by …'], [['titik-titik air hujan', 'raindrops'], ['debu jalan', 'road dust'], ['daun pohon', 'tree leaves'], ['batu karang', 'coral rocks']]], [['Lapisan udara tempat cuaca terjadi disebut …', 'The layer of air where weather happens is the …'], [['troposfer', 'troposphere'], ['stratosfer', 'stratosphere'], ['termosfer', 'thermosphere'], ['eksosfer', 'exosphere']]], [['Alat untuk mengukur tekanan udara adalah …', 'A tool to measure air pressure is a …'], [['barometer', 'barometer'], ['anemometer', 'anemometer'], ['seismograf', 'seismograph'], ['termometer', 'thermometer']]], [['Warna paling luar pada pelangi adalah …', 'The outermost colour of a rainbow is …'], [['merah', 'red'], ['ungu', 'violet'], ['hijau', 'green'], ['biru', 'blue']]]]
+];
+function weatherRound(i) {
+  const L = S.level;
+  if (i === 0) { const n = L === 0 ? 3 : L === 1 ? 4 : 5; const steps = (n === 3 ? [CYCLE[0][0], CYCLE[0][2], CYCLE[0][3]] : CYCLE[0].slice(0, n)).map(nm); let words; do words = shuffle(steps.map((t, k) => ({ t, k }))); while (words.map((w) => w.t).join(' ') === steps.join(' ')); return { q: X('Susun urutan perjalanan air di alam, dari yang pertama.', 'Put the journey of water in nature in order, starting from the first step.'), words, order: steps, sep: '→', hint: X('Semua berawal dari panas matahari.', 'It all starts with the warmth of the sun.'), exp: steps.join(' → ') }; }
+  const [q, opts] = pick(WX[Math.min(3, L)]); const right = nm(opts[0]); const o = shuffle(opts.map(nm));
+  return { q: nm(q), opts: o, a: o.indexOf(right), hint: X('Ingat pelajaran IPAS tentang cuaca.', 'Remember your science lessons about weather.'), exp: X(`Jawabannya: ${right}.`, `Answer: ${right}.`) };
+}
+function talkCumulus() { const A = ['Profesor Cumulus', X('Ahli cuaca', 'Weather expert'), '#4fa3ff']; talk([P_(...A, X('Mesin cuacaku lupa cara membuat hujan dan pelangi! Bantu aku menyusun perjalanan air dan menjawab soal cuaca.', 'My weather machine forgot how to make rain and rainbows! Help me order the journey of water and answer some weather questions.'))], [{ label: X('Nyalakan stasiun', 'Start the station'), fn: () => keypadPuzzle({ title: X('Stasiun Cuaca', 'Weather Station'), rounds: [weatherRound(0), weatherRound(1), weatherRound(2)], whoHtml: who(...A), winTitle: X('Cuaca kembali normal!', 'The weather is back to normal!'), winText: X('Hujan lembut turun, lalu pelangi muncul.', 'A gentle rain falls, then a rainbow appears.'), onWin: (sv) => setStars('s_weather', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+// Rasi Bintang: skip counting, multiples, LCM and GCF
+const starVis = (seq, k) => `<div class="display" style="background:#2b2d5a;color:#ffe58f;font-size:22px;white-space:normal">${seq.map((x, j) => (j === k ? '✦ ?' : `★ ${x}`)).join('   ')}</div>`;
+function starRound(i) {
+  const L = S.level;
+  const chain = (step, start) => { const seq = Array.from({ length: 5 }, (_, j) => start + j * step); const k = R(1, 4); return { q: X(`Bintang menyala melompat ${step}-${step}. Angka berapa di bintang yang hilang?`, `The stars light up counting by ${step}s. Which number is on the missing star?`), a: seq[k], hint: X(`Tambahkan ${step} setiap langkah.`, `Add ${step} each step.`), exp: seq.join(', '), visual: starVis(seq, k) }; };
+  if (L === 0) return chain([2, 5, 10][i], [2, 5, 10][i] * R(0, 3));
+  if (L === 1) {
+    if (i === 0) { const k = R(3, 9), n = R(3, 8); return { q: X(`Bintang menyala di setiap kelipatan ${k}. Berapa angka bintang menyala yang ke-${n}?`, `A star lights up at every multiple of ${k}. What is the number of the ${n}th lit star?`), a: k * n, hint: X(`Kelipatan ke-${n} dari ${k} sama dengan ${n} × ${k}.`, `The ${n}th multiple of ${k} is ${n} × ${k}.`), exp: `${n} × ${k} = ${k * n}` }; }
+    if (i === 1) { const a = R(3, 9), b = R(3, 9); return { q: X(`Ada ${a} rasi bintang. Setiap rasi punya ${b} bintang. Berapa bintang semuanya?`, `There are ${a} star pictures with ${b} stars each. How many stars in all?`), a: a * b, hint: X('Kalikan banyak rasi dengan bintang di setiap rasi.', 'Multiply the pictures by the stars in each.'), exp: `${a} × ${b} = ${a * b}` }; }
+    return chain(pick([25, 50, 100]), 0);
+  }
+  if (L === 2) {
+    if (i === 0) { const [a, b] = pick([[2, 3], [3, 4], [4, 6], [2, 5], [6, 8], [3, 5], [4, 5]]); return { q: X(`Bintang A berkedip setiap ${a} detik, bintang B setiap ${b} detik. Keduanya baru berkedip bersama. Setelah berapa detik mereka berkedip bersama lagi?`, `Star A twinkles every ${a} seconds, star B every ${b}. They just twinkled together. After how many seconds do they twinkle together again?`), a: lcm(a, b), hint: X('Cari KPK kedua bilangan.', 'Find the lowest common multiple.'), exp: X(`KPK ${a} dan ${b} = ${lcm(a, b)}`, `LCM of ${a} and ${b} = ${lcm(a, b)}`) }; }
+    if (i === 1) { const [a, b] = pick([[12, 18], [16, 24], [20, 30], [15, 25], [18, 27], [14, 21]]); return { q: X(`Ada ${a} bintang emas dan ${b} bintang perak. Semua dibagi ke kantong yang isinya sama. Paling banyak berapa kantong?`, `There are ${a} gold stars and ${b} silver stars, shared into bags that are all the same. What is the most bags possible?`), a: gcd(a, b), hint: X('Cari FPB kedua bilangan.', 'Find the greatest common factor.'), exp: X(`FPB ${a} dan ${b} = ${gcd(a, b)}`, `GCF of ${a} and ${b} = ${gcd(a, b)}`) }; }
+    return chain(R(6, 12), R(1, 9));
+  }
+  if (i === 0) { const [a, b, c] = pick([[2, 3, 4], [2, 3, 5], [3, 4, 6], [2, 5, 6], [4, 5, 10], [3, 5, 6]]); const l = lcm(lcm(a, b), c); return { q: X(`Tiga mercusuar bintang berkedip setiap ${a}, ${b}, dan ${c} menit. Setelah berapa menit ketiganya berkedip bersama lagi?`, `Three star beacons blink every ${a}, ${b} and ${c} minutes. After how many minutes do all three blink together again?`), a: l, hint: X('Cari KPK ketiga bilangan.', 'Find the LCM of all three numbers.'), exp: X(`KPK = ${l}`, `LCM = ${l}`) }; }
+  if (i === 1) { const [a, b] = pick([[36, 48], [42, 56], [48, 72], [45, 60], [54, 72], [60, 84]]); return { q: X(`${a} bintang biru dan ${b} bintang kuning disusun dalam barisan yang sama banyak tanpa sisa. Paling banyak berapa bintang di setiap barisan?`, `${a} blue stars and ${b} yellow stars are set in equal rows with none left over. What is the most stars per row?`), a: gcd(a, b), hint: X('Cari FPB kedua bilangan.', 'Find the GCF of both numbers.'), exp: X(`FPB ${a} dan ${b} = ${gcd(a, b)}`, `GCF of ${a} and ${b} = ${gcd(a, b)}`) }; }
+  const n = R(2, 5), seq = Array.from({ length: 5 }, (_, j) => (n + j) * (n + j)); const k = R(1, 4);
+  return { q: X('Bintang-bintang ini mengikuti pola bilangan kuadrat. Angka berapa yang hilang?', 'These stars follow a pattern of square numbers. Which number is missing?'), a: seq[k], hint: X('Bilangan kuadrat: 1×1, 2×2, 3×3, …', 'Square numbers: 1×1, 2×2, 3×3, …'), exp: seq.join(', '), visual: starVis(seq, k) };
+}
+function talkOrin() { const A = ['Penjaga Malam Orin', X('Penjaga rasi bintang', 'Keeper of the star pictures'), '#2b2d5a']; talk([P_(...A, X('Bintang-bintang di papan rasiku menyala mengikuti pola angka. Kabut membuat beberapa bintang padam. Bantu aku menemukan angkanya!', 'The stars on my board light up in number patterns. The fog put some of them out. Help me find the numbers!'))], [{ label: X('Nyalakan bintang', 'Light the stars'), fn: () => keypadPuzzle({ title: X('Rasi Bintang', 'Star Patterns'), rounds: [starRound(0), starRound(1), starRound(2)], whoHtml: who(...A), winTitle: X('Rasi bintang menyala!', 'The star pictures glow!'), winText: X('Langit malam Rainbow Sky indah lagi.', 'The night sky of Rainbow Sky is beautiful again.'), onWin: (sv) => setStars('s_star', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+// Rak Buku Melayang: sort into the right shelf
+const SHELF = [
+  [[['Hewan', 'Animals'], ['Buah', 'Fruit'], ['Kendaraan', 'Vehicles'], ['Warna', 'Colours']], [[['kucing', 'cat'], 0], [['gajah', 'elephant'], 0], [['ikan', 'fish'], 0], [['pisang', 'banana'], 1], [['mangga', 'mango'], 1], [['jeruk', 'orange'], 1], [['sepeda', 'bicycle'], 2], [['kereta', 'train'], 2], [['perahu', 'boat'], 2], [['merah', 'red'], 3], [['kuning', 'yellow'], 3], [['ungu', 'purple'], 3]]],
+  [[['Herbivora (pemakan tumbuhan)', 'Herbivore (eats plants)'], ['Karnivora (pemakan daging)', 'Carnivore (eats meat)'], ['Omnivora (pemakan segala)', 'Omnivore (eats both)']], [[['sapi', 'cow'], 0], [['kambing', 'goat'], 0], [['kelinci', 'rabbit'], 0], [['harimau', 'tiger'], 1], [['singa', 'lion'], 1], [['elang', 'eagle'], 1], [['ayam', 'chicken'], 2], [['beruang', 'bear'], 2], [['tikus', 'mouse'], 2]]],
+  [[['Kata benda', 'Noun'], ['Kata kerja', 'Verb'], ['Kata sifat', 'Adjective']], [[['buku', 'book'], 0], [['awan', 'cloud'], 0], [['jendela', 'window'], 0], [['membaca', 'read'], 1], [['berlari', 'run'], 1], [['menulis', 'write'], 1], [['indah', 'beautiful'], 2], [['tinggi', 'tall'], 2], [['lembut', 'soft'], 2]]],
+  [[['Padat', 'Solid'], ['Cair', 'Liquid'], ['Gas', 'Gas']], [[['batu', 'stone'], 0], [['es batu', 'ice cube'], 0], [['kayu', 'wood'], 0], [['air', 'water'], 1], [['susu', 'milk'], 1], [['minyak', 'oil'], 1], [['uap air', 'water vapour'], 2], [['oksigen', 'oxygen'], 2], [['asap', 'smoke'], 2]]]
+];
+function shelfRound(i) {
+  const L = S.level; const set = SHELF[L === 3 ? [2, 1, 3][i] : L === 2 ? [2, 1, 2][i] : L === 1 ? [0, 1, 1][i] : 0];
+  const [cats, items] = set; const [word, k] = pick(items); const opts = cats.map(nm);
+  return { q: X(`Buku "${nm(word)}" terbang ke rak mana?`, `Which shelf does the book "${nm(word)}" fly to?`), opts, a: k, hint: X('Pikirkan kelompok yang paling cocok.', 'Think about which group fits best.'), exp: X(`${nm(word)} masuk rak ${opts[k]}.`, `${nm(word)} goes on the ${opts[k]} shelf.`) };
+}
+function talkLyra() { const A = ['Pustakawan Lyra', X('Penjaga rak buku', 'Keeper of the shelves'), '#3fbf86']; talk([P_(...A, X('Rak-rak bukuku melayang ke sana kemari dan buku-bukunya tertukar! Bantu aku menaruh setiap buku di rak yang benar.', 'My bookshelves are floating around and the books got mixed up! Help me put each book on the right shelf.'))], [{ label: X('Rapikan rak', 'Tidy the shelves'), fn: () => keypadPuzzle({ title: X('Rak Buku Melayang', 'Floating Shelves'), rounds: [shelfRound(0), shelfRound(1), shelfRound(2)], whoHtml: who(...A), winTitle: X('Rak bukunya rapi!', 'The shelves are tidy!'), winText: X('Buku-buku duduk manis di raknya.', 'The books sit neatly on their shelves.'), onWin: (sv) => setStars('s_shelf', sv) }) }, { label: X('Nanti dulu', 'Later') }]); }
+// Jembatan Balon: balloon maths
+function balloonRound(i) {
+  const L = S.level;
+  if (L === 0) {
+    if (i === 0) { const a = R(2, 9), b = R(1, 9); return { q: X(`Ada ${a} balon merah dan ${b} balon biru. Berapa balon semuanya?`, `There are ${a} red balloons and ${b} blue balloons. How many balloons in all?`), a: a + b, hint: X('Jumlahkan kedua warna.', 'Add both colours.'), exp: `${a} + ${b} = ${a + b}` }; }
+    if (i === 1) { const a = R(8, 18), b = R(1, a - 2); return { q: X(`Kapten punya ${a} balon. ${b} balon terbang lepas. Berapa balon tersisa?`, `The captain has ${a} balloons. ${b} float away. How many are left?`), a: a - b, hint: X('Kurangi balon yang terbang.', 'Take away the ones that flew off.'), exp: `${a} − ${b} = ${a - b}` }; }
+    const n = R(2, 4), k = R(2, 5); return { q: X(`Setiap tali jembatan butuh ${k} balon. Ada ${n} tali. Berapa balon yang dibutuhkan?`, `Each bridge rope needs ${k} balloons. There are ${n} ropes. How many balloons are needed?`), a: n * k, hint: X(`Tambahkan ${k} sebanyak ${n} kali.`, `Add ${k} ${n} times.`), exp: `${Array(n).fill(k).join(' + ')} = ${n * k}` };
+  }
+  if (L === 1) {
+    if (i === 0) { const k = R(3, 9), n = R(3, 9); return { q: X(`Ada ${n} keranjang, masing-masing diangkat ${k} balon. Berapa balon semuanya?`, `There are ${n} baskets, each lifted by ${k} balloons. How many balloons in all?`), a: n * k, hint: X('Kalikan.', 'Multiply.'), exp: `${n} × ${k} = ${n * k}` }; }
+    if (i === 1) { const k = R(3, 9), n = R(3, 9); return { q: X(`${n * k} balon dibagi rata ke ${n} tiang jembatan. Berapa balon di setiap tiang?`, `${n * k} balloons are shared equally across ${n} bridge posts. How many on each post?`), a: k, hint: X('Bagi sama banyak.', 'Share equally.'), exp: `${n * k} : ${n} = ${k}` }; }
+    const a = R(220, 480), b = R(50, 199); return { q: X(`Jembatan butuh ${a} balon. Sudah ada ${b}. Berapa balon lagi yang diperlukan?`, `The bridge needs ${a} balloons. There are ${b} already. How many more are needed?`), a: a - b, hint: X('Kurangi yang sudah ada dari yang dibutuhkan.', 'Subtract what you have from what you need.'), exp: `${a} − ${b} = ${a - b}` };
+  }
+  if (L === 2) {
+    if (i === 0) { const a = R(3, 9), b = R(2, 6), c = R(2, 9); return { q: X(`Kapten membeli ${a} bungkus balon isi ${b}, lalu menemukan ${c} balon lagi. Berapa balon semuanya?`, `The captain buys ${a} packs of ${b} balloons, then finds ${c} more. How many balloons in all?`), a: a * b + c, hint: X('Kalikan dulu, lalu tambahkan.', 'Multiply first, then add.'), exp: `${a} × ${b} + ${c} = ${a * b + c}` }; }
+    if (i === 1) { const sp = R(2, 6), t = R(3, 9); return { q: X(`Balon naik ${sp} meter setiap menit. Berapa meter tingginya setelah ${t} menit?`, `A balloon rises ${sp} metres every minute. How high is it after ${t} minutes?`), a: sp * t, hint: X('Kalikan kecepatan dengan waktu.', 'Multiply speed by time.'), exp: `${sp} × ${t} = ${sp * t}` }; }
+    const p = R(2, 9) * 500, n = R(3, 8); return { q: X(`Satu balon harganya ${rp(p)}. Berapa rupiah untuk ${n} balon? (angkanya saja)`, `One balloon costs ${rp(p)}. How many rupiah for ${n} balloons? (numbers only)`), a: p * n, hint: X('Kalikan harga dengan banyak balon.', 'Multiply the price by the balloons.'), exp: `${n} × ${rp(p)} = ${rp(p * n)}` };
+  }
+  if (i === 0) { const a = R(2, 9), b = R(2, 9), c = R(2, 9); return { q: X(`Hitung tinggi jembatan: ${a} + ${b} × ${c} = ?`, `Work out the bridge height: ${a} + ${b} × ${c} = ?`), a: a + b * c, hint: X('Kerjakan perkalian dulu, baru penjumlahan.', 'Do the multiplication first, then the addition.'), exp: `${b} × ${c} = ${b * c}, ${a} + ${b * c} = ${a + b * c}` }; }
+  if (i === 1) { const tot = pick([40, 60, 80, 120, 200]), pc = pick([10, 20, 25, 50]); return { q: X(`${pc}% dari ${tot} balon berwarna ungu. Berapa balon ungu?`, `${pc}% of ${tot} balloons are purple. How many purple balloons?`), a: tot * pc / 100, hint: X(`${pc}% artinya ${pc} dari setiap 100.`, `${pc}% means ${pc} out of every 100.`), exp: `${pc}% × ${tot} = ${tot * pc / 100}` }; }
+  const a = R(3, 9), b = R(2, 5); return { q: X(`Jembatan punya ${a} bagian. Setiap bagian butuh ${b} × ${b} balon. Berapa balon semuanya?`, `The bridge has ${a} sections. Each needs ${b} × ${b} balloons. How many balloons in all?`), a: a * b * b, hint: X('Hitung balon setiap bagian, lalu kalikan banyak bagian.', 'Work out one section, then multiply by the sections.'), exp: `${a} × ${b * b} = ${a * b * b}` };
+}
+function talkKapas() {
+  const A = ['Kapten Kapas', X('Pilot balon udara', 'Balloon pilot'), '#ff9aa2'];
+  const run = () => keypadPuzzle({ title: X('Jembatan Balon', 'Balloon Bridge'), rounds: [balloonRound(0), balloonRound(1), balloonRound(2)], whoHtml: who(...A), winTitle: X('Jembatan balon terpasang!', 'The balloon bridge is up!'), winText: X('Sekarang kamu bisa menyeberang ke Perpustakaan Awan tanpa melompat.', 'You can now walk across to the Cloud Library without jumping.'), onWin: (sv) => { const first = !F8().path; F8().path = true; setStars('s_path', sv); if (first) FS.raiseNow = true; }, after: () => { if (FS.raiseNow) { FS.raiseNow = false; raiseBalloonBridge(); flash(); toast(X('Jembatan balon turun di atas celah langit!', 'The balloon bridge settles over the sky gap!')); } } });
+  if (F8().path) return talk([P_(...A, X('Jembatan balon sudah terpasang. Main lagi untuk bintang?', 'The balloon bridge is up. Play again for stars?'))], [{ label: X('Main lagi', 'Play again'), fn: run }, { label: X('Tidak', 'No') }]);
+  talk([P_(...A, X('Celah langit ini terlalu lebar untuk dilompati. Bantu aku menghitung balon, dan aku pasang jembatan balon ke Perpustakaan Awan!', 'This sky gap is too wide to jump. Help me count the balloons, and I will set up a balloon bridge to the Cloud Library!'))], [{ label: X('Hitung balon', 'Count balloons'), fn: run }, { label: X('Nanti dulu', 'Later') }]);
+}
+// Gerbang Empat Ilmu: one lock each for maths, Indonesian, science and English
+function talkSkyDoor() {
+  const D = [X('Gerbang Empat Ilmu', 'Four-Knowledge Gate'), X('Pintu Perpustakaan Awan', 'Door of the Cloud Library'), '#a7b4f5'];
+  if (F8().door) return talk([P_(...D, X(`Gerbang sudah terbuka. ${starStr(W8().stars.s_door || 0)}`, `The gate is open. ${starStr(W8().stars.s_door || 0)}`))], (W8().stars.s_door || 0) < 3 ? [{ label: X('Pecahkan lagi', 'Crack it again'), fn: runSkyDoor }, { label: X('Tidak', 'No') }] : null);
+  if (stars8Total() < BOSS_STARS) return talk([P_(...D, X(`Empat kunci di gerbang masih redup. Kumpulkan ${BOSS_STARS} bintang dulu (sekarang ${stars8Total()}).`, `The four locks are still dim. Collect ${BOSS_STARS} stars first (now ${stars8Total()}).`))]);
+  talk([P_(...D, X('Empat kunci menyala: Matematika, Bahasa Indonesia, IPAS, dan Bahasa Inggris. Buka semuanya!', 'The four locks glow: Maths, Indonesian, Science and English. Open them all!'))], [{ label: X('Buka kunci', 'Open the locks'), fn: runSkyDoor }, { label: X('Nanti dulu', 'Later') }]);
+}
+function runSkyDoor() { keypadPuzzle({ title: X('Gerbang Empat Ilmu', 'Four-Knowledge Gate'), rounds: [balloonRound(2), pepatahRound(0), weatherRound(2), spellRound(2)], whoHtml: who(X('Gerbang Empat Ilmu', 'Four-Knowledge Gate'), X('Pintu Perpustakaan Awan', 'Door of the Cloud Library'), '#a7b4f5'), winTitle: X('Gerbang terbuka!', 'The gate opens!'), winText: X('Mega Mendung menunggu di aula Perpustakaan Awan.', 'Mega Mendung waits in the Cloud Library hall.'), onWin: (sv) => { F8().door = true; setStars('s_door', sv); }, after: () => { flash(); toast(X('Gerbang terbuka!', 'Gate opened!')); } }); }
+function talkMendung() {
+  if (stars8Total() < BOSS_STARS) return talk([P_(...MEGA(), X(`Hmmm… kamu baru punya ${stars8Total()} bintang. Aku lupa kenapa aku di sini… Kembali dengan ${BOSS_STARS} bintang.`, `Hmmm… you only have ${stars8Total()} stars. I forgot why I am here… Come back with ${BOSS_STARS} stars.`))]);
+  talk([P_(...MEGA(), X('Siapa kamu? Aku lupa… Semua yang terlupa berkumpul di sini, dan aku makin besar dan makin kelabu!', 'Who are you? I forgot… Everything forgotten gathers here, and I keep getting bigger and greyer!')), P_(...NEBI(), X('Itu sisa kabutku. Ia bukan jahat, hanya penuh hal yang terlupa. Ingatkan dia dengan semua yang sudah kamu pelajari!', 'That is my leftover fog. It is not evil, just full of forgotten things. Remind it with everything you have learned!'))], [{ label: X('Mulai duel', 'Start the duel'), fn: () => startDuel('s_boss') }, { label: X('Nanti dulu', 'Later') }]);
+}
+function rewardHTML8() { return `<div class="fb good"><b>${esc(X('Hadiah pulau rahasia', 'Secret island reward'))}</b>${esc(X('+300 koin · Lencana Legenda Kensei · Lingkaran Pelangi (topi khusus) · Awan Kecil (peliharaan khusus) · Sertifikat Pahlawan Legenda', '+300 coins · Kensei Legend badge · Rainbow Halo (special hat) · Little Cloud (special pet) · Legendary Hero Certificate'))}</div>`; }
+function sumHTML8() { return `<div class="sumgrid"><div><b>${stars8Total()}/39</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.coins}</b>${esc(X('koin', 'coins'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div></div>`; }
+function bossWin8() {
+  sfx('crystal'); refreshWorld(); updateHUD(); flash();
+  talk([
+    P_(...MEGA(), X('Awanku… terasa ringan… Aku mulai ingat warna-warna…', 'My cloud… feels light… I am starting to remember colours…')),
+    P_(...NEBI(), X('Sekarang! Nyalakan Cahaya Pelangi dengan semua yang sudah kamu pelajari.', 'Now! Light the Rainbow Glow with everything you have learned.'))
+  ], [{ label: X('Nyalakan pelangi', 'Light the rainbow'), fn: () => runQuiz({ title: X('Cahaya Pelangi', 'Rainbow Glow'), kind: 'any', n: 5, pass: 0, whoHtml: who(...NEBI()), onWin: () => {}, after: ending8 }) }, { label: X('Nanti saja', 'Maybe later'), fn: ending8 }]);
+}
+function ending8() {
+  FS.fire.forEach((g, i) => { g.visible = true; setTimeout(() => { g.visible = false; }, 9000 + i * 300); }); flash();
+  talk([
+    P_('Mega', X('Awan yang sudah ingat', 'The cloud that remembers'), '#4fa3ff', X('Aku cuma kumpulan hal-hal yang terlupa… Kalau kalian belajar lagi, aku tidak perlu jadi kelabu. Sekarang aku bisa menurunkan hujan pelangi!', 'I was only a heap of forgotten things… If you all keep learning, I never need to turn grey. Now I can make rainbow rain!')),
+    P_(...NEBI(), X('Lihat! Buku-buku terbang pulang ke Perpustakaan Awan. Terima kasih, sahabatku.', 'Look! The books are flying home to the Cloud Library. Thank you, my friend.')),
+    P_(...KING(), X(`Hari ini kita rayakan Festival Pelangi! ${S.name}, kamu resmi menjadi Pahlawan Legenda Kensei.`, `Today we celebrate the Rainbow Festival! ${S.name}, you are now officially a Kensei Legend Hero.`), sumHTML8() + rewardHTML8())
+  ], [{ label: X('Lihat sertifikat', 'See certificate'), fn: openCert }, { label: X('Pakai Lingkaran Pelangi', 'Wear the Rainbow Halo'), fn: () => { S.hat = 'rainbow'; save(); makePlayer(); toast(X('Lingkaran Pelangi terpasang!', 'Rainbow Halo on!')); } }, { label: X('Nanti saja', 'Maybe later') }]);
+}
+function talkMega() { talk([P_('Mega', X('Awan yang sudah ingat', 'The cloud that remembers'), '#4fa3ff', pick([X('Hari ini aku belajar membaca peta awan. Seru!', 'Today I learned to read cloud maps. Fun!'), X('Kalau kamu lupa sesuatu, belajar lagi saja. Aku juga begitu.', 'If you forget something, just learn it again. I do too.'), X('Mau lihat hujan pelangi? Lihat ke atas!', 'Want to see rainbow rain? Look up!')]))], [{ label: X('Lihat sertifikat', 'See certificate'), fn: openCert }, { label: X('Tutup', 'Close') }]); }
+// Legendary Hero certificate, drawn on a canvas so it can be saved as a picture
+function certCanvas() {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 850; const g = c.getContext && c.getContext('2d'); if (!g) return null;
+  const gr = g.createLinearGradient(0, 0, 0, 850); gr.addColorStop(0, '#f3eeff'); gr.addColorStop(1, '#ffeef4'); g.fillStyle = gr; g.fillRect(0, 0, 1200, 850);
+  g.lineWidth = 18; g.strokeStyle = '#7b4fd6'; g.strokeRect(24, 24, 1152, 802); g.lineWidth = 4; g.strokeStyle = '#c9a7f5'; g.strokeRect(50, 50, 1100, 750);
+  RBH.forEach((col, i) => { g.beginPath(); g.lineWidth = 16; g.strokeStyle = col; g.arc(600, 330, 250 - i * 16, Math.PI, 0); g.stroke(); });
+  g.textAlign = 'center'; g.fillStyle = '#46307a'; g.font = '900 30px system-ui, sans-serif'; g.fillText('KENSEI ADVENTURE', 600, 120);
+  g.font = '900 58px system-ui, sans-serif'; g.fillText(X('Sertifikat Pahlawan Legenda', 'Legendary Hero Certificate'), 600, 400);
+  g.font = '500 28px system-ui, sans-serif'; g.fillStyle = '#5d5a7a'; g.fillText(X('Diberikan kepada', 'Presented to'), 600, 460);
+  g.font = '900 72px system-ui, sans-serif'; g.fillStyle = '#7b4fd6'; g.fillText(S.name || X('Petualang', 'Adventurer'), 600, 545);
+  g.font = '500 28px system-ui, sans-serif'; g.fillStyle = '#46307a';
+  g.fillText(X('karena memulihkan 7 kristal dan menyelamatkan Rainbow Sky', 'for restoring all 7 crystals and saving Rainbow Sky'), 600, 600);
+  const tot = starsTotal() + stars2Total() + stars3Total() + stars4Total() + stars5Total() + stars6Total() + stars7Total() + stars8Total();
+  g.font = '700 30px system-ui, sans-serif'; g.fillText(`★ ${tot}   ·   ${X('Kristal', 'Crystals')} ${S.crystals}/7   ·   Level ${levelOf(S.xp)}`, 600, 670);
+  const d = new Date(); g.font = '500 24px system-ui, sans-serif'; g.fillStyle = '#5d5a7a'; g.fillText(d.toLocaleDateString(DB.lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), 600, 740);
+  g.font = '700 22px system-ui, sans-serif'; g.fillStyle = '#7b4fd6'; g.fillText('Raja Kensei  ·  Nebi  ·  Mega', 600, 780);
+  return c;
+}
+function openCert() {
+  let url = ''; try { const c = certCanvas(); if (c) url = c.toDataURL('image/png'); } catch (e) { url = ''; }
+  openSheet({
+    x: 'close',
+    render() {
+      const img = url ? `<img src="${url}" alt="${esc(X('Sertifikat Pahlawan Legenda', 'Legendary Hero Certificate'))}" style="width:100%;border-radius:14px;display:block;margin:8px 0">` : `<div class="fb good"><b>${esc(X('Sertifikat Pahlawan Legenda', 'Legendary Hero Certificate'))}</b>${esc(S.name)} · ${esc(X('7 kristal · Rainbow Sky diselamatkan', '7 crystals · Rainbow Sky saved'))}</div>`;
+      return `${who('Nebi', X('Sahabat dari kabut', 'Friend from the fog'), '#b6a0ff')}${img}${url ? `<button class="primary" data-a="save">${esc(X('Simpan gambar', 'Save picture'))}</button><p class="note">${esc(X('Kalau tombol tidak menyimpan, tekan lama gambarnya lalu pilih Simpan.', 'If the button does not save, press and hold the picture, then choose Save.'))}</p>` : ''}<button class="secondary" data-a="close">${esc(X('Tutup', 'Close'))}</button>`;
+    },
+    on(a) {
+      if (a === 'close') return closeSheet();
+      if (a === 'save' && url) { const l = document.createElement('a'); l.href = url; l.download = `Sertifikat-Kensei-${String(S.name || 'Pahlawan').replace(/[^\w-]+/g, '')}.png`; document.body.appendChild(l); l.click(); l.remove(); toast(X('Sertifikat disimpan!', 'Certificate saved!')); }
+    }
+  });
+}
 
 /* ================= map & guide ================= */
 let guide = null, arrow = null;
 const DOOR_OF = { school: 'schoolIn', m3: 'caveIn', x2: 'caveIn' };
 const inSchool = (x, z) => IN(x) && z < 20, inCave = (x, z) => IN(x) && z >= 20;
 function mapPos(t) { if (IN(t.x)) { const d = doors.find((o) => o.id === (inSchool(t.x, t.z) ? 'schoolIn' : 'caveIn')); return { x: d.x, z: d.z }; } return { x: t.x, z: t.z }; }
-function stageStars(t) { return ((t.w === 7 ? S.w7 : t.w === 6 ? S.w6 : t.w === 5 ? S.w5 : t.w === 4 ? S.w4 : t.w === 3 ? S.w3 : t.w === 2 ? S.w2 : S.w).stars[t.id]) || 0; }
+function stageStars(t) { return ((t.w === 8 ? S.w8 : t.w === 7 ? S.w7 : t.w === 6 ? S.w6 : t.w === 5 ? S.w5 : t.w === 4 ? S.w4 : t.w === 3 ? S.w3 : t.w === 2 ? S.w2 : S.w).stars[t.id]) || 0; }
 function stageName(t) { return t.label().split(' · ')[0]; }
-function stageDone(t) { if (['m1', 'm2', 'm3'].includes(t.id)) return !!F().monsters[t.id]; if (['p_m1', 'p_m2', 'p_m3'].includes(t.id)) return !!F2().monsters[t.id]; if (t.id === 'bridge') return F().bridge; if (t.id === 'path') return F().path; if (t.id === 'code') return F().code; if (t.id === 'p_sail') return F2().sail; if (t.id === 'p_code') return F2().code; if (['c_m1', 'c_m2', 'c_m3'].includes(t.id)) return !!F3().monsters[t.id]; if (t.id === 'c_door') return F3().door; if (t.id === 'c_path') return F3().path; if (['f_m1', 'f_m2', 'f_m3'].includes(t.id)) return !!F4().monsters[t.id]; if (t.id === 'f_code') return F4().door; if (t.id === 'f_path') return F4().path; if (['r_m1', 'r_m2', 'r_m3'].includes(t.id)) return !!F5().monsters[t.id]; if (t.id === 'r_code') return F5().door; if (t.id === 'r_path') return F5().path; if (['n_m1', 'n_m2', 'n_m3'].includes(t.id)) return !!F6().monsters[t.id]; if (t.id === 'n_door') return F6().door; if (t.id === 'n_path') return F6().path; if (['k_m1', 'k_m2', 'k_m3'].includes(t.id)) return !!F7().monsters[t.id]; if (t.id === 'k_door') return F7().door; if (t.id === 'k_path') return F7().path; return stageStars(t) > 0; }
+function stageDone(t) { if (['m1', 'm2', 'm3'].includes(t.id)) return !!F().monsters[t.id]; if (['p_m1', 'p_m2', 'p_m3'].includes(t.id)) return !!F2().monsters[t.id]; if (t.id === 'bridge') return F().bridge; if (t.id === 'path') return F().path; if (t.id === 'code') return F().code; if (t.id === 'p_sail') return F2().sail; if (t.id === 'p_code') return F2().code; if (['c_m1', 'c_m2', 'c_m3'].includes(t.id)) return !!F3().monsters[t.id]; if (t.id === 'c_door') return F3().door; if (t.id === 'c_path') return F3().path; if (['f_m1', 'f_m2', 'f_m3'].includes(t.id)) return !!F4().monsters[t.id]; if (t.id === 'f_code') return F4().door; if (t.id === 'f_path') return F4().path; if (['r_m1', 'r_m2', 'r_m3'].includes(t.id)) return !!F5().monsters[t.id]; if (t.id === 'r_code') return F5().door; if (t.id === 'r_path') return F5().path; if (['n_m1', 'n_m2', 'n_m3'].includes(t.id)) return !!F6().monsters[t.id]; if (t.id === 'n_door') return F6().door; if (t.id === 'n_path') return F6().path; if (['k_m1', 'k_m2', 'k_m3'].includes(t.id)) return !!F7().monsters[t.id]; if (t.id === 'k_door') return F7().door; if (t.id === 'k_path') return F7().path; if (['s_m1', 's_m2', 's_m3'].includes(t.id)) return !!F8().monsters[t.id]; if (t.id === 's_door') return F8().door; if (t.id === 's_path') return F8().path; return stageStars(t) > 0; }
 function guidePoint() {
   const tg = guide || (nextReady() ? shipTarget() : null);
   if (!tg) return null;
@@ -2828,21 +3219,21 @@ function guidePoint() {
   return tg;
 }
 /* ship / north gate wayfinding (v0.7.5) */
-const SHIP_ID = { 1: 'gate', 2: 'p_ship', 3: 'c_ship', 4: 'f_ship', 5: 'r_ship', 6: 'n_ship', 7: 'k_ship' };
-const NEXT_ISLE = { 1: 'Pirate Bay', 2: 'Crystal Cavern', 3: 'Frozen Peaks', 4: 'Ancient Ruins', 5: 'Future City', 6: 'Royal Kingdom' };
+const SHIP_ID = { 1: 'gate', 2: 'p_ship', 3: 'c_ship', 4: 'f_ship', 5: 'r_ship', 6: 'n_ship', 7: 'k_ship', 8: 's_ship' };
+const NEXT_ISLE = { 1: 'Pirate Bay', 2: 'Crystal Cavern', 3: 'Frozen Peaks', 4: 'Ancient Ruins', 5: 'Future City', 6: 'Royal Kingdom', 7: 'Rainbow Sky' };
 const shipTarget = (w = WORLD()) => targets.find((t) => t.id === SHIP_ID[w]);
 const shipOpen = (w = WORLD()) => w !== 1 || !!F().boss;
 const shipWhere = (w = WORLD()) => w === 1 ? X('gerbang utara, di belakang pohon purba', 'north gate, behind the ancient tree') : X('dermaga selatan', 'south dock');
-function nextReady(w = WORLD()) { return w === 1 ? !!F().boss && !F2().intro : w === 2 ? !!F2().boss && !F3().intro : w === 3 ? !!F3().boss && !F4().intro : w === 4 ? !!F4().boss && !F5().intro : w === 5 ? !!F5().boss && !F6().intro : w === 6 ? !!F6().boss && !F7().intro : false; }
+function nextReady(w = WORLD()) { return w === 1 ? !!F().boss && !F2().intro : w === 2 ? !!F2().boss && !F3().intro : w === 3 ? !!F3().boss && !F4().intro : w === 4 ? !!F4().boss && !F5().intro : w === 5 ? !!F5().boss && !F6().intro : w === 6 ? !!F6().boss && !F7().intro : w === 7 ? !!F7().boss && !F8().intro : false; }
 function shipObjective() {
   const w = WORLD(), g = guidePoint(), d = g ? Math.round(Math.hypot(g.x - P.x, g.z - P.z)) : 0, nx = NEXT_ISLE[w];
-  const head = [X('Kristal Alam kembali!', 'Nature Crystal restored!'), X('Kristal Arah kembali!', 'Compass Crystal restored!'), X('Kristal Logika kembali!', 'Logic Crystal restored!'), X('Kristal Ukur kembali!', 'Measure Crystal restored!'), X('Kristal Sejarah kembali!', 'History Crystal restored!'), X('Kristal Sains kembali!', 'Science Crystal restored!')][w - 1];
+  const head = [X('Kristal Alam kembali!', 'Nature Crystal restored!'), X('Kristal Arah kembali!', 'Compass Crystal restored!'), X('Kristal Logika kembali!', 'Logic Crystal restored!'), X('Kristal Ukur kembali!', 'Measure Crystal restored!'), X('Kristal Sejarah kembali!', 'History Crystal restored!'), X('Kristal Sains kembali!', 'Science Crystal restored!'), X('Ketujuh kristal kembali!', 'All seven crystals restored!')][w - 1];
   const viaDoor = g && g !== shipTarget();
   return [head, viaDoor ? X(`Keluar lewat pintu dulu, lalu ke kapal · ${d} m`, `Go out through the door first, then to the ship · ${d} m`) : (w === 1 ? X(`Ikuti panah emas ke gerbang utara: kapal ke ${nx} · ${d} m`, `Follow the golden arrow to the north gate: ship to ${nx} · ${d} m`) : X(`Ikuti panah emas ke dermaga: kapal ke ${nx} · ${d} m`, `Follow the golden arrow to the dock: ship to ${nx} · ${d} m`))];
 }
 const beacons = [];
 function makeBeacons() {
-  for (const w of [1, 2, 3, 4, 5, 6, 7]) {
+  for (const w of [1, 2, 3, 4, 5, 6, 7, 8]) {
     const t = shipTarget(w); if (!t) continue;
     const top = w === 1 ? 12.5 : 10.5, bx = t.x, bz = w === 1 ? -31.5 : t.z + 2;
     const g = grp(bx, 0, bz);
@@ -2905,16 +3296,18 @@ function openMap() {
     4: { x0: -32, x1: 32, z0: FZ - 36, z1: FZ + 34, name: 'Frozen Peaks' },
     5: { x0: -32, x1: 32, z0: RZ - 36, z1: RZ + 34, name: 'Ancient Ruins' },
     6: { x0: -32, x1: 32, z0: NZ - 36, z1: NZ + 34, name: 'Future City' },
-    7: { x0: -32, x1: 32, z0: KZ - 36, z1: KZ + 34, name: 'Royal Kingdom' }
+    7: { x0: -32, x1: 32, z0: KZ - 36, z1: KZ + 34, name: 'Royal Kingdom' },
+    8: { x0: -32, x1: 32, z0: SZ - 36, z1: SZ + 34, name: 'Rainbow Sky' }
   };
-  const ISLES = [['Emerald Forest', '#8fd27f', '#5fa85e'], ['Pirate Bay', '#f3dfa2', '#d9bf7a'], ['Crystal Cavern', '#b2a6d1', '#8c7fb8'], ['Frozen Peaks', '#eef6fb', '#b9d3e6'], ['Ancient Ruins', '#e6c47e', '#c9a35a'], ['Future City', '#9fb6d8', '#7a93bd'], ['Royal Kingdom', '#d9c8ff', '#b3a0e6']];
-  const unlocked = (i) => i === 0 || (i === 1 && F().boss) || (i === 2 && F2().boss) || (i === 3 && F3().boss) || (i === 4 && F4().boss) || (i === 5 && F5().boss) || (i === 6 && F6().boss);
-  const worldStars = (i) => [starsTotal(), stars2Total(), stars3Total(), stars4Total(), stars5Total(), stars6Total(), stars7Total()][i] || 0;
-  const bossOf = (v) => ({ 1: ['boss', F().boss, starsTotal()], 2: ['p_boss', F2().boss, stars2Total()], 3: ['c_boss', F3().boss, stars3Total()], 4: ['f_boss', F4().boss, stars4Total()], 5: ['r_boss', F5().boss, stars5Total()], 6: ['n_boss', F6().boss, stars6Total()], 7: ['k_boss', F7().boss, stars7Total()] }[v]);
+  const ISLES = [['Emerald Forest', '#8fd27f', '#5fa85e'], ['Pirate Bay', '#f3dfa2', '#d9bf7a'], ['Crystal Cavern', '#b2a6d1', '#8c7fb8'], ['Frozen Peaks', '#eef6fb', '#b9d3e6'], ['Ancient Ruins', '#e6c47e', '#c9a35a'], ['Future City', '#9fb6d8', '#7a93bd'], ['Royal Kingdom', '#d9c8ff', '#b3a0e6'], ['Rainbow Sky', '#f6f1ff', '#c9a7f5']];
+  const unlocked = (i) => i === 0 || (i === 1 && F().boss) || (i === 2 && F2().boss) || (i === 3 && F3().boss) || (i === 4 && F4().boss) || (i === 5 && F5().boss) || (i === 6 && F6().boss) || (i === 7 && F7().boss);
+  const worldStars = (i) => [starsTotal(), stars2Total(), stars3Total(), stars4Total(), stars5Total(), stars6Total(), stars7Total(), stars8Total()][i] || 0;
+  const bossOf = (v) => ({ 1: ['boss', F().boss, starsTotal()], 2: ['p_boss', F2().boss, stars2Total()], 3: ['c_boss', F3().boss, stars3Total()], 4: ['f_boss', F4().boss, stars4Total()], 5: ['r_boss', F5().boss, stars5Total()], 6: ['n_boss', F6().boss, stars6Total()], 7: ['k_boss', F7().boss, stars7Total()], 8: ['s_boss', F8().boss, stars8Total()] }[v]);
   // ---------- atlas drawing kit ----------
   const DEFS = `<defs><linearGradient id="kSea" x2="0" y2="1"><stop stop-color="#a5e2e8"/><stop offset="1" stop-color="#4faacb"/></linearGradient><linearGradient id="kNight" x2="0" y2="1"><stop stop-color="#5b5590"/><stop offset="1" stop-color="#26224a"/></linearGradient>
     <linearGradient id="kGrass" x2="0" y2="1"><stop stop-color="#b6df86"/><stop offset="1" stop-color="#76b66a"/></linearGradient><linearGradient id="kSand" x2="0" y2="1"><stop stop-color="#f7e6b5"/><stop offset="1" stop-color="#e2c27e"/></linearGradient>
     <linearGradient id="kStone" x2="0" y2="1"><stop stop-color="#8a83a8"/><stop offset="1" stop-color="#5f5884"/></linearGradient><linearGradient id="kSnow" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d3e6f2"/></linearGradient>
+    <linearGradient id="kSky" x2="0" y2="1"><stop stop-color="#d9ecff"/><stop offset="1" stop-color="#f1e6ff"/></linearGradient>
     <filter id="kSh"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#24576a" flood-opacity=".25"/></filter></defs>`;
   const waves = (light = '#fff') => { let a = ''; for (let i = 0; i < 30; i++) { const x = (i * 97) % 610 + 6, y = (i * 73) % 610 + 10; a += `<path d="M${x} ${y}q9 -5 18 0t18 0" fill="none" stroke="${light}" opacity=".26" stroke-width="3" stroke-linecap="round"/>`; } return a; };
   const tx = (x, y, s, size = 14, color = '#254d4b', w = 800) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="${w}" fill="${color}">${s}</text>`;
@@ -2935,9 +3328,9 @@ function openMap() {
         <div class="atlastabs"><button class="${!isW ? 'on' : ''}" data-a="tab" data-v="island">🏝 ${esc(X('Pulau', 'Island'))}</button><button class="${isW ? 'on' : ''}" data-a="tab" data-v="world">🌍 ${esc(X('Dunia', 'World'))}</button></div>
         <div class="atlasprog">${esc(isW ? X(`Kristal ${S.crystals}/7 · Petualangan ${pct}%`, `Crystals ${S.crystals}/7 · Adventure ${pct}%`) : `${CFG[view].name} · ★ ${worldStars(view - 1)}/39`)}</div>`;
       if (isW) {
-        const pos = [[110, 470], [255, 540], [400, 470], [520, 330], [420, 175], [240, 140], [150, 290]];
+        const pos = [[110, 470], [255, 540], [400, 470], [520, 330], [420, 175], [240, 140], [150, 290], [330, 318]];
         let svg = `<rect width="640" height="640" fill="url(#kSea)"/>${waves()}`;
-        svg += `<path d="M${pos.map((p) => p.join(' ')).join(' L')}" fill="none" stroke="#fff9dc" stroke-width="7" stroke-dasharray="3 16" stroke-linecap="round"/>`;
+        svg += `<path d="M${pos.slice(0, 7).map((p) => p.join(' ')).join(' L')}" fill="none" stroke="#fff9dc" stroke-width="7" stroke-dasharray="3 16" stroke-linecap="round"/>`;
         const icon = (i, x, y) => [
           () => tree(x - 22, y + 4, 0.7) + tree(x + 4, y - 2, 0.85) + house(x + 30, y + 8, '#ce805c', 0.45),
           () => palm(x - 26, y + 6, 0.8) + `<g transform="translate(${x + 14} ${y + 4})"><path d="M-26 0H26L18 14H-18Z" fill="#8a5a34"/><path d="M0 -40V0" stroke="#5a3a24" stroke-width="4"/><path d="M2 -38L24 -10H2Z" fill="#fff"/><path d="M-2 -34L-20 -10H-2Z" fill="#f1e6c8"/></g>`,
@@ -2945,10 +3338,13 @@ function openMap() {
           () => mtn(x - 10, y + 8, '#a9c6dc', 0.6, '#ffffff') + volcano(x + 30, y + 10, 0.42),
           () => `<g transform="translate(${x} ${y + 8})"><path d="M-44 10L-22 -26L0 10Z" fill="#e2b866"/><path d="M-22 -26L0 10L-14 10Z" fill="#000" opacity=".15"/><path d="M-4 10L22 -34L48 10Z" fill="#d8aa52"/><path d="M22 -34L48 10L30 10Z" fill="#000" opacity=".15"/></g>`,
           () => `<g transform="translate(${x} ${y + 10})">${[[-34, 26, '#7a93bd'], [-14, 44, '#5d77a6'], [8, 34, '#8fa9d6'], [28, 20, '#6b86b8']].map(([dx, h, c]) => `<rect x="${dx}" y="${-h}" width="17" height="${h}" fill="${c}"/><rect x="${dx + 4}" y="${-h + 6}" width="9" height="3" fill="#cfe9ff"/>`).join('')}</g>`,
-          () => `<g transform="translate(${x} ${y + 10})"><rect x="-30" y="-26" width="60" height="26" fill="#efe8ff"/><rect x="-40" y="-40" width="16" height="40" fill="#d9c8ff"/><rect x="24" y="-40" width="16" height="40" fill="#d9c8ff"/><path d="M-44 -40L-32 -56L-20 -40Z M20 -40L32 -56L44 -40Z" fill="#8a6ad8"/><rect x="-7" y="-14" width="14" height="14" rx="7" fill="#8a6a4a"/><path d="M-10 -26L0 -40L10 -26" fill="#ffd36b"/></g>`
+          () => `<g transform="translate(${x} ${y + 10})"><rect x="-30" y="-26" width="60" height="26" fill="#efe8ff"/><rect x="-40" y="-40" width="16" height="40" fill="#d9c8ff"/><rect x="24" y="-40" width="16" height="40" fill="#d9c8ff"/><path d="M-44 -40L-32 -56L-20 -40Z M20 -40L32 -56L44 -40Z" fill="#8a6ad8"/><rect x="-7" y="-14" width="14" height="14" rx="7" fill="#8a6a4a"/><path d="M-10 -26L0 -40L10 -26" fill="#ffd36b"/></g>`,
+          () => `<g transform="translate(${x} ${y + 6})"><path d="M-40 4Q-44 -14 -24 -14Q-20 -30 0 -26Q18 -34 28 -16Q46 -14 40 4Z" fill="#ffffff" stroke="#d9c8ff" stroke-width="3"/>${['#ff9aa2', '#ffc48c', '#ffe58f', '#a8e6b0', '#9fd3ff', '#a7b4f5', '#c9a7f5'].map((c2, k) => `<path d="M${-34 + k * 3} -6A${34 - k * 3} ${34 - k * 3} 0 0 1 ${34 - k * 3} -6" fill="none" stroke="${c2}" stroke-width="3"/>`).join('')}<rect x="-8" y="-12" width="16" height="14" rx="3" fill="#a7b4f5"/></g>`
         ][i]();
+        if (unlocked(7)) pos.slice(0, 7).forEach(([x2, y2], k) => { svg += `<path d="M${x2} ${y2}Q${(x2 + 330) / 2} ${Math.min(y2, 318) - 60} 330 318" fill="none" stroke="${['#ff9aa2', '#ffc48c', '#ffe58f', '#a8e6b0', '#9fd3ff', '#a7b4f5', '#c9a7f5'][k]}" stroke-width="5" opacity=".75" stroke-linecap="round"/>`; });
         svg += ISLES.map(([n, c, edge], i) => {
           const [x, y] = pos[i], on = unlocked(i), here = WORLD() === i + 1;
+          if (i === 7 && !on) return `<g data-a="isle" data-v="7" style="cursor:pointer" opacity=".8"><path d="M${x - 46} ${y + 10}Q${x - 52} ${y - 14} ${x - 26} ${y - 16}Q${x - 18} ${y - 38} ${x + 4} ${y - 32}Q${x + 26} ${y - 42} ${x + 36} ${y - 18}Q${x + 56} ${y - 14} ${x + 48} ${y + 10}Z" fill="#f4f6fb" stroke="#c9d2dc" stroke-width="4"/>${tx(x, y, '?', 30, '#8a93a8', 900)}<g transform="translate(${x} ${y + 44})"><rect x="-58" y="-14" width="116" height="36" rx="12" fill="#ffffff" opacity=".8"/>${tx(0, 0, '8. ???', 12.5, '#254d4b', 900)}${tx(0, 15, `🔒 ${esc(X('7 kristal', '7 crystals'))}`, 11, '#5d7385')}</g></g>`;
           const blob = `M${x - 70} ${y}Q${x - 72} ${y - 44} ${x - 20} ${y - 46}Q${x + 30} ${y - 54} ${x + 64} ${y - 26}Q${x + 82} ${y + 4} ${x + 52} ${y + 30}Q${x} ${y + 46} ${x - 44} ${y + 32}Q${x - 70} ${y + 24} ${x - 70} ${y}Z`;
           const card = `<g transform="translate(${x} ${y + 62})"><rect x="-70" y="-16" width="140" height="40" rx="12" fill="${here ? '#174b53' : '#ffffff'}" opacity="${on ? 0.95 : 0.8}" filter="url(#kSh)"/>${tx(0, 0, `${i + 1}. ${esc(n)}`, 12.5, here ? '#ffffff' : '#254d4b', 900)}${tx(0, 16, on ? esc(`★ ${worldStars(i)}/39${here ? X(' · Kamu di sini', ' · You are here') : ''}`) : `🔒 ${esc(X('Terkunci', 'Locked'))}`, 11, here ? '#ffd36b' : '#5d7385')}</g>`;
           return `<g data-a="isle" data-v="${i}" style="cursor:pointer" opacity="${on ? 1 : 0.62}"><path d="${blob}" fill="#b28d62" transform="translate(0 10)"/><path d="${blob}" fill="${on ? c : '#c9d2dc'}" stroke="${here ? '#ffd36b' : on ? edge : '#aab4bf'}" stroke-width="${here ? 8 : 5}"/>${on ? icon(i, x, y) : tx(x, y + 10, '🔒', 30)}${S.crystals > i ? crystalIc(x + 58, y - 40, 0.9) : ''}${here ? `<g transform="translate(${x - 58} ${y - 44})"><circle r="15" fill="#fff"/><path d="M0 -10L8 8L0 3L-8 8Z" fill="#e74e80"/></g>` : ''}${card}</g>`;
@@ -2961,7 +3357,7 @@ function openMap() {
       const R2 = (x0, z0, x1, z1, r = 40) => rr(sx(x0), sy(z0), sx(x1), sy(z1), r);
       const band = (x0, z0, x1, z1, fill, extra = '') => `<rect x="${sx(x0).toFixed(1)}" y="${sy(z0).toFixed(1)}" width="${((x1 - x0) * SC).toFixed(1)}" height="${((z1 - z0) * SC).toFixed(1)}" fill="${fill}" ${extra}/>`;
       const dark = view === 3;
-      let svg = `<rect width="640" height="640" fill="url(#${dark ? 'kNight' : 'kSea'})"/>${waves(dark ? '#b8b0ff' : '#fff')}`;
+      let svg = `<rect width="640" height="640" fill="url(#${dark ? 'kNight' : view === 8 ? 'kSky' : 'kSea'})"/>${view === 8 ? '' : waves(dark ? '#b8b0ff' : '#fff')}`;
       if (view === 1) {
         const f = F();
         svg += land(R2(-32, -32, 32, 32, 46), 'url(#kGrass)', '#d9e9a0');
@@ -3043,6 +3439,20 @@ function openMap() {
         svg += `<g transform="translate(${sx(-8).toFixed(0)} ${sy(KZ + 2).toFixed(0)})"><circle r="15" fill="#f6ead2" stroke="#c9b48a" stroke-width="3"/><circle r="7" fill="#8fd8ff"/></g>`;
         svg += chip(sx(-12), sy(KZ + 27), X('Kota Kerajaan', 'Royal Town')) + chip(sx(-18), sy(KZ - 26), X('Perpustakaan Raja', 'Royal Library')) + chip(sx(21), sy(KZ - 38), X('Istana', 'Palace')) + chip(sx(10), sy(KZ + 17), X('Parit', 'Moat')) + chip(sx(21), sy(KZ - 10), X('Halaman Dalam', 'Inner Courtyard'));
       }
+      if (view === 8) {
+        const f = F8();
+        for (let k = 0; k < 9; k++) { const cx = (k * 131) % 600 + 20, cy = (k * 89) % 600 + 20; svg += `<ellipse cx="${cx}" cy="${cy}" rx="34" ry="14" fill="#ffffff" opacity=".7"/>`; }
+        svg += land(R2(-28, SZ - 24, 6, SZ + 24, 44), '#fbf8ff', '#e4ddff') + land(R2(14, SZ - 24, 28, SZ + 24, 30), '#f6f1ff', '#e4ddff');
+        svg += band(-3, SZ + 24, 3, SZ + 31, '#ffe3ef');
+        if (f.path) svg += band(5.5, SZ - 1.5, 14.5, SZ + 1.5, '#ffd6e6', 'rx="3"');
+        svg += band(15, SZ - 36, 27, SZ - 20, f.door ? '#f6f1ff' : '#d9c8ff', 'rx="8" stroke="#a7b4f5" stroke-width="5"');
+        svg += `<g transform="translate(${sx(21).toFixed(0)} ${sy(SZ - 22).toFixed(0)})"><rect x="-12" y="-14" width="24" height="18" rx="3" fill="#a7b4f5"/><rect x="-7" y="-4" width="14" height="10" rx="5" fill="${f.door ? '#ffd36b' : '#46307a'}"/></g>`;
+        svg += band(-28, SZ - 24, -8, SZ - 12, '#e9e2ff', 'rx="8"') + `<circle cx="${sx(24).toFixed(0)}" cy="${sy(SZ - 6).toFixed(0)}" r="16" fill="#ffffff" stroke="#c9a7f5" stroke-width="4"/>`;
+        ['#ff9aa2', '#ffc48c', '#ffe58f', '#a8e6b0', '#9fd3ff', '#a7b4f5', '#c9a7f5'].forEach((c2, k) => { svg += `<path d="M${sx(-21 + k * 0.9)} ${sy(SZ - 14)}A${(15 - k * 0.9) * SC} ${(15 - k * 0.9) * SC * 0.55} 0 0 1 ${sx(9 - k * 0.9)} ${sy(SZ - 14)}" fill="none" stroke="${c2}" stroke-width="4" opacity="${f.boss ? 0.95 : 0.35 + 0.5 * stages8Done() / STAR8.length}"/>`; });
+        [[-16, SZ + 17, '#ff9aa2'], [-24, SZ + 8, '#a7b4f5'], [-9, SZ + 21.5, '#9fd3ff']].forEach(([x, z, cc]) => { svg += house(sx(x), sy(z), cc, 0.6); });
+        svg += `<g transform="translate(${sx(-6).toFixed(0)} ${sy(SZ + 5).toFixed(0)})"><circle r="15" fill="#ffffff" stroke="#c9a7f5" stroke-width="3"/><circle r="7" fill="#9fd3ff"/></g>`;
+        svg += chip(sx(-12), sy(SZ + 27), X('Kota Awan', 'Cloud Town')) + chip(sx(-18), sy(SZ - 26), X('Menara Bintang', 'Star Tower')) + chip(sx(21), sy(SZ - 38), X('Perpustakaan Awan', 'Cloud Library')) + chip(sx(10), sy(SZ + 17), X('Celah Langit', 'Sky Gap')) + chip(sx(21), sy(SZ - 10), X('Pulau Perpustakaan', 'Library Isle'));
+      }
       // side quest items (crystal diamonds)
       const side = [];
       if (view === 1) { const f = F(); if (f.gemsQ === 1) NPC.gems.forEach((g) => { if (!f.gems.includes(g.k) && !IN(g.x)) side.push([g.x, g.z, '#4ee0bb', '#159eab']); }); if (f.chicksQ === 1) NPC.chicks.forEach((ch) => { if (!f.chicks.includes(ch.k)) side.push([ch.x, ch.z, '#ffe08a', '#e0b040']); }); }
@@ -3050,6 +3460,7 @@ function openMap() {
       else if (view === 3) { const f = F3(); if (f.coresQ === 1) CV.cores.forEach((co) => { if (!f.cores.includes(co.k)) side.push([co.x, co.z, '#7de0f0', '#3fa8c8']); }); }
       else if (view === 5) { const f = F5(); if (f.tabQ === 1) RU.tabs.forEach((tb) => { if (!f.tabs.includes(tb.k)) side.push([tb.x, tb.z, '#f1e2bc', '#3f6fd8']); }); }
       else if (view === 6) { const f = F6(); if (f.bitQ === 1) FC.bits.forEach((b) => { if (!f.bits.includes(b.k)) side.push([b.x, b.z, '#bfe9ff', '#4fc3f7']); }); }
+      else if (view === 8) { const f = F8(); if (f.bookQ === 1) FS.books.forEach((b) => { if (!f.books.includes(b.k)) side.push([b.x, b.z, '#ffd6e6', '#c9a7f5']); }); }
       else if (view === 7) { const f = F7(); if (f.starQ === 1) FK.crowns.forEach((b) => { if (!f.crowns.includes(b.k)) side.push([b.x, b.z, '#ffe08a', '#e0b040']); }); }
       else if (view === 4) { const f = F4(); if (f.pengQ === 1) FP.peng.forEach((pg) => { if (!f.peng.includes(pg.k)) side.push([pg.x, pg.z, '#dff3ff', '#8fc6e6']); }); }
       svg += side.map(([x, z, a, b]) => crystalIc(sx(x), sy(z), 0.8, a, b)).join('');
@@ -3078,7 +3489,7 @@ function openMap() {
       if (t && (t.w || 1) === view) {
         const isBoss = /boss$/.test(t.id), isShip = t.id === SHIP_ID[view], st = stageStars(t), done = isBoss ? bossDone : stageDone(t);
         const status = isShip ? (!shipOpen(view) ? X(`Gerbang masih terkunci. Kalahkan ${view === 1 ? 'Old Root' : 'bos'} dulu, lalu kapal menunggu di sini.`, `The gate is still locked. Beat ${view === 1 ? 'Old Root' : 'the boss'} first, then the ship waits here.`) : nextReady(view) ? X(`Siap berlayar ke ${NEXT_ISLE[view]}! Kapal ada di ${shipWhere(view)}. Jalan ke sana lalu tekan Interaksi.`, `Ready to sail to ${NEXT_ISLE[view]}! The ship is at the ${shipWhere(view)}. Walk there and press Interact.`) : X(`Kapal antar pulau di ${shipWhere(view)}. Tekan Interaksi di sana untuk memilih pulau.`, `Island ship at the ${shipWhere(view)}. Press Interact there to pick an island.`)) : isBoss ? (bossDone ? X('Sudah dikalahkan', 'Defeated') : bossStars >= BOSS_STARS ? X('Siap ditantang!', 'Ready to challenge!') : X(`Butuh ${BOSS_STARS}★ (sekarang ${bossStars})`, `Needs ${BOSS_STARS}★ (now ${bossStars})`)) : !done ? X('Belum dimainkan', 'Not played yet') : st >= 3 ? X('Sempurna', 'Perfect') : X('Ulangi untuk menambah bintang', 'Replay to earn more stars');
-        const rematch = !isShip && /^([pcfrnk]_)?m[123]$/.test(t.id) && done && st < 3;
+        const rematch = !isShip && /^([pcfrnks]_)?m[123]$/.test(t.id) && done && st < 3;
         det = `<div class="atlasdet"><div class="li" style="flex-wrap:wrap;background:transparent;padding:0"><b>${isShip ? '⛵ ' : t.num ? t.num + '. ' : ''}${esc(isShip ? X('Kapal antar pulau', 'Island ship') : stageName(t))}</b><span class="n" style="color:#f2b33d">${isBoss || isShip ? '' : starStr(st)}</span><div style="width:100%;font-size:13px;color:#5d7385">${esc(status)}</div></div></div>
           <button class="primary" data-a="guide" data-v="${t.id}">${esc(X('Tunjukkan jalan', 'Show me the way'))}</button>${rematch ? `<button class="secondary" data-a="rematch" data-v="${t.id}">${esc(X('Duel ulang untuk bintang', 'Rematch for stars'))}</button>` : ''}`;
       }
@@ -3091,7 +3502,7 @@ function openMap() {
     on(a, v) {
       if (a === 'close') return closeSheet();
       if (a === 'tab') { tab = v; renderSheet(); return; }
-      if (a === 'isle') { const i = +v; if (unlocked(i)) { view = i + 1; tab = 'island'; sel = null; renderSheet(); } else toast(i > 4 ? X('Pulau ini hadir di versi berikutnya.', 'This island arrives in a later version.') : X('Pulau ini masih terkunci. Kalahkan bos pulau sebelumnya.', 'This island is still locked. Beat the previous boss.')); return; }
+      if (a === 'isle') { const i = +v; if (unlocked(i)) { view = i + 1; tab = 'island'; sel = null; renderSheet(); } else toast(i === 7 ? X('Pulau rahasia! Pulihkan 7 kristal untuk membukanya.', 'Secret island! Restore all 7 crystals to open it.') : X('Pulau ini masih terkunci. Kalahkan bos pulau sebelumnya.', 'This island is still locked. Beat the previous boss.')); return; }
       if (a === 'sel') { sel = v; renderSheet(); return; }
       if (a === 'guide') { guide = targets.find((o) => o.id === v); closeSheet(); toast(X('Ikuti panah emas!', 'Follow the golden arrow!')); return; }
       if (a === 'rematch') { closeSheet(); setTimeout(() => startDuel(v), 50); }
@@ -3133,16 +3544,17 @@ const BADGES = [
   ['frost', ['Penjinak Badai', 'Storm Tamer'], ['Kalahkan Blizzard Wyrm', 'Defeat Blizzard Wyrm'], () => F4().boss],
   ['ruins', ['Penjaga Sejarah', 'History Keeper'], ['Kalahkan Sphinx Bayangan', 'Defeat the Shadow Sphinx'], () => F5().boss],
   ['evolve', ['Evolusi!', 'Evolution!'], ['Peliharaan mencapai bentuk akhir', 'A pet reaches its final form'], () => petLevel() >= 3],
-  ['stars50', ['Kolektor Bintang', 'Star Collector'], ['Kumpulkan 50 bintang', 'Collect 50 stars'], () => starsTotal() + stars2Total() + stars3Total() + stars4Total() + stars5Total() + stars6Total() + stars7Total() >= 50],
-  ['treasure', ['Pemburu Harta', 'Treasure Hunter'], ['Temukan 4 peti rahasia', 'Find 4 secret chests'], () => F().secrets.length + F2().secrets.length + F3().secrets.length + F4().secrets.length + F5().secrets.length + F6().secrets.length + F7().secrets.length >= 4],
+  ['stars50', ['Kolektor Bintang', 'Star Collector'], ['Kumpulkan 50 bintang', 'Collect 50 stars'], () => starsTotal() + stars2Total() + stars3Total() + stars4Total() + stars5Total() + stars6Total() + stars7Total() + stars8Total() >= 50],
+  ['treasure', ['Pemburu Harta', 'Treasure Hunter'], ['Temukan 4 peti rahasia', 'Find 4 secret chests'], () => F().secrets.length + F2().secrets.length + F3().secrets.length + F4().secrets.length + F5().secrets.length + F6().secrets.length + F7().secrets.length + F8().secrets.length >= 4],
   ['streak3', ['3 Hari Beruntun', '3-Day Streak'], ['Main 3 hari berturut-turut', 'Play 3 days in a row'], () => S.streak.count >= 3],
   ['streak7', ['7 Hari Beruntun', '7-Day Streak'], ['Main 7 hari berturut-turut', 'Play 7 days in a row'], () => S.streak.count >= 7],
   ['pets', ['Sahabat Hewan', 'Pet Friend'], ['Punya 4 peliharaan', 'Own 4 pets'], () => S.owned.pets.length >= 4],
   ['rich', ['Saudagar', 'Merchant'], ['Kumpulkan total 1.000 koin', 'Earn 1,000 coins in total'], () => (S.earned || 0) >= 1000],
-  ['perfect', ['Sempurna', 'Perfect World'], ['39 bintang di satu pulau', '39 stars on one island'], () => [starsTotal(), stars2Total(), stars3Total(), stars4Total(), stars5Total(), stars6Total(), stars7Total()].includes(39)],
+  ['perfect', ['Sempurna', 'Perfect World'], ['39 bintang di satu pulau', '39 stars on one island'], () => [starsTotal(), stars2Total(), stars3Total(), stars4Total(), stars5Total(), stars6Total(), stars7Total(), stars8Total()].includes(39)],
   ['science', ['Ilmuwan Cilik', 'Young Scientist'], ['Kalahkan Robo Omega', 'Defeat Robo Omega'], () => F6().boss],
   ['kingdom', ['Pahlawan Kerajaan', 'Kingdom Hero'], ['Kalahkan Lord Nebula', 'Defeat Lord Nebula'], () => F7().boss],
-  ['royal', ['Royal Champion', 'Royal Champion'], ['Kumpulkan 7 kristal', 'Collect all 7 crystals'], () => S.crystals >= 7]
+  ['royal', ['Royal Champion', 'Royal Champion'], ['Kumpulkan 7 kristal', 'Collect all 7 crystals'], () => S.crystals >= 7],
+  ['legend', ['Legenda Kensei', 'Kensei Legend'], ['Kalahkan Mega Mendung', 'Defeat Mega Mendung'], () => F8().boss]
 ];
 function checkBadges() { if (!S.name) return; let got = null; BADGES.forEach(([id, n, , test]) => { try { if (!S.badges.includes(id) && test()) { S.badges.push(id); got = n; } } catch (e) { /* not ready */ } }); if (got) { save(); setTimeout(() => toast(X(`Lencana baru: ${got[0]}!`, `New badge: ${got[1]}!`)), 1400); } }
 
@@ -3178,7 +3590,7 @@ function openBag() {
       return `<div class="eyebrow">${esc(X('Tas petualang', 'Adventure bag'))}</div><div class="h2">${esc(S.name)}</div>
         <div class="list">${li(X('Kristal Pengetahuan', 'Knowledge Crystals'), `${S.crystals}/7`)}${li(X('Zamrud Bercahaya', 'Glowing Emeralds'), `${f.gems.length}/3`)}${li(X('Anak ayam Lily', "Lily's chicks"), `${f.chicks.length}/4`)}${li(X('Peti rahasia', 'Secret chests'), `${f.secrets.length}/2`)}
         ${Object.entries(ITEMS).map(([k, [n]]) => li(nm(n), 'x' + S.inv[k])).join('')}</div>
-        <span class="lbl">${esc(X('Peliharaan', 'Pet'))}: ${esc(petName())} · ${esc(X('Tahap', 'Stage'))} ${petLevel()}/3 ${petLevel() < 3 ? `(${S.petXp || 0}/${petLevel() === 1 ? 300 : 900} XP ${esc(X('untuk berevolusi', 'to evolve'))})` : esc(X('· bentuk akhir', '· final form'))}</span><div class="swrow">${S.owned.pets.map((p) => `<button class="pick ${S.pet === p ? 'sel' : ''}" data-a="pet" data-v="${p}">${esc(nm(PETS[p][0]))}</button>`).join('')}</div>
+        <span class="lbl">${esc(X('Peliharaan', 'Pet'))}: ${esc(petName())} · ${esc(X('Tahap', 'Stage'))} ${petLevel()}/3 ${petLevel() < 3 ? `(${S.petXp || 0}/${petLevel() === 1 ? 300 : 900} XP ${esc(X('untuk berevolusi', 'to evolve'))})` : esc(X('· bentuk akhir', '· final form'))}</span><div class="swrow">${S.owned.pets.map((p) => `<button class="pick ${S.pet === p ? 'sel' : ''}" data-a="pet" data-v="${p}">${esc(nm((PETS[p] || PET_SPECIAL[p] || [['?', '?']])[0]))}</button>`).join('')}</div>
         <span class="lbl">${esc(X('Topi', 'Hat'))}</span><div class="swrow"><button class="pick ${S.hat === 'default' ? 'sel' : ''}" data-a="hat" data-v="default">${esc(X('Bawaan', 'Default'))}</button><button class="pick ${S.hat === 'none' ? 'sel' : ''}" data-a="hat" data-v="none">${esc(X('Tanpa topi', 'None'))}</button>${S.owned.hats.map((h) => `<button class="pick ${S.hat === h ? 'sel' : ''}" data-a="hat" data-v="${h}">${esc(hatName(h))}</button>`).join('')}</div>
         <button class="primary" data-a="close">${esc(X('Tutup', 'Close'))}</button>`;
     },
@@ -3203,7 +3615,7 @@ function openProfile(startTab = 'card') {
       return `${head}<p class="sub">${esc(HEROES[S.hero].role[DB.lang === 'en' ? 1 : 0])} · ${esc(X('Level soal', 'Question level'))} ${S.level === 0 ? esc(X('Pemula', 'Beginner')) : S.level} · XP ${S.xp}</p>
         <span class="lbl">${esc(X('Kekuatan ilmu (benar di percobaan pertama)', 'Knowledge power (first-try correct)'))}</span>
         <div class="list">${Object.entries(JURUS).map(([k, j]) => { const [c, t] = S.mastery[k]; const p = t ? Math.round(c / t * 100) : 0; return `<div class="li" style="gap:12px"><span style="width:70px">${esc(X(j.n[0], j.n[1]))}</span><div class="meter"><i style="width:${p}%;background:${p >= 70 ? '#3fae66' : p >= 40 ? '#f2b33d' : '#e8916a'}"></i></div><span class="n">${p}% · ${t}</span></div>`; }).join('')}</div>
-        <div class="sumgrid"><div><b>${starsTotal() + stars2Total() + stars3Total() + stars4Total() + stars5Total() + stars6Total() + stars7Total()}</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div><div><b>${S.best}</b>${esc(X('combo terbaik', 'best combo'))}</div></div>
+        <div class="sumgrid"><div><b>${starsTotal() + stars2Total() + stars3Total() + stars4Total() + stars5Total() + stars6Total() + stars7Total() + stars8Total()}</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div><div><b>${S.best}</b>${esc(X('combo terbaik', 'best combo'))}</div></div>
         <p class="note" style="text-align:left">${esc(X('Fokus latihan: ', 'Practice focus: '))}<b>${esc((() => { const e = Object.entries(S.mastery).filter(([, [, t]]) => t >= 5).sort((a2, b2) => a2[1][0] / a2[1][1] - b2[1][0] / b2[1][1])[0]; return e ? X(JURUS[e[0]].n[0], JURUS[e[0]].n[1]) + X(' (soalnya akan lebih sering muncul)', ' (it will appear more often)') : X('belum cukup data', 'not enough data yet'); })())}</b></p>
         <button class="primary" data-a="review" ${S.review.length ? '' : 'disabled'}>${esc(X(`Buku Ulang (${S.review.length} soal)`, `Review Book (${S.review.length})`))}</button>`;
     },
@@ -3233,7 +3645,7 @@ function openMenu() {
         <button class="secondary" data-a="music">${esc(musicOn() ? X('Musik: Nyala (ketuk untuk matikan)', 'Music: On (tap to turn off)') : X('Musik: Mati (ketuk untuk nyalakan)', 'Music: Off (tap to turn on)'))}</button>
         <button class="secondary" data-a="lang">${esc(X('Bahasa: Indonesia → English', 'Language: English → Indonesia'))}</button>
         <button class="secondary" data-a="start">${esc(X('Keluar ke menu utama', 'Exit to main menu'))}</button>
-        <button class="secondary" data-a="reset">${esc(WORLD() === 7 ? X('Ulangi Royal Kingdom dari awal', 'Restart Royal Kingdom') : WORLD() === 6 ? X('Ulangi Future City dari awal', 'Restart Future City') : WORLD() === 5 ? X('Ulangi Ancient Ruins dari awal', 'Restart Ancient Ruins') : WORLD() === 4 ? X('Ulangi Frozen Peaks dari awal', 'Restart Frozen Peaks') : WORLD() === 3 ? X('Ulangi Crystal Cavern dari awal', 'Restart Crystal Cavern') : WORLD() === 2 ? X('Ulangi Pirate Bay dari awal', 'Restart Pirate Bay') : X('Ulangi Emerald Forest dari awal', 'Restart Emerald Forest'))}</button>`;
+        <button class="secondary" data-a="reset">${esc(WORLD() === 8 ? X('Ulangi Rainbow Sky dari awal', 'Restart Rainbow Sky') : WORLD() === 7 ? X('Ulangi Royal Kingdom dari awal', 'Restart Royal Kingdom') : WORLD() === 6 ? X('Ulangi Future City dari awal', 'Restart Future City') : WORLD() === 5 ? X('Ulangi Ancient Ruins dari awal', 'Restart Ancient Ruins') : WORLD() === 4 ? X('Ulangi Frozen Peaks dari awal', 'Restart Frozen Peaks') : WORLD() === 3 ? X('Ulangi Crystal Cavern dari awal', 'Restart Crystal Cavern') : WORLD() === 2 ? X('Ulangi Pirate Bay dari awal', 'Restart Pirate Bay') : X('Ulangi Emerald Forest dari awal', 'Restart Emerald Forest'))}</button>`;
     },
     on(a) {
       if (a === 'close') return closeSheet();
@@ -3246,7 +3658,7 @@ function openMenu() {
       if (a === 'sound') { DB.sound = !soundOn(); save(); if (soundOn()) { audioUnlock(); setTimeout(() => sfx('right'), 60); } renderSheet(); return; }
       if (a === 'cam') { cam.yaw = 0; cam.dist = 17; return closeSheet(); }
       if (a === 'start') { closeSheet(); active = false; $('hud').classList.add('hidden'); renderStart(); $('start').classList.remove('hidden'); return; }
-      if (a === 'reset') { if (WORLD() === 7) { S.w7 = freshWorld7(); closeSheet(); greyNow = -1; travel(7); return; } if (WORLD() === 6) { S.w6 = freshWorld6(); closeSheet(); greyNow = -1; travel(6); return; } if (WORLD() === 5) { S.w5 = freshWorld5(); closeSheet(); greyNow = -1; travel(5); return; } if (WORLD() === 4) { S.w4 = freshWorld4(); closeSheet(); greyNow = -1; travel(4); return; } if (WORLD() === 3) { S.w3 = freshWorld3(); closeSheet(); greyNow = -1; travel(3); return; } if (WORLD() === 2) { S.w2 = freshWorld2(); closeSheet(); greyNow = -1; travel(2); } else { S.w = freshWorld(); closeSheet(); greyNow = -1; begin(); } }
+      if (a === 'reset') { if (WORLD() === 8) { S.w8 = freshWorld8(); S.w8.f.seen = true; closeSheet(); greyNow = -1; travel(8); return; } if (WORLD() === 7) { S.w7 = freshWorld7(); closeSheet(); greyNow = -1; travel(7); return; } if (WORLD() === 6) { S.w6 = freshWorld6(); closeSheet(); greyNow = -1; travel(6); return; } if (WORLD() === 5) { S.w5 = freshWorld5(); closeSheet(); greyNow = -1; travel(5); return; } if (WORLD() === 4) { S.w4 = freshWorld4(); closeSheet(); greyNow = -1; travel(4); return; } if (WORLD() === 3) { S.w3 = freshWorld3(); closeSheet(); greyNow = -1; travel(3); return; } if (WORLD() === 2) { S.w2 = freshWorld2(); closeSheet(); greyNow = -1; travel(2); } else { S.w = freshWorld(); closeSheet(); greyNow = -1; begin(); } }
     }
   });
 }
@@ -3272,6 +3684,7 @@ function miniHTML(c) {
   if (h === 'sun') s += p(12, -2, 22, 6, '#ffb020') + p(21, -6, 4, 5, '#ff6a2a');
   if (h === 'holo') s += p(11, 12, 24, 6, '#4fc3f7', 'opacity:.85');
   if (h === 'hero') s += p(12, -2, 22, 6, '#ffc850') + p(14, -6, 4, 5, '#ffd84a') + p(21, -7, 4, 6, '#ffd84a') + p(28, -6, 4, 5, '#ffd84a') + p(21, -1, 4, 3, '#7b4fd6');
+  if (h === 'rainbow') s += p(9, -5, 28, 3, '#ff9aa2') + p(9, -2, 28, 3, '#ffe58f') + p(9, 1, 28, 3, '#9fd3ff') + p(9, 4, 4, 8, '#c9a7f5') + p(33, 4, 4, 8, '#a8e6b0');
   if (h === 'flower') s += p(11, 1, 24, 5, '#ffb3c7');
   if (h === 'phones') s += p(9, 10, 5, 9, '#ff9a4a') + p(32, 10, 5, 9, '#ff9a4a');
   return `<span class="mini" aria-hidden="true">${s}</span>`;
@@ -3395,8 +3808,8 @@ function physics(dt) {
   const g = groundAt(P.x, P.z), pl = groundAt.plat; const floor = g === null ? 0 : g;
   if (P.y <= floor && floor > -1) { const up = floor - P.y; P.y = up > 0.3 && P.ground ? P.y + Math.min(up, 12 * dt) : floor; P.vy = 0; P.ground = true; P.plat = pl; if (!(pl && pl.stone && pl.bad)) P.safe = { x: P.x, z: P.z }; }
   else P.ground = false;
-  lastLava = waters.some((w) => w.lava && inR(P.x, P.z, w)); const lastSand = waters.some((w) => w.sand && inR(P.x, P.z, w)); const lastEnergy = waters.some((w) => w.energy && inR(P.x, P.z, w));
-  if (P.y < -1.4) { if (!lastLava && !lastEnergy && !lastSand) sfx('splash'); Object.assign(P, { x: P.safe.x, z: P.safe.z, vy: 0 }); P.y = Math.max(0, groundAt(P.x, P.z) || 0); if (!quietSplash) toast(lastLava ? X('Aduh, panas! Coba lagi.', 'Ouch, hot! Try again.') : lastEnergy ? X('Zap! Coba lagi.', 'Zap! Try again.') : lastSand ? X('Pasir hisap! Coba lagi.', 'Quicksand! Try again.') : X('Byur! Coba lagi.', 'Splash! Try again.')); quietSplash = false; }
+  lastLava = waters.some((w) => w.lava && inR(P.x, P.z, w)); const lastSand = waters.some((w) => w.sand && inR(P.x, P.z, w)); const lastEnergy = waters.some((w) => w.energy && inR(P.x, P.z, w)); const lastSky = waters.some((w) => w.sky && inR(P.x, P.z, w));
+  if (P.y < -1.4) { if (!lastLava && !lastEnergy && !lastSand && !lastSky) sfx('splash'); Object.assign(P, { x: P.safe.x, z: P.safe.z, vy: 0 }); P.y = Math.max(0, groundAt(P.x, P.z) || 0); if (!quietSplash) toast(lastLava ? X('Aduh, panas! Coba lagi.', 'Ouch, hot! Try again.') : lastEnergy ? X('Zap! Coba lagi.', 'Zap! Try again.') : lastSand ? X('Pasir hisap! Coba lagi.', 'Quicksand! Try again.') : lastSky ? X('Wuss! Awan menangkapmu. Coba lagi.', 'Whoosh! A cloud caught you. Try again.') : X('Byur! Coba lagi.', 'Splash! Try again.')); quietSplash = false; }
   checkPath();
   const f = F();
   NPC.gems.forEach((gm) => {
@@ -3406,6 +3819,7 @@ function physics(dt) {
   });
   checkPath3(); checkPath4(); checkPath5(); checkPath6();
   if (F6().bitQ === 1) FC.bits.forEach((b) => { if (!F6().bits.includes(b.k) && Math.hypot(P.x - b.x, P.z - b.z) < 1.4) { F6().bits.push(b.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Robo-Bit ${F6().bits.length}/5 ditemukan!`, `Robo-Bit ${F6().bits.length}/5 found!`)); } });
+  if (F8().bookQ === 1) FS.books.forEach((b) => { if (!F8().books.includes(b.k) && Math.hypot(P.x - b.x, P.z - b.z) < 1.4) { F8().books.push(b.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Buku Pelangi ${F8().books.length}/7 ditemukan!`, `Rainbow Book ${F8().books.length}/7 found!`)); } });
   if (F7().starQ === 1) FK.crowns.forEach((b) => { if (!F7().crowns.includes(b.k) && Math.hypot(P.x - b.x, P.z - b.z) < 1.4) { F7().crowns.push(b.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Bintang Mahkota ${F7().crowns.length}/5 ditemukan!`, `Crown Star ${F7().crowns.length}/5 found!`)); } });
   if (F5().tabQ === 1) RU.tabs.forEach((tb) => { if (!F5().tabs.includes(tb.k) && Math.hypot(P.x - tb.x, P.z - tb.z) < 1.4) { F5().tabs.push(tb.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Kepingan prasasti ${F5().tabs.length}/5 ditemukan!`, `Tablet piece ${F5().tabs.length}/5 found!`)); } });
   if (F4().pengQ === 1) FP.peng.forEach((pg) => { if (!F4().peng.includes(pg.k) && Math.hypot(P.x - pg.x, P.z - pg.z) < 1.4) { F4().peng.push(pg.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Anak pinguin ${F4().peng.length}/5 ditemukan!`, `Baby penguin ${F4().peng.length}/5 found!`)); } });
@@ -3440,7 +3854,7 @@ function loop(now) {
     const fk = Math.min(1, dt * (4 + curSp * 0.7)); let px = pet.position.x + (bx - pet.position.x) * fk, pz = pet.position.z + (bz - pet.position.z) * fk; // v0.8.3: follows faster when running
     const lag = Math.hypot(bx - px, bz - pz); if (lag > 2.5 && lag <= 12) { px = bx + (px - bx) * 2.5 / lag; pz = bz + (pz - bz) * 2.5 / lag; } // never more than 2.5 behind its spot
     if (Math.hypot(bx - px, bz - pz) > 12) pet.position.set(bx, P.y, bz);
-    else { const g = groundAt(px, pz); const fly = S.pet === 'bird' ? 1.9 + Math.sin(el * 3) * 0.25 : 0; pet.position.set(px, Math.max(0, g === null ? P.y : g) + fly + Math.abs(Math.sin(el * 9)) * 0.05, pz); }
+    else { const g = groundAt(px, pz); const fly = S.pet === 'bird' ? 1.9 + Math.sin(el * 3) * 0.25 : S.pet === 'cloud' ? 1.1 + Math.sin(el * 2.4) * 0.2 : 0; pet.position.set(px, Math.max(0, g === null ? P.y : g) + fly + Math.abs(Math.sin(el * 9)) * 0.05, pz); }
     if (pet.userData.wings) pet.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(el * 18) * 0.6; });
     if (Math.hypot(bx - px, bz - pz) > 0.05) pet.rotation.y = Math.atan2(bx - px, bz - pz);
   }
@@ -3482,6 +3896,14 @@ function loop(now) {
     FK.crowns.forEach((b) => { if (F7().starQ !== 2) { b.g.position.y = Math.abs(Math.sin(el * 3 + b.k)) * 0.15; b.g.rotation.y = el + b.k; } });
     ['k_m1', 'k_m2', 'k_m3', 'k_boss'].forEach((k) => { const g = NPC[k]; if (g && g.visible) { g.userData.fog.forEach((f2, i) => { f2.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); }); if (g.userData.wings) g.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(el * 3) * 0.35; }); } });
   }
+  if (FS.ship) {
+    FS.books.forEach((b) => { if (F8().bookQ !== 2) { b.g.position.y = 0.3 + Math.abs(Math.sin(el * 2.6 + b.k)) * 0.35; b.g.rotation.y = el + b.k; } });
+    ['s_m1', 's_m2', 's_m3', 's_boss'].forEach((k) => { const g = NPC[k]; if (g && g.visible) { g.userData.fog.forEach((f2, i) => { f2.position.y = 0.5 + ((el * 0.6 + i * 0.5) % 3); }); if (g.userData.wings) g.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(el * (k === 's_m1' ? 8 : 5)) * 0.4; }); } });
+    if (!FS.bridgeAnim && F8().path) FS.bbr.children.forEach((m, i) => { if (i >= 9 && i % 2 === 0) m.position.y = 4.6 + Math.sin(el * 2 + i) * 0.12; });
+    FS.vane.rotation.y = el * 0.8; FS.shelf.children.forEach((sh, i) => { if (i > 0) sh.position.y = 0.5 + i * 0.9 + Math.sin(el * 2 + i) * 0.12; });
+    FS.fall.forEach((m, i) => { m.scale.y = 1 + Math.sin(el * 5 + i) * 0.04; });
+    if (NPC.mega && NPC.mega.visible) NPC.mega.position.y = Math.sin(el * 1.6) * 0.2;
+  }
   updateArrow(el); updateBeacons(el); if ((guide || nextReady()) && active && !modal && Math.floor(el * 2) !== lastGuideTick) { lastGuideTick = Math.floor(el * 2); const [a, b] = objective(); $('mTitle').textContent = `${a} · ★ ${curStars()}/39`; $('mHint').textContent = b; }
   for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; a.f(Math.min(1, a.t / a.d)); if (a.t >= a.d) anims.splice(i, 1); }
   for (let i = shakes.length - 1; i >= 0; i--) { const s = shakes[i]; s.t += dt; s.o.position.x = s.x + Math.sin(s.t * 60) * 0.15 * (1 - s.t / 0.4); if (s.t > 0.4) { s.o.position.x = s.x; shakes.splice(i, 1); } }
@@ -3522,6 +3944,7 @@ function begin() {
   ['start', 'sheet'].forEach((id) => $(id).classList.add('hidden')); $('hud').classList.remove('hidden'); updateHUD();
   dailyEnsure(); checkBadges(); $('saved').textContent = X('Tersimpan ✓', 'Saved ✓');
   if (!F().prologue) setTimeout(prologue, 500);
+  else if (F7().boss && !F8().seen) setTimeout(unlockScene8, 900);
 }
 
 /* ================= lock code (only the hash is stored, never the code) ================= */

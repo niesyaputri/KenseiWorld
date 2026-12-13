@@ -6,6 +6,14 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.9.0
+- World 8 Rainbow Sky, pulau rahasia di atas awan. Terbuka setelah ketujuh kristal pulih: Nebi datang dan mengajak terbang ke sana, lalu pulau ini ada di menu Kapal Kensei. Di peta dunia, pulau ke-8 tampil sebagai awan bertanda tanya sampai terbuka.
+- 13 tahap baru: Pelangi Angka (urutkan bilangan), Pos Burung Surat (membaca), Eja Bintang (ejaan bahasa Inggris), Stasiun Cuaca (siklus air dan cuaca), Rasi Bintang (pola, kelipatan, KPK dan FPB), Rak Buku Melayang (mengelompokkan), Jembatan Balon (hitungan cerita), 2 peti, 3 duel, dan Gerbang Empat Ilmu (Matematika, Bahasa Indonesia, IPAS, Bahasa Inggris).
+- Celah langit diseberangi lewat Jembatan Balon, menara awan memakai satu tangga lurus berwarna pelangi yang bisa dinaiki tanpa melompat, dan kalau jatuh dari awan petualang ditangkap awan lalu kembali ke tempat aman.
+- Misi Nebi: kumpulkan 7 Buku Pelangi. Bos rahasia Mega Mendung di Perpustakaan Awan, lalu cerita penutup Festival Pelangi.
+- Hadiah: Lingkaran Pelangi (topi khusus), Awan Kecil (peliharaan khusus yang melayang), lencana Legenda Kensei, dan Sertifikat Pahlawan Legenda yang bisa disimpan sebagai gambar.
+- Musik lembut baru untuk Rainbow Sky. Simpanan lama tetap aman: data World 8 ditambahkan otomatis.
+
 ## Versi 0.8.5
 - Pengaman update: skrip kecil di index.html, terpisah dari game.js. Kalau satu versi rusak (seperti v0.8.0 yang macet di 8%), game tetap mencari versi berikutnya sendiri dan memuat ulang begitu perbaikan tayang. Tombol Coba lagi mengambil halaman terbaru. Paling banyak 3 muat ulang otomatis dalam 2 menit.
 - Musik latar lembut buatan browser: lagu berbeda di tiap pulau, plus gua, sekolah dan duel bos. Mulai setelah ketukan pertama, lebih pelan dari efek suara, turun sedikit saat soal terbuka. Menu > Musik untuk mematikan, terpisah dari Suara.
