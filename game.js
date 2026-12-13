@@ -1,10 +1,10 @@
-/* Kensei Adventure · The Lost Kingdom · v0.8.2
+/* Kensei Adventure · The Lost Kingdom · v0.8.3
    Worlds 1-7 (World 6 Future City, World 7 Royal Kingdom). World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
 const STORE = 'kensei.v2';
-const VERSION = '0.8.2'; // update this, sw.js CACHE and the ?v= in index.html on every release
+const VERSION = '0.8.3'; // update this, sw.js CACHE and the ?v= in index.html on every release
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -300,7 +300,7 @@ const STAR7 = ['k_c1', 'k_c2', 'k_m1', 'k_m2', 'k_m3', 'k_word', 'k_frac', 'k_pe
 const stars7Total = () => STAR7.reduce((a, k) => a + (W7().stars[k] || 0), 0);
 const stages7Done = () => STAR7.filter((k) => W7().stars[k]).length;
 const curStars = () => (WORLD() === 7 ? stars7Total() : WORLD() === 6 ? stars6Total() : WORLD() === 5 ? stars5Total() : WORLD() === 2 ? stars2Total() : WORLD() === 3 ? stars3Total() : WORLD() === 4 ? stars4Total() : starsTotal());
-function setStars(id, st) { const w = id.startsWith('n_') ? S.w6 : id.startsWith('k_') ? S.w7 : id.startsWith('p_') ? S.w2 : id.startsWith('c_') ? S.w3 : id.startsWith('f_') ? S.w4 : id.startsWith('r_') ? S.w5 : S.w; const first = !w.stars[id]; w.stars[id] = Math.max(w.stars[id] || 0, st); dailyHit('stage'); save(); checkBadges(); }
+function setStars(id, st) { const w = id.startsWith('n_') ? S.w6 : id.startsWith('k_') ? S.w7 : id.startsWith('p_') ? S.w2 : id.startsWith('c_') ? S.w3 : id.startsWith('f_') ? S.w4 : id.startsWith('r_') ? S.w5 : S.w; const first = !w.stars[id]; if (st > 0) sfx('star'); w.stars[id] = Math.max(w.stars[id] || 0, st); dailyHit('stage'); save(); checkBadges(); }
 const starStr = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const ratioStars = (ok, n) => { const r = ok / n; return r >= 0.999 ? 3 : r >= 0.79 ? 2 : r >= 0.59 ? 1 : 0; };
 
@@ -732,6 +732,38 @@ function updateHUD() {
   $('keys').textContent = X('WASD jalan (tahan = lari) · Shift lari · Spasi lompat · E interaksi · M peta', 'WASD move (hold = run) · Shift run · Space jump · E interact · M map');
 }
 let toastT = null;
+/* ================= sound (v0.8.3): short gentle tones made in the browser, no sound files =================
+   iPhone only allows sound after a tap, so the audio starts on the first touch or key press.
+   Menu > "Suara" turns it off and on (saved on this device). */
+let AC = null, ACout = null; const lastSfx = {};
+const soundOn = () => DB.sound !== false;
+function audioUnlock() {
+  if (!soundOn()) return;
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = new C(); ACout = AC.createGain(); ACout.gain.value = 0.22; ACout.connect(AC.destination); }
+    if (AC.state !== 'running') AC.resume();
+    if (!audioUnlock.done) { const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0); audioUnlock.done = true; }
+  } catch (e) { /* no audio on this device */ }
+}
+['pointerdown', 'touchend', 'keydown', 'click'].forEach((n) => addEventListener(n, audioUnlock, { capture: true, passive: true }));
+function tone(f0, f1, t0, dur, type, vol) {
+  const o = AC.createOscillator(), gn = AC.createGain(); o.type = type || 'sine';
+  o.frequency.setValueAtTime(f0, t0); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(vol || 0.6, t0 + 0.012); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(gn); gn.connect(ACout); o.start(t0); o.stop(t0 + dur + 0.03);
+}
+const SFX = {
+  jump: (t) => tone(330, 640, t, 0.14, 'sine', 0.6),
+  right: (t) => { tone(1047, 0, t, 0.12, 'triangle', 0.7); tone(1568, 0, t + 0.09, 0.22, 'triangle', 0.7); },
+  wrong: (t) => tone(250, 175, t, 0.22, 'sine', 0.4),
+  star: (t) => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0, t + i * 0.08, 0.24, 'triangle', 0.55)),
+  boss: (t) => { [523, 659, 784].forEach((f, i) => tone(f, 0, t + i * 0.14, 0.2, 'triangle', 0.75)); [[1047, 'triangle', 0.8], [784, 'sine', 0.45], [659, 'sine', 0.35]].forEach(([f, ty, v]) => tone(f, 0, t + 0.44, 0.75, ty, v)); }
+};
+function sfx(name) {
+  if (!soundOn() || !AC || AC.state !== 'running' || document.hidden || !SFX[name]) return;
+  const now = AC.currentTime; if (lastSfx[name] && now - lastSfx[name] < 0.06) return; lastSfx[name] = now;
+  try { SFX[name](now + 0.01); } catch (e) { /* ignore */ }
+}
 function toast(s) { $('toast').textContent = s; $('toast').classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('hidden'), 2600); }
 function flash() { const f = $('flash'); f.style.opacity = 0.6; setTimeout(() => { f.style.opacity = 0; }, 120); }
 
@@ -790,8 +822,8 @@ function runQuiz(o) {
       if (a === 'speak') { speakQ(q); return; }
       if (a === 'opt') {
         const k = +v;
-        if (k !== q.ans) { if (!st.wrong.size) { st.res[st.i] = false; noteAnswer(q, false); } st.wrong.add(k); renderSheet(); updateHUD(); return; }
-        st.solved = true; if (!st.wrong.size) { st.res[st.i] = true; st.ok++; noteAnswer(q, true); gain(5 + (combo >= 3 ? 2 : 0), 10); } else gain(1, 4);
+        if (k !== q.ans) { sfx('wrong'); if (!st.wrong.size) { st.res[st.i] = false; noteAnswer(q, false); } st.wrong.add(k); renderSheet(); updateHUD(); return; }
+        sfx('right'); st.solved = true; if (!st.wrong.size) { st.res[st.i] = true; st.ok++; noteAnswer(q, true); gain(5 + (combo >= 3 ? 2 : 0), 10); } else gain(1, 4);
         renderSheet(); updateHUD(); return;
       }
       if (a === 'pow') {
@@ -900,7 +932,7 @@ function runKilat(ks) {
     after() { if (!st.timer && !st.done) st.timer = setInterval(() => { st.left--; if (st.left <= 0) { clearInterval(st.timer); st.done = true; const s = kilatStars(st.score, ks); if (s) { setStars('kilat', s); gain(20 + st.score, 20 + st.score * 2); } } renderSheet(); }, 1000); },
     on(a, v) {
       if (a === 'k' && st.inp.length < 4) st.inp += v; if (a === 'del') st.inp = st.inp.slice(0, -1);
-      if (a === 'ok' && st.inp) { if (+st.inp === st.q.a) { st.score++; st.fb = X('Benar!', 'Correct!'); combo++; } else { st.fb = X(`Jawabannya ${st.q.a}`, `It was ${st.q.a}`); } st.q = kilatQ(); st.inp = ''; }
+      if (a === 'ok' && st.inp) { if (+st.inp === st.q.a) { sfx('right'); st.score++; st.fb = X('Benar!', 'Correct!'); combo++; } else { sfx('wrong'); st.fb = X(`Jawabannya ${st.q.a}`, `It was ${st.q.a}`); } st.q = kilatQ(); st.inp = ''; }
       if (a === 'again') { clearInterval(st.timer); closeSheet(); setTimeout(() => runKilat(ks), 50); return; }
       if (a === 'close') { clearInterval(st.timer); closeSheet(); return; }
       renderSheet(); updateHUD();
@@ -942,8 +974,8 @@ function keypadPuzzle(o) {
       if (a === 'mok' && r.mirror && !st.solved) { const mn = r.mirror.n, ms = st.mset || new Set(); let okm = true; r.mirror.rows.forEach((row, y) => { for (let x = 0; x < mn; x++) if (!(x < mn / 2) && ms.has(y * mn + x) !== (row[mn - 1 - x] === '#')) okm = false; }); r.__ok = okm; a = 'judge'; }
       if ((a === 'ok' && st.inp) || a === 'pick' || a === 'cell' || a === 'judge') {
         const okv = a === 'pick' || a === 'cell' || a === 'judge' ? r.__ok : +st.inp === r.a; const q = { q: r.q, cat: 'mtk' };
-        if (okv) { st.solved = true; if (!st.wrong) { st.res[st.i] = true; st.ok++; noteAnswer({ ...q, opts: [], ans: 0 }, true); gain(6, 12); } else gain(2, 4); }
-        else { if (!st.wrong) { st.res[st.i] = false; const m = S.mastery.hitung; m[1]++; combo = shieldOn ? combo : 0; } st.wrong++; st.inp = ''; }
+        if (okv) { sfx('right'); st.solved = true; if (!st.wrong) { st.res[st.i] = true; st.ok++; noteAnswer({ ...q, opts: [], ans: 0 }, true); gain(6, 12); } else gain(2, 4); }
+        else { sfx('wrong'); if (!st.wrong) { st.res[st.i] = false; const m = S.mastery.hitung; m[1]++; combo = shieldOn ? combo : 0; } st.wrong++; st.inp = ''; }
       }
       if (a === 'next') { if (st.i < n - 1) { st.i++; st.inp = ''; st.wrong = 0; st.solved = false; st.picked = null; st.wsel = null; st.mset = null; } else { st.done = true; const s = st.ok === n ? 3 : st.ok >= n - 1 ? 2 : 1; gain(20, 25); dailyHit('puzzle'); o.onWin(s); } }
       if (a === 'close') { closeSheet(); if (st.done && o.after) o.after(); return; }
@@ -1028,7 +1060,7 @@ function checkPath() {
   if (!pathRun) return;
   if (P.ground && P.plat && P.plat.stone && P.plat.bad && !P.plat.sunk) {
     const s = P.plat; s.sunk = true; s.on = false; anims.push({ t: 0, d: 0.5, f: (p) => { s.mesh.position.y = -0.6 * p; } });
-    pathRun.mistakes++; const m = S.mastery.hitung; m[1]++; combo = shieldOn ? combo : 0;
+    sfx('wrong'); pathRun.mistakes++; const m = S.mastery.hitung; m[1]++; combo = shieldOn ? combo : 0;
     P.safe = { x: 12, z: 11 }; quietSplash = true;
     toast(X(`${s.val} bukan kelipatan ${pathRun.k}. Kembali ke tepi, coba lagi!`, `${s.val} is not a multiple of ${pathRun.k}. Back to the bank!`));
   }
@@ -1118,10 +1150,10 @@ function startDuel(id) {
       if (a === 'opt') {
         const k = +v, q = d.q;
         if (k !== q.ans) {
-          if (!d.wrong.size) { noteAnswer(q, false); if (d.shieldN > 0) { d.shieldN--; d.log = X(`🛡️ Perisai Cahaya menahan serangan ${name}!`, `🛡️ Light Shield blocks ${name}!`); } else { d.en--; d.log = X(`${name} menyerang! Energi −1.`, `${name} strikes! Energy −1.`); shake(player); if (d.en <= 0) { d.done = true; d.lost = true; } } }
+          sfx('wrong'); if (!d.wrong.size) { noteAnswer(q, false); if (d.shieldN > 0) { d.shieldN--; d.log = X(`🛡️ Perisai Cahaya menahan serangan ${name}!`, `🛡️ Light Shield blocks ${name}!`); } else { d.en--; d.log = X(`${name} menyerang! Energi −1.`, `${name} strikes! Energy −1.`); shake(player); if (d.en <= 0) { d.done = true; d.lost = true; } } }
           d.wrong.add(k);
         } else {
-          d.solved = true; d.hitFirst = !d.wrong.size;
+          sfx('right'); d.solved = true; d.hitFirst = !d.wrong.size;
           const twin = d.twinN > 0; if (twin) d.twinN--;
           if (d.hitFirst) { noteAnswer(q, true); let dmg = (d.jur === d.weak ? 2 : 1) + (combo >= 4 ? 1 : 0) + (twin ? 1 : 0); const rk = d.rocket; if (rk) { dmg *= 3; d.rocket = false; } d.hp = Math.max(0, d.hp - dmg); d.log = X(`${rk ? '🚀 ' : twin ? '🏹 ' : ''}Jurus kena! ${name} −${dmg}${d.jur === d.weak ? ' (kelemahan!)' : ''}`, `${rk ? '🚀 ' : twin ? '🏹 ' : ''}Hit! ${name} −${dmg}${d.jur === d.weak ? ' (weakness!)' : ''}`); gain(twin ? 8 : 4, 10); shake(NPC[d.id]); flash(); }
           else { d.log = X('Kamu menemukan jawabannya, tapi serangannya terlambat.', 'You found it, but the attack came too late.'); gain(1, 3); }
@@ -1140,6 +1172,7 @@ function startDuel(id) {
 }
 function finishDuel(s) {
   const id = duel.id;
+  if (/(^|_)boss$/.test(id)) sfx('boss');
   dailyHit('duel');
   if (id === 'boss') { F().boss = true; S.crystals = Math.max(S.crystals, 1); gain(100, 80); }
   else if (id === 'p_boss') { F2().boss = true; S.crystals = Math.max(S.crystals, 2); gain(120, 100); }
@@ -1591,7 +1624,7 @@ function checkPath3() {
   if (!path3Run) return;
   if (P.ground && P.plat && P.plat.stone && stones3.includes(P.plat) && P.plat.bad && !P.plat.sunk) {
     const st = P.plat; st.sunk = true; st.on = false; anims.push({ t: 0, d: 0.5, f: (q) => { st.mesh.position.y = -0.6 * q; } });
-    path3Run.mistakes++; S.mastery.logika[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 305, z: -7 }; quietSplash = true;
+    sfx('wrong'); path3Run.mistakes++; S.mastery.logika[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 305, z: -7 }; quietSplash = true;
     toast(X(`${st.val} bukan ${path3Run.rule.name}. Kembali ke tepi!`, `${st.val} is not one of the ${path3Run.rule.name}. Back to the shore!`));
   }
   if (P.z < -16.4 && P.x > 302 && P.x < 308 && P.ground) {
@@ -1800,7 +1833,7 @@ function checkPath4() {
   if (!path4Run) return;
   if (P.ground && P.plat && P.plat.stone && stones4.includes(P.plat) && P.plat.bad && !P.plat.sunk) {
     const st = P.plat; st.sunk = true; st.on = false; anims.push({ t: 0, d: 0.5, f: (q) => { st.mesh.position.y = -0.6 * q; } });
-    path4Run.mistakes++; S.mastery.hitung[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 5, z: FZ }; quietSplash = true;
+    sfx('wrong'); path4Run.mistakes++; S.mastery.hitung[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 5, z: FZ }; quietSplash = true;
     toast(X(`${st.val} bukan ${path4Run.rule.name}. Kembali ke tepi!`, `${st.val} is not one of the ${path4Run.rule.name}. Back to the bank!`));
   }
   if (P.x > 14.4 && Math.abs(P.z - FZ) < 3 && P.ground) {
@@ -2026,7 +2059,7 @@ function checkPath5() {
   if (!path5Run) return;
   if (P.ground && P.plat && P.plat.stone && stones5.includes(P.plat) && P.plat.bad && !P.plat.sunk) {
     const st = P.plat; st.sunk = true; st.on = false; anims.push({ t: 0, d: 0.5, f: (q) => { st.mesh.position.y = -0.6 * q; } });
-    path5Run.mistakes++; S.mastery.hitung[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 5, z: RZ }; quietSplash = true;
+    sfx('wrong'); path5Run.mistakes++; S.mastery.hitung[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 5, z: RZ }; quietSplash = true;
     toast(X(`${st.val} bukan ${path5Run.rule.name}. Kembali ke tepi!`, `${st.val} is not one of the ${path5Run.rule.name}. Back to the edge!`));
   }
   if (P.x > 14.4 && Math.abs(P.z - RZ) < 3 && P.ground) {
@@ -2365,7 +2398,7 @@ function checkPath6() {
   if (!path6Run) return;
   if (P.ground && P.plat && P.plat.stone && stones6.includes(P.plat) && P.plat.bad && !P.plat.sunk) {
     const s = P.plat; s.sunk = true; s.on = false; anims.push({ t: 0, d: 0.5, f: (q) => { s.mesh.position.y = -0.6 * q; } });
-    path6Run.mistakes++; S.mastery.hitung[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 5, z: NZ }; quietSplash = true;
+    sfx('wrong'); path6Run.mistakes++; S.mastery.hitung[1]++; combo = shieldOn ? combo : 0; P.safe = { x: 5, z: NZ }; quietSplash = true;
     toast(X(`${s.val} tidak ${path6Run.rule.name}. Kembali ke tepi!`, `${s.val} is not ${path6Run.rule.name}. Back to the edge!`));
   }
   if (P.x > 14.4 && Math.abs(P.z - NZ) < 3.5 && P.ground) {
@@ -3070,6 +3103,7 @@ function openMenu() {
         <button class="secondary" data-a="daily">${esc(X('Misi harian & lencana', 'Daily missions & badges'))}</button>
         <button class="secondary" data-a="map">${esc(X('Peta', 'Map'))}</button>
         <button class="secondary" data-a="train">${esc(X('Latihan bebas (pilih jurus)', 'Free practice (pick a skill)'))}</button>
+        <button class="secondary" data-a="sound">${esc(soundOn() ? X('Suara: Nyala (ketuk untuk matikan)', 'Sound: On (tap to turn off)') : X('Suara: Mati (ketuk untuk nyalakan)', 'Sound: Off (tap to turn on)'))}</button>
         <button class="secondary" data-a="lang">${esc(X('Bahasa: Indonesia → English', 'Language: English → Indonesia'))}</button>
         <button class="secondary" data-a="start">${esc(X('Keluar ke menu utama', 'Exit to main menu'))}</button>
         <button class="secondary" data-a="reset">${esc(WORLD() === 7 ? X('Ulangi Royal Kingdom dari awal', 'Restart Royal Kingdom') : WORLD() === 6 ? X('Ulangi Future City dari awal', 'Restart Future City') : WORLD() === 5 ? X('Ulangi Ancient Ruins dari awal', 'Restart Ancient Ruins') : WORLD() === 4 ? X('Ulangi Frozen Peaks dari awal', 'Restart Frozen Peaks') : WORLD() === 3 ? X('Ulangi Crystal Cavern dari awal', 'Restart Crystal Cavern') : WORLD() === 2 ? X('Ulangi Pirate Bay dari awal', 'Restart Pirate Bay') : X('Ulangi Emerald Forest dari awal', 'Restart Emerald Forest'))}</button>`;
@@ -3081,6 +3115,7 @@ function openMenu() {
       if (a === 'map') { closeSheet(); return setTimeout(openMap, 50); }
       if (a === 'train') { closeSheet(); return setTimeout(openTraining, 50); }
       if (a === 'lang') { DB.lang = DB.lang === 'en' ? 'id' : 'en'; save(); renderSheet(); updateHUD(); return; }
+      if (a === 'sound') { DB.sound = !soundOn(); save(); if (soundOn()) { audioUnlock(); setTimeout(() => sfx('right'), 60); } renderSheet(); return; }
       if (a === 'cam') { cam.yaw = 0; cam.dist = 17; return closeSheet(); }
       if (a === 'start') { closeSheet(); active = false; $('hud').classList.add('hidden'); renderStart(); $('start').classList.remove('hidden'); return; }
       if (a === 'reset') { if (WORLD() === 7) { S.w7 = freshWorld7(); closeSheet(); greyNow = -1; travel(7); return; } if (WORLD() === 6) { S.w6 = freshWorld6(); closeSheet(); greyNow = -1; travel(6); return; } if (WORLD() === 5) { S.w5 = freshWorld5(); closeSheet(); greyNow = -1; travel(5); return; } if (WORLD() === 4) { S.w4 = freshWorld4(); closeSheet(); greyNow = -1; travel(4); return; } if (WORLD() === 3) { S.w3 = freshWorld3(); closeSheet(); greyNow = -1; travel(3); return; } if (WORLD() === 2) { S.w2 = freshWorld2(); closeSheet(); greyNow = -1; travel(2); } else { S.w = freshWorld(); closeSheet(); greyNow = -1; begin(); } }
@@ -3227,7 +3262,7 @@ function physics(dt) {
     P.rot = Math.atan2(dx, dz); moving = true;
   }
   else curSp = 0;
-  if (jumpQ && P.ground) { P.vy = 7.4; P.ground = false; } jumpQ = false;
+  if (jumpQ && P.ground) { P.vy = 7.4; P.ground = false; sfx('jump'); } jumpQ = false;
   P.vy -= 22 * dt; P.y += P.vy * dt;
   const g = groundAt(P.x, P.z), pl = groundAt.plat; const floor = g === null ? 0 : g;
   if (P.y <= floor && floor > -1) { const up = floor - P.y; P.y = up > 0.3 && P.ground ? P.y + Math.min(up, 12 * dt) : floor; P.vy = 0; P.ground = true; P.plat = pl; if (!(pl && pl.stone && pl.bad)) P.safe = { x: P.x, z: P.z }; }
@@ -3253,7 +3288,7 @@ function physics(dt) {
 }
 
 /* ================= loop ================= */
-let last = 0, el = 0, camReady = false, lastGuideTick = -1;
+let last = 0, el = 0, camReady = false, lastGuideTick = -1, joyLit = false;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; el += dt;
@@ -3265,6 +3300,7 @@ function loop(now) {
     const key = (best ? best.i : -1) + DB.lang;
     if (best !== near || key !== hudKey) { near = best; updateHUD(); hudKey = key; }
   }
+  if (mv.running !== joyLit) { joyLit = mv.running; joyEl.classList.toggle('running', joyLit); } // v0.8.3: joystick glows while running
   if (player) {
     player.position.set(P.x, P.y + (mv.moving && P.ground ? Math.abs(Math.sin(el * (mv.running ? 16 : 11))) * 0.06 : 0), P.z);
     let diff = P.rot - player.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); player.rotation.y += diff * Math.min(1, dt * 14);
@@ -3273,7 +3309,8 @@ function loop(now) {
   }
   if (pet) {
     const bx = P.x - Math.sin(P.rot) * 1.6 + 0.8, bz = P.z - Math.cos(P.rot) * 1.6;
-    const px = pet.position.x + (bx - pet.position.x) * Math.min(1, dt * 4), pz = pet.position.z + (bz - pet.position.z) * Math.min(1, dt * 4);
+    const fk = Math.min(1, dt * (4 + curSp * 0.7)); let px = pet.position.x + (bx - pet.position.x) * fk, pz = pet.position.z + (bz - pet.position.z) * fk; // v0.8.3: follows faster when running
+    const lag = Math.hypot(bx - px, bz - pz); if (lag > 2.5 && lag <= 12) { px = bx + (px - bx) * 2.5 / lag; pz = bz + (pz - bz) * 2.5 / lag; } // never more than 2.5 behind its spot
     if (Math.hypot(bx - px, bz - pz) > 12) pet.position.set(bx, P.y, bz);
     else { const g = groundAt(px, pz); const fly = S.pet === 'bird' ? 1.9 + Math.sin(el * 3) * 0.25 : 0; pet.position.set(px, Math.max(0, g === null ? P.y : g) + fly + Math.abs(Math.sin(el * 9)) * 0.05, pz); }
     if (pet.userData.wings) pet.userData.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(el * 18) * 0.6; });
