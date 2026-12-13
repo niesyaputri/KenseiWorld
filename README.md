@@ -6,6 +6,11 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.8.4
+
+- Efek suara baru: byur saat kecebur air, cling saat mengambil barang, membuka peti, atau mendapat hadiah, bunyi pintu saat masuk dan keluar gua atau sekolah, klakson saat berlayar, bunyi meriah saat kristal pulih setelah bos kalah, dan klik pelan saat menekan tombol. Semua ikut Menu > Suara.
+- Tombol Lari kini terasa bedanya: saat menyala, petualang berlari lebih kencang dari lari otomatis, dan langsung lari walau joystick hanya didorong sedikit.
+
 ## Versi 0.8.3
 
 - Efek suara: bunyi lembut saat melompat, jawaban benar, jawaban salah, mendapat bintang, dan menang melawan bos. Semua suara dibuat langsung oleh game (tanpa file suara). Bisa dimatikan di Menu > Suara.

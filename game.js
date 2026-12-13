@@ -1,10 +1,10 @@
-/* Kensei Adventure · The Lost Kingdom · v0.8.3
+/* Kensei Adventure · The Lost Kingdom · v0.8.4
    Worlds 1-7 (World 6 Future City, World 7 Royal Kingdom). World 1: Emerald Forest. Questions come from PintarKu (read only). */
 {
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const PK_SOURCES = ['https://niesyaputri.github.io/pintarku/', './pk/'];
 const STORE = 'kensei.v2';
-const VERSION = '0.8.3'; // update this, sw.js CACHE and the ?v= in index.html on every release
+const VERSION = '0.8.4'; // update this, sw.js CACHE and the ?v= in index.html on every release
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -757,8 +757,24 @@ const SFX = {
   right: (t) => { tone(1047, 0, t, 0.12, 'triangle', 0.7); tone(1568, 0, t + 0.09, 0.22, 'triangle', 0.7); },
   wrong: (t) => tone(250, 175, t, 0.22, 'sine', 0.4),
   star: (t) => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0, t + i * 0.08, 0.24, 'triangle', 0.55)),
-  boss: (t) => { [523, 659, 784].forEach((f, i) => tone(f, 0, t + i * 0.14, 0.2, 'triangle', 0.75)); [[1047, 'triangle', 0.8], [784, 'sine', 0.45], [659, 'sine', 0.35]].forEach(([f, ty, v]) => tone(f, 0, t + 0.44, 0.75, ty, v)); }
+  boss: (t) => { [523, 659, 784].forEach((f, i) => tone(f, 0, t + i * 0.14, 0.2, 'triangle', 0.75)); [[1047, 'triangle', 0.8], [784, 'sine', 0.45], [659, 'sine', 0.35]].forEach(([f, ty, v]) => tone(f, 0, t + 0.44, 0.75, ty, v)); },
+  // v0.8.4: splash, pickup, door, ship horn, crystal restored, button click
+  splash: (t) => { noise(t, 0.38, 900, 0.5); tone(520, 140, t, 0.2, 'sine', 0.35); tone(700, 1100, t + 0.16, 0.08, 'sine', 0.2); tone(820, 1300, t + 0.24, 0.07, 'sine', 0.16); },
+  pickup: (t) => { tone(1568, 0, t, 0.09, 'triangle', 0.55); tone(2093, 0, t + 0.07, 0.2, 'triangle', 0.5); },
+  door: (t) => { noise(t, 0.12, 400, 0.35); tone(196, 147, t, 0.12, 'triangle', 0.45); tone(392, 0, t + 0.1, 0.16, 'sine', 0.3); },
+  horn: (t) => { tone(220, 0, t, 0.5, 'triangle', 0.4); tone(277, 0, t, 0.5, 'sine', 0.3); tone(220, 0, t + 0.62, 0.7, 'triangle', 0.4); tone(277, 0, t + 0.62, 0.7, 'sine', 0.3); },
+  crystal: (t) => { [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => tone(f, 0, t + i * 0.07, 0.5, 'triangle', 0.4)); [[1047, 'sine'], [1319, 'sine'], [1568, 'triangle']].forEach(([f, ty]) => tone(f, 0, t + 0.5, 1.1, ty, 0.35)); },
+  click: (t) => tone(1200, 900, t, 0.035, 'sine', 0.25)
 };
+function noise(t0, dur, cut, vol) { // soft filtered noise for splash and door
+  const n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), gn = AC.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = cut;
+  gn.gain.setValueAtTime(vol, t0); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(f); f.connect(gn); gn.connect(ACout); s.start(t0); s.stop(t0 + dur + 0.02);
+}
+// soft click on on-screen buttons (jump has its own sound; answers get right/wrong instead)
+addEventListener('pointerdown', (e) => { const b = e.target && e.target.closest && e.target.closest('button'); if (!b || b.disabled || b.id === 'jumpBtn') return; audioUnlock(); sfx('click'); }, { capture: true, passive: true });
 function sfx(name) {
   if (!soundOn() || !AC || AC.state !== 'running' || document.hidden || !SFX[name]) return;
   const now = AC.currentTime; if (lastSfx[name] && now - lastSfx[name] < 0.06) return; lastSfx[name] = now;
@@ -839,8 +855,8 @@ function runQuiz(o) {
     }
   });
 }
-function chestStage(id) { runQuiz({ title: X('Peti Harta', 'Treasure Chest'), kind: 'any', onWin: (s) => { dailyHit('chest'); setStars(id, s); }, after: () => toast(X('Peti terbuka! Isinya koin.', 'Chest opened! Coins inside.')) }); }
-function secretChest(id) { runQuiz({ title: X('Peti Rahasia', 'Secret Chest'), kind: 'hard', n: 3, pass: 2, bonus: 40, onWin: () => { (id.startsWith('n_') ? F6() : id.startsWith('k_') ? F7() : id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : id.startsWith('r_') ? F5() : F()).secrets.push(id); S.inv.hint++; dailyHit('chest'); save(); checkBadges(); }, after: () => toast(X('Peti rahasia: +40 koin dan 1 Petunjuk!', 'Secret chest: +40 coins and 1 Hint!')) }); }
+function chestStage(id) { runQuiz({ title: X('Peti Harta', 'Treasure Chest'), kind: 'any', onWin: (s) => { dailyHit('chest'); setStars(id, s); }, after: () => { sfx('pickup'); toast(X('Peti terbuka! Isinya koin.', 'Chest opened! Coins inside.')); } }); }
+function secretChest(id) { runQuiz({ title: X('Peti Rahasia', 'Secret Chest'), kind: 'hard', n: 3, pass: 2, bonus: 40, onWin: () => { (id.startsWith('n_') ? F6() : id.startsWith('k_') ? F7() : id.startsWith('p_') ? F2() : id.startsWith('c_') ? F3() : id.startsWith('f_') ? F4() : id.startsWith('r_') ? F5() : F()).secrets.push(id); S.inv.hint++; dailyHit('chest'); save(); checkBadges(); }, after: () => { sfx('pickup'); toast(X('Peti rahasia: +40 koin dan 1 Petunjuk!', 'Secret chest: +40 coins and 1 Hint!')); } }); }
 
 /* ================= story & NPC talks ================= */
 function prologue() {
@@ -857,14 +873,14 @@ function prologue() {
 function talkKakek() {
   const f = F();
   if (!f.prologue) return prologue();
-  if (f.gemsQ === 1 && f.gems.length === 3) { f.gemsQ = 2; gain(60, 40); S.inv.shield++; save(); return talk([P_(...K_(), X('Ketiga zamrud kembali! Hutan mulai bercahaya. Ini 60 koin dan sebuah Perisai untukmu.', 'All three emeralds are back! The forest glows again. Here are 60 coins and a Shield.'))]); }
+  if (f.gemsQ === 1 && f.gems.length === 3) { f.gemsQ = 2; sfx('pickup'); gain(60, 40); S.inv.shield++; save(); return talk([P_(...K_(), X('Ketiga zamrud kembali! Hutan mulai bercahaya. Ini 60 koin dan sebuah Perisai untukmu.', 'All three emeralds are back! The forest glows again. Here are 60 coins and a Shield.'))]); }
   if (f.gemsQ === 1) return talk([P_(...K_(), X(`Zamrud yang sudah ditemukan: ${f.gems.length}/3. Tebing air terjun, rumah pohon, dan gua. Gunakan tombol Lompat!`, `Emeralds found: ${f.gems.length}/3. Waterfall cliff, tree house and cave. Use the Jump button!`))]);
   talk([P_(...K_(), X(`Bintangmu ${starsTotal()}/39. Kumpulkan ${BOSS_STARS} bintang untuk membebaskan Old Root.`, `You have ${starsTotal()}/39 stars. Collect ${BOSS_STARS} to free Old Root.`))]);
 }
 function talkLala() {
   const f = F(), L = ['Lily', X('Anak desa', 'Village kid'), '#e07aa8'];
   if (f.chicksQ === 0) { f.chicksQ = 1; save(); refreshWorld(); return talk([P_(...L, X('Kak, tolong! Empat anak ayamku kabur karena takut kabut. Mereka bersembunyi di sekitar desa. Dekati saja, nanti mereka ikut.', 'Please help! My four chicks ran off, scared of the fog. They are hiding around the village. Just walk up to them.'))]); }
-  if (f.chicksQ === 1 && f.chicks.length === 4) { f.chicksQ = 2; gain(40, 30); if (!S.owned.pets.includes('chick')) S.owned.pets.push('chick'); save(); refreshWorld(); return talk([P_(...L, X('Semuanya pulang! Terima kasih, Kak! Ambil ini: 40 koin, dan satu anak ayam boleh jadi peliharaanmu (pasang di Tas).', 'They are all home! Thank you! Take 40 coins, and one chick can be your pet (equip it in the Bag).'))]); }
+  if (f.chicksQ === 1 && f.chicks.length === 4) { f.chicksQ = 2; sfx('pickup'); gain(40, 30); if (!S.owned.pets.includes('chick')) S.owned.pets.push('chick'); save(); refreshWorld(); return talk([P_(...L, X('Semuanya pulang! Terima kasih, Kak! Ambil ini: 40 koin, dan satu anak ayam boleh jadi peliharaanmu (pasang di Tas).', 'They are all home! Thank you! Take 40 coins, and one chick can be your pet (equip it in the Bag).'))]); }
   if (f.chicksQ === 1) return talk([P_(...L, X(`Sudah ketemu ${f.chicks.length}/4. Coba cari di pojok-pojok desa.`, `Found ${f.chicks.length}/4. Check the corners of the village.`))]);
   talk([P_(...L, X('Anak ayamku sehat semua. Kakak hebat!', 'My chicks are all fine. You are awesome!'))]);
 }
@@ -904,7 +920,7 @@ function gateSoon() { talk([P_('Pirate Bay', X('World 2 · segera hadir', 'World
 function sumHTML() { return `<div class="sumgrid"><div><b>${starsTotal()}/39</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.coins}</b>${esc(X('koin', 'coins'))}</div><div><b>Lv ${levelOf(S.xp)}</b>${esc(X('level', 'level'))}</div></div>`; }
 function useDoor(d) {
   if (d.lock && d.lock()) return toast(X('Pecahkan kode di panel samping pintu dulu.', 'Crack the code on the panel first.'));
-  Object.assign(P, { x: d.to.x, z: d.to.z, y: 0, vy: 0, rot: d.to.rot }); P.safe = { x: P.x, z: P.z }; cam.yaw = 0; camReady = false;
+  sfx('door'); Object.assign(P, { x: d.to.x, z: d.to.z, y: 0, vy: 0, rot: d.to.rot }); P.safe = { x: P.x, z: P.z }; cam.yaw = 0; camReady = false;
   if (pet) pet.position.set(P.x + 1, 0, P.z + 1); refreshWorld(); updateHUD();
   if (IN(d.to.x)) setTimeout(() => toast(X('Pintu keluar ada di gerbang hijau KELUAR 🚪', 'The way out is the green EXIT gate 🚪')), 600);
 }
@@ -1185,6 +1201,7 @@ function finishDuel(s) {
   save(); checkBadges();
 }
 function bossWin() {
+  sfx('crystal');
   refreshWorld(); updateHUD(); flash();
   const raja = ['King Kensei', X('Penguasa Kerajaan Pengetahuan', 'Ruler of the Kingdom of Knowledge'), '#bb527a'];
   talk([
@@ -1303,7 +1320,7 @@ function talkRosa() { if (!F2().intro) return intro2(); talk([P_(...ROSA(), X(`B
 function talkMia() {
   const f = F2(), M = ['Mia', X('Anak pelabuhan', 'Harbour kid'), '#e0a020'];
   if (f.shellsQ === 0) { f.shellsQ = 1; save(); refreshWorld(); return talk([P_(...M, X('Ombak kabut menghanyutkan 5 kerang ajaibku ke pantai! Satu bahkan sampai ke Pulau Tengkorak. Bisa bantu cari?', 'The foggy waves washed my 5 magic shells along the beach! One even reached Skull Isle. Can you find them?'))]); }
-  if (f.shellsQ === 1 && f.shells.length === 5) { f.shellsQ = 2; gain(60, 40); S.inv.f50++; save(); refreshWorld(); return talk([P_(...M, X('Lengkap! Terima kasih! Ini 60 koin dan bantuan 50:50.', 'All of them! Thank you! Here are 60 coins and a 50:50 helper.'))]); }
+  if (f.shellsQ === 1 && f.shells.length === 5) { f.shellsQ = 2; sfx('pickup'); gain(60, 40); S.inv.f50++; save(); refreshWorld(); return talk([P_(...M, X('Lengkap! Terima kasih! Ini 60 koin dan bantuan 50:50.', 'All of them! Thank you! Here are 60 coins and a 50:50 helper.'))]); }
   if (f.shellsQ === 1) return talk([P_(...M, X(`Sudah ketemu ${f.shells.length}/5. Cek pojok-pojok pantai, ya.`, `Found ${f.shells.length}/5. Check the corners of the beach.`))]);
   talk([P_(...M, X('Kerang-kerangku bersinar lagi!', 'My shells are shining again!'))]);
 }
@@ -1335,6 +1352,7 @@ function talkCaptain() {
   talk([P_(...C, X('Arrr! Kau berani juga. Kalahkan aku, kalau bisa!', 'Arrr! Brave little sailor. Beat me, if you can!'))], [{ label: X('Mulai duel', 'Start duel'), fn: () => startDuel('p_boss') }, { label: X('Nanti dulu', 'Later') }]);
 }
 function bossWin2() {
+  sfx('crystal');
   refreshWorld(); updateHUD(); flash();
   talk([
     P_('Captain Fog', X('Pengawal Lord Nebula', "Lord Nebula's guard"), '#3a2f5a', X('Arrr… kabutku hilang. Ambillah Kristal Arah ini.', 'Arrr… my fog is gone. Take the Compass Crystal.')),
@@ -1356,6 +1374,7 @@ function shipMenu(from) {
   talk([P_(X('Kapal Kensei', 'The Kensei'), X('Kapal antar pulau', 'Island ship'), '#3f8fd8', X('Mau berlayar ke mana?', 'Where shall we sail?'))], b);
 }
 function travel(w) {
+  sfx('horn');
   if (w === 7) Object.assign(P, { x: 0, z: KZ + 25.5, rot: Math.PI }); else if (w === 6) Object.assign(P, { x: 0, z: NZ + 25.5, rot: Math.PI }); else if (w === 5) Object.assign(P, { x: 0, z: RZ + 25.5, rot: Math.PI }); else if (w === 4) Object.assign(P, { x: 0, z: FZ + 25.5, rot: Math.PI }); else if (w === 3) Object.assign(P, { x: CX3, z: 25.5, rot: Math.PI }); else if (w === 2) Object.assign(P, { x: CX, z: 25.5, rot: Math.PI }); else Object.assign(P, { x: 4, z: -27, rot: 0 });
   P.y = 0; P.vy = 0; P.safe = { x: P.x, z: P.z }; camReady = false; greyNow = -1; guide = null;
   if (pet) pet.position.set(P.x + 1, 0, P.z + 1); flash(); refreshWorld(); updateHUD();
@@ -1529,7 +1548,7 @@ function intro3() {
 }
 function talkGus() {
   const f = F3(); if (!f.intro) return intro3();
-  if (f.coresQ === 1 && f.cores.length === 4) { f.coresQ = 2; gain(80, 50); S.inv.shield++; save(); refreshWorld(); return talk([P_(...GUS(), X('Keempat Inti Kristal terpasang! Mesin mulai berdengung. Ini 80 koin dan sebuah Perisai.', 'All four Crystal Cores are in! The engine hums again. Here are 80 coins and a Shield.'))]); }
+  if (f.coresQ === 1 && f.cores.length === 4) { f.coresQ = 2; sfx('pickup'); gain(80, 50); S.inv.shield++; save(); refreshWorld(); return talk([P_(...GUS(), X('Keempat Inti Kristal terpasang! Mesin mulai berdengung. Ini 80 koin dan sebuah Perisai.', 'All four Crystal Cores are in! The engine hums again. Here are 80 coins and a Shield.'))]); }
   talk([P_(...GUS(), X(`Bintang Crystal Cavern ${stars3Total()}/39. Inti Kristal ${f.cores.length}/4 (lihat di peta).`, `Crystal Cavern stars ${stars3Total()}/39. Crystal Cores ${f.cores.length}/4 (see the map).`))]);
 }
 const COLS = [['#ff8a8a', 'merah', 'red'], ['#6ec6f2', 'biru', 'blue'], ['#8ee08a', 'hijau', 'green'], ['#ffd978', 'kuning', 'yellow'], ['#b59bff', 'ungu', 'purple']];
@@ -1596,6 +1615,7 @@ function talkVex() {
   talk([P_(...V, X('Logikamu tajam juga… tapi bisakah kau mengalahkanku?', 'Your logic is sharp… but can you beat me?'))], [{ label: X('Mulai duel', 'Start duel'), fn: () => startDuel('c_boss') }, { label: X('Nanti dulu', 'Later') }]);
 }
 function bossWin3() {
+  sfx('crystal');
   refreshWorld(); updateHUD(); flash();
   talk([
     P_('Gemlord Vex', X('Panglima Lord Nebula', "Lord Nebula's general"), '#5a3f8a', X('Tidak mungkin… kristal-kristalku retak. Ambillah Kristal Logika itu.', 'Impossible… my crystals are cracking. Take the Logic Crystal.')),
@@ -1756,7 +1776,7 @@ function talkBjorn() { if (!F4().intro) return intro4(); talk([P_(...BJ(), X(`Bi
 function talkPenny() {
   const f = F4(), Pn = ['Penny', X('Anak desa salju', 'Snow village kid'), '#d66ba0'];
   if (f.pengQ === 0) { f.pengQ = 1; save(); refreshWorld(); return talk([P_(...Pn, X('Lima anak pinguinku tersesat di salju! Ada yang sampai ke dekat pegunungan dan hutan cemara. Tolong bawa mereka pulang!', 'My five baby penguins got lost in the snow! Some went near the peaks and the pine woods. Please bring them home!'))]); }
-  if (f.pengQ === 1 && f.peng.length === 5) { f.pengQ = 2; gain(70, 40); S.inv.hint += 2; save(); refreshWorld(); return talk([P_(...Pn, X('Semuanya pulang! Ini 70 koin dan 2 Petunjuk untukmu.', 'They are all home! Here are 70 coins and 2 Hints.'))]); }
+  if (f.pengQ === 1 && f.peng.length === 5) { f.pengQ = 2; sfx('pickup'); gain(70, 40); S.inv.hint += 2; save(); refreshWorld(); return talk([P_(...Pn, X('Semuanya pulang! Ini 70 koin dan 2 Petunjuk untukmu.', 'They are all home! Here are 70 coins and 2 Hints.'))]); }
   if (f.pengQ === 1) return talk([P_(...Pn, X(`Sudah ketemu ${f.peng.length}/5. Lihat di peta, ya.`, `Found ${f.peng.length}/5. Check the map.`))]);
   talk([P_(...Pn, X('Pinguin-pinguinku senang sekali!', 'My penguins are so happy!'))]);
 }
@@ -1804,6 +1824,7 @@ function talkWyrm() {
   talk([P_(...Wm, X('Kau berani menembus badaiku? Buktikan ilmumu!', 'You dare to cross my storm? Prove your knowledge!'))], [{ label: X('Mulai duel', 'Start duel'), fn: () => startDuel('f_boss') }, { label: X('Nanti dulu', 'Later') }]);
 }
 function bossWin4() {
+  sfx('crystal');
   refreshWorld(); updateHUD(); flash();
   talk([
     P_('Blizzard Wyrm', X('Naga badai salju', 'Snowstorm dragon'), '#6ec6f2', X('Badaiku reda… Ambillah Kristal Ukur ini, petualang.', 'My storm calms… Take the Measure Crystal, hero.')),
@@ -1964,7 +1985,7 @@ function talkNefa() { if (!F5().intro) return intro5(); talk([P_(...NEFA(), F5()
 function talkKiko() {
   const f = F5(), Kk = ['Kiko', X('Anak pasar oasis', 'Oasis bazaar kid'), '#f2994a'];
   if (f.tabQ === 0) { f.tabQ = 1; save(); refreshWorld(); return talk([P_(...Kk, X('Prasasti kakekku pecah jadi lima keping dan tertiup badai pasir! Ada yang sampai ke dekat piramida dan makam. Tolong kumpulkan, ya!', "My grandpa's tablet broke into five pieces and the sandstorm blew them away! Some landed near the pyramid and the tomb. Please collect them!"))]); }
-  if (f.tabQ === 1 && f.tabs.length === 5) { f.tabQ = 2; gain(80, 50); S.inv.shield++; S.inv.f50++; save(); refreshWorld(); return talk([P_(...Kk, X('Prasastinya utuh lagi! Ini 80 koin, sebuah Perisai, dan satu 50 : 50 untukmu.', 'The tablet is whole again! Here are 80 coins, a Shield and a 50 : 50.'))]); }
+  if (f.tabQ === 1 && f.tabs.length === 5) { f.tabQ = 2; sfx('pickup'); gain(80, 50); S.inv.shield++; S.inv.f50++; save(); refreshWorld(); return talk([P_(...Kk, X('Prasastinya utuh lagi! Ini 80 koin, sebuah Perisai, dan satu 50 : 50 untukmu.', 'The tablet is whole again! Here are 80 coins, a Shield and a 50 : 50.'))]); }
   if (f.tabQ === 1) return talk([P_(...Kk, X(`Sudah ketemu ${f.tabs.length}/5 keping. Lihat di peta, ya.`, `Found ${f.tabs.length}/5 pieces. Check the map.`))]);
   talk([P_(...Kk, X('Kakek senang sekali prasastinya kembali!', 'Grandpa is so happy to have the tablet back!'))]);
 }
@@ -2029,6 +2050,7 @@ function talkSphinx() {
 }
 function rewardHTML5() { return `<div class="fb good"><b>${esc(X('Hadiah akhir pulau', 'Island reward'))}</b>${esc(X('Kristal Sejarah · +200 koin · Lencana Penjaga Sejarah · Mahkota Matahari (topi khusus, tidak dijual di toko)', 'History Crystal · +200 coins · History Keeper badge · Sun Crown (special hat, not sold in the shop)'))}</div>`; }
 function bossWin5() {
+  sfx('crystal');
   refreshWorld(); updateHUD(); flash();
   talk([
     P_('Sphinx Bayangan', X('Penjaga teka-teki', 'Keeper of riddles'), '#d9b46a', X('Semua teka-tekiku terjawab… Kabut di kepalaku hilang. Ambillah Kristal Sejarah, dan Mahkota Matahari ini sebagai hadiah.', 'Every riddle answered… The fog in my head is gone. Take the History Crystal, and this Sun Crown as your reward.')),
@@ -2208,7 +2230,7 @@ function talkNova() { if (!F6().intro) return intro6(); talk([P_(...NOVA(), F6()
 function talkPixel() {
   const f = F6(), Pk = ['Pixel', X('Anak penemu', 'Young inventor'), '#3fbf86'];
   if (f.bitQ === 0) { f.bitQ = 1; save(); refreshWorld(); return talk([P_(...Pk, X('Robot mainanku meledak jadi lima Robo-Bit dan semuanya terbang ke mana-mana! Ada yang dekat observatorium dan Lab Rahasia. Tolong kumpulkan, ya!', 'My toy robot burst into five Robo-Bits that flew everywhere! Some landed near the observatory and the Secret Lab. Please collect them!'))]); }
-  if (f.bitQ === 1 && f.bits.length === 5) { f.bitQ = 2; gain(80, 50); S.inv.shield++; S.inv.f50++; save(); refreshWorld(); return talk([P_(...Pk, X('Robotku utuh lagi! Ini 80 koin, sebuah Perisai, dan satu 50 : 50 untukmu.', 'My robot is whole again! Here are 80 coins, a Shield and a 50 : 50.'))]); }
+  if (f.bitQ === 1 && f.bits.length === 5) { f.bitQ = 2; sfx('pickup'); gain(80, 50); S.inv.shield++; S.inv.f50++; save(); refreshWorld(); return talk([P_(...Pk, X('Robotku utuh lagi! Ini 80 koin, sebuah Perisai, dan satu 50 : 50 untukmu.', 'My robot is whole again! Here are 80 coins, a Shield and a 50 : 50.'))]); }
   if (f.bitQ === 1) return talk([P_(...Pk, X(`Sudah ketemu ${f.bits.length}/5 Robo-Bit. Lihat di peta, ya.`, `Found ${f.bits.length}/5 Robo-Bits. Check the map.`))]);
   talk([P_(...Pk, X('Robotku bisa menari lagi! Terima kasih!', 'My robot can dance again! Thank you!'))]);
 }
@@ -2361,6 +2383,7 @@ function talkOmega() {
 function rewardHTML6() { return `<div class="fb good"><b>${esc(X('Hadiah akhir pulau', 'Island reward'))}</b>${esc(X('Kristal Sains · +250 koin · Lencana Ilmuwan Cilik · Kacamata Hologram (topi khusus, tidak dijual di toko)', 'Science Crystal · +250 coins · Young Scientist badge · Hologram Visor (special hat, not sold in the shop)'))}</div>`; }
 function sumHTML6() { return `<div class="sumgrid"><div><b>${stars6Total()}/39</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.coins}</b>${esc(X('koin', 'coins'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div></div>`; }
 function bossWin6() {
+  sfx('crystal');
   refreshWorld(); updateHUD(); flash();
   talk([
     P_('Robo Omega', X('Robot penjaga kota', 'City guardian robot'), '#4f86e8', X('Sistem… pulih… Terima kasih, petualang. Ambillah Kristal Sains, dan Kacamata Hologram ini sebagai hadiah.', 'System… restored… Thank you, hero. Take the Science Crystal, and this Hologram Visor as your reward.')),
@@ -2548,7 +2571,7 @@ function talkKingK() { if (!F7().intro) return intro7(); talk([P_(...KING(), F7(
 function talkAyu() {
   const f = F7(), Ay = ['Putri Ayu', X('Putri raja', "The king's daughter"), '#ff6a9a'];
   if (f.starQ === 0) { f.starQ = 1; save(); refreshWorld(); return talk([P_(...Ay, X('Lima Bintang Mahkotaku jatuh dan berguling ke seluruh kota! Ada yang dekat perpustakaan dan dapur istana. Tolong kumpulkan, ya!', 'My five Crown Stars fell and rolled all over town! Some are near the library and the royal kitchen. Please collect them!'))]); }
-  if (f.starQ === 1 && f.crowns.length === 5) { f.starQ = 2; gain(100, 60); S.inv.shield++; S.inv.f50++; save(); refreshWorld(); return talk([P_(...Ay, X('Mahkotaku lengkap lagi! Ini 100 koin, sebuah Perisai, dan satu 50 : 50 untukmu.', 'My crown is complete again! Here are 100 coins, a Shield and a 50 : 50.'))]); }
+  if (f.starQ === 1 && f.crowns.length === 5) { f.starQ = 2; sfx('pickup'); gain(100, 60); S.inv.shield++; S.inv.f50++; save(); refreshWorld(); return talk([P_(...Ay, X('Mahkotaku lengkap lagi! Ini 100 koin, sebuah Perisai, dan satu 50 : 50 untukmu.', 'My crown is complete again! Here are 100 coins, a Shield and a 50 : 50.'))]); }
   if (f.starQ === 1) return talk([P_(...Ay, X(`Sudah ketemu ${f.crowns.length}/5 Bintang Mahkota. Lihat di peta, ya.`, `Found ${f.crowns.length}/5 Crown Stars. Check the map.`))]);
   talk([P_(...Ay, X('Mahkotaku berkilau lagi. Terima kasih, Pahlawan!', 'My crown sparkles again. Thank you, Hero!'))]);
 }
@@ -2666,6 +2689,7 @@ function talkNebula() {
 function rewardHTML7() { return `<div class="fb good"><b>${esc(X('Hadiah akhir petualangan', 'Final reward'))}</b>${esc(X('Kristal Pengetahuan · +300 koin · Lencana Pahlawan Kerajaan · Mahkota Pahlawan (topi khusus, tidak dijual di toko)', 'Crystal of Knowledge · +300 coins · Kingdom Hero badge · Hero Crown (special hat, not sold in the shop)'))}</div>`; }
 function sumHTML7() { return `<div class="sumgrid"><div><b>${stars7Total()}/39</b>${esc(X('bintang', 'stars'))}</div><div><b>${S.coins}</b>${esc(X('koin', 'coins'))}</div><div><b>${S.crystals}/7</b>${esc(X('kristal', 'crystals'))}</div></div>`; }
 function bossWin7() {
+  sfx('crystal');
   refreshWorld(); updateHUD(); flash();
   talk([
     P_(...NEB(), X('Tidak… cahaya kristalnya terlalu terang…', 'No… the crystal light is too bright…')),
@@ -3229,13 +3253,13 @@ function groundAt(x, z) {
 const STEP_UP = 1.2; // walk up stairs without jumping (v0.7.5)
 /* auto-run (v0.8.2): the further the joystick is pushed, the faster the hero goes.
    Small push = slow and careful (stairs, doors), full push = run. Keyboard: walk first,
-   then run by itself after holding a direction for a moment; Shift or the Run button = run at once. */
-const WALK_SP = 6.5, RUN_SP = 11, KEY_RUN_AFTER = 0.6, KEY_RAMP = 0.4;
+   then run by itself after holding a direction for a moment; Shift or the Run button = sprint at once (faster than auto-run). */
+const WALK_SP = 6.5, RUN_SP = 11, SPRINT_SP = 13.5, KEY_RUN_AFTER = 0.6, KEY_RAMP = 0.4;
 function moveSpeed(m, fromKeys, runNow, holdT) {
   if (m <= 0.08) return 0;
   const k = Math.min(1, m);
-  if (fromKeys) { if (runNow) return RUN_SP; const t = Math.max(0, Math.min(1, (holdT - KEY_RUN_AFTER) / KEY_RAMP)); return WALK_SP + (RUN_SP - WALK_SP) * t; }
-  if (runNow) return RUN_SP * Math.min(1, k / 0.5);
+  if (fromKeys) { if (runNow) return SPRINT_SP; const t = Math.max(0, Math.min(1, (holdT - KEY_RUN_AFTER) / KEY_RAMP)); return WALK_SP + (RUN_SP - WALK_SP) * t; }
+  if (runNow) return SPRINT_SP * Math.min(1, 0.55 + k); // v0.8.4: Run button on = sprint, even with a small push
   if (k <= 0.6) return WALK_SP * k / 0.6;
   return WALK_SP + (RUN_SP - WALK_SP) * Math.min(1, (k - 0.6) / 0.35);
 }
@@ -3268,22 +3292,22 @@ function physics(dt) {
   if (P.y <= floor && floor > -1) { const up = floor - P.y; P.y = up > 0.3 && P.ground ? P.y + Math.min(up, 12 * dt) : floor; P.vy = 0; P.ground = true; P.plat = pl; if (!(pl && pl.stone && pl.bad)) P.safe = { x: P.x, z: P.z }; }
   else P.ground = false;
   lastLava = waters.some((w) => w.lava && inR(P.x, P.z, w)); const lastSand = waters.some((w) => w.sand && inR(P.x, P.z, w)); const lastEnergy = waters.some((w) => w.energy && inR(P.x, P.z, w));
-  if (P.y < -1.4) { Object.assign(P, { x: P.safe.x, z: P.safe.z, vy: 0 }); P.y = Math.max(0, groundAt(P.x, P.z) || 0); if (!quietSplash) toast(lastLava ? X('Aduh, panas! Coba lagi.', 'Ouch, hot! Try again.') : lastEnergy ? X('Zap! Coba lagi.', 'Zap! Try again.') : lastSand ? X('Pasir hisap! Coba lagi.', 'Quicksand! Try again.') : X('Byur! Coba lagi.', 'Splash! Try again.')); quietSplash = false; }
+  if (P.y < -1.4) { if (!lastLava && !lastEnergy && !lastSand) sfx('splash'); Object.assign(P, { x: P.safe.x, z: P.safe.z, vy: 0 }); P.y = Math.max(0, groundAt(P.x, P.z) || 0); if (!quietSplash) toast(lastLava ? X('Aduh, panas! Coba lagi.', 'Ouch, hot! Try again.') : lastEnergy ? X('Zap! Coba lagi.', 'Zap! Try again.') : lastSand ? X('Pasir hisap! Coba lagi.', 'Quicksand! Try again.') : X('Byur! Coba lagi.', 'Splash! Try again.')); quietSplash = false; }
   checkPath();
   const f = F();
   NPC.gems.forEach((gm) => {
     if (f.gems.includes(gm.k) || Math.hypot(P.x - gm.x, P.z - gm.z) > 1.2 || Math.abs(P.y + 1.2 - gm.y) > 1.6) return;
     if (f.gemsQ === 0) { if (!gm.warned) { gm.warned = true; toast(X('Bicara dengan Elder Rowan dulu.', 'Talk to Elder Rowan first.')); } return; }
-    f.gems.push(gm.k); gain(15, 15); save(); refreshWorld(); updateHUD(); flash(); toast(X(`Zamrud Bercahaya ${f.gems.length}/3!`, `Glowing Emerald ${f.gems.length}/3!`));
+    f.gems.push(gm.k); sfx('pickup'); gain(15, 15); save(); refreshWorld(); updateHUD(); flash(); toast(X(`Zamrud Bercahaya ${f.gems.length}/3!`, `Glowing Emerald ${f.gems.length}/3!`));
   });
   checkPath3(); checkPath4(); checkPath5(); checkPath6();
-  if (F6().bitQ === 1) FC.bits.forEach((b) => { if (!F6().bits.includes(b.k) && Math.hypot(P.x - b.x, P.z - b.z) < 1.4) { F6().bits.push(b.k); gain(5, 5); save(); refreshWorld(); toast(X(`Robo-Bit ${F6().bits.length}/5 ditemukan!`, `Robo-Bit ${F6().bits.length}/5 found!`)); } });
-  if (F7().starQ === 1) FK.crowns.forEach((b) => { if (!F7().crowns.includes(b.k) && Math.hypot(P.x - b.x, P.z - b.z) < 1.4) { F7().crowns.push(b.k); gain(5, 5); save(); refreshWorld(); toast(X(`Bintang Mahkota ${F7().crowns.length}/5 ditemukan!`, `Crown Star ${F7().crowns.length}/5 found!`)); } });
-  if (F5().tabQ === 1) RU.tabs.forEach((tb) => { if (!F5().tabs.includes(tb.k) && Math.hypot(P.x - tb.x, P.z - tb.z) < 1.4) { F5().tabs.push(tb.k); gain(5, 5); save(); refreshWorld(); toast(X(`Kepingan prasasti ${F5().tabs.length}/5 ditemukan!`, `Tablet piece ${F5().tabs.length}/5 found!`)); } });
-  if (F4().pengQ === 1) FP.peng.forEach((pg) => { if (!F4().peng.includes(pg.k) && Math.hypot(P.x - pg.x, P.z - pg.z) < 1.4) { F4().peng.push(pg.k); gain(5, 5); save(); refreshWorld(); toast(X(`Anak pinguin ${F4().peng.length}/5 ditemukan!`, `Baby penguin ${F4().peng.length}/5 found!`)); } });
-  if (F3().coresQ === 1) CV.cores.forEach((co) => { if (F3().cores.includes(co.k) || Math.hypot(P.x - co.x, P.z - co.z) > 1.3 || Math.abs(P.y + 1 - co.y) > 1.6) return; F3().cores.push(co.k); gain(15, 15); save(); refreshWorld(); flash(); toast(X(`Inti Kristal ${F3().cores.length}/4!`, `Crystal Core ${F3().cores.length}/4!`)); });
-  if (F2().shellsQ === 1) PB.shells.forEach((sh) => { if (!F2().shells.includes(sh.k) && Math.hypot(P.x - sh.x, P.z - sh.z) < 1.4) { F2().shells.push(sh.k); gain(5, 5); save(); refreshWorld(); toast(X(`Kerang ${F2().shells.length}/5 ditemukan!`, `Shell ${F2().shells.length}/5 found!`)); } });
-  if (f.chicksQ === 1) NPC.chicks.forEach((c) => { if (!f.chicks.includes(c.k) && Math.hypot(P.x - c.x, P.z - c.z) < 1.4) { f.chicks.push(c.k); gain(5, 5); save(); refreshWorld(); toast(X(`Anak ayam ${f.chicks.length}/4 ditemukan!`, `Chick ${f.chicks.length}/4 found!`)); } });
+  if (F6().bitQ === 1) FC.bits.forEach((b) => { if (!F6().bits.includes(b.k) && Math.hypot(P.x - b.x, P.z - b.z) < 1.4) { F6().bits.push(b.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Robo-Bit ${F6().bits.length}/5 ditemukan!`, `Robo-Bit ${F6().bits.length}/5 found!`)); } });
+  if (F7().starQ === 1) FK.crowns.forEach((b) => { if (!F7().crowns.includes(b.k) && Math.hypot(P.x - b.x, P.z - b.z) < 1.4) { F7().crowns.push(b.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Bintang Mahkota ${F7().crowns.length}/5 ditemukan!`, `Crown Star ${F7().crowns.length}/5 found!`)); } });
+  if (F5().tabQ === 1) RU.tabs.forEach((tb) => { if (!F5().tabs.includes(tb.k) && Math.hypot(P.x - tb.x, P.z - tb.z) < 1.4) { F5().tabs.push(tb.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Kepingan prasasti ${F5().tabs.length}/5 ditemukan!`, `Tablet piece ${F5().tabs.length}/5 found!`)); } });
+  if (F4().pengQ === 1) FP.peng.forEach((pg) => { if (!F4().peng.includes(pg.k) && Math.hypot(P.x - pg.x, P.z - pg.z) < 1.4) { F4().peng.push(pg.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Anak pinguin ${F4().peng.length}/5 ditemukan!`, `Baby penguin ${F4().peng.length}/5 found!`)); } });
+  if (F3().coresQ === 1) CV.cores.forEach((co) => { if (F3().cores.includes(co.k) || Math.hypot(P.x - co.x, P.z - co.z) > 1.3 || Math.abs(P.y + 1 - co.y) > 1.6) return; F3().cores.push(co.k); sfx('pickup'); gain(15, 15); save(); refreshWorld(); flash(); toast(X(`Inti Kristal ${F3().cores.length}/4!`, `Crystal Core ${F3().cores.length}/4!`)); });
+  if (F2().shellsQ === 1) PB.shells.forEach((sh) => { if (!F2().shells.includes(sh.k) && Math.hypot(P.x - sh.x, P.z - sh.z) < 1.4) { F2().shells.push(sh.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Kerang ${F2().shells.length}/5 ditemukan!`, `Shell ${F2().shells.length}/5 found!`)); } });
+  if (f.chicksQ === 1) NPC.chicks.forEach((c) => { if (!f.chicks.includes(c.k) && Math.hypot(P.x - c.x, P.z - c.z) < 1.4) { f.chicks.push(c.k); sfx('pickup'); gain(5, 5); save(); refreshWorld(); toast(X(`Anak ayam ${f.chicks.length}/4 ditemukan!`, `Chick ${f.chicks.length}/4 found!`)); } });
   return { moving, running };
 }
 
