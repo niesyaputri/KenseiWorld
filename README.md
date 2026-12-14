@@ -6,6 +6,14 @@ Game petualangan RPG edukatif 3D bergaya blok. Nama Kensei diambil dari **Ken**a
 Tujuh Kristal Pengetahuan dicuri Lord Nebula (Si Kabut Lupa). Pulau memudar menjadi kelabu.
 Petualang membantu warga dan memulihkan tiap world sampai warnanya kembali.
 
+## Versi 0.10.0
+- World 9 Ocean Deep, pulau bonus di dasar laut. Terbuka setelah Mega Mendung di Rainbow Sky bebas: Nebi dan Lumi si ikan lentera mengajak menyelam, lalu pulau ini ada di menu Kapal Kensei. Di peta dunia, pulau ke-9 tampil sebagai pusaran air bertanda tanya sampai terbuka.
+- 13 tahap baru: Arus Penyu (hitungan), Kerang Suku Kata (suku kata dan sinonim), Gelembung Kata (kosakata dan kalimat bahasa Inggris), Rantai Makanan Laut (IPAS), Kebun Karang (perkalian, luas dan keliling), Peta Kapal Karam (arah mata angin), Kapal Selam Mini (mengapung dan tenggelam, kedalaman), 2 peti, 3 duel (Hiu Kecil Usil, Ubur-ubur Setrum, Belut Listrik Besar), dan Pintu Kerang Raksasa (8 mutiara).
+- Di bawah air lompatan terasa melayang. Palung Bercahaya diseberangi lewat jembatan kapal selam kuning; kalau jatuh ke palung, arus mengangkat petualang kembali ke tepi. Delapan lampu karang menyala satu per satu saat tahap selesai.
+- Misi Lumi: kumpulkan 9 Kerang Bintang. Bos Okto si gurita yang takut gelap: setiap jawaban benar membebaskan satu lengannya dari tinta. Cerita penutup Festival Lampu Laut.
+- Hadiah: Helm Gelembung (topi khusus), Tukik (peliharaan khusus yang berenang dan berevolusi jadi Penyu Karang), lencana Penjelajah Samudra, Buku Makhluk Laut berisi 12 kartu, dan tambahan baris di sertifikat.
+- Musik laut lembut baru. Simpanan lama tetap aman: data World 9 ditambahkan otomatis.
+
 ## Versi 0.9.0
 - World 8 Rainbow Sky, pulau rahasia di atas awan. Terbuka setelah ketujuh kristal pulih: Nebi datang dan mengajak terbang ke sana, lalu pulau ini ada di menu Kapal Kensei. Di peta dunia, pulau ke-8 tampil sebagai awan bertanda tanya sampai terbuka.
 - 13 tahap baru: Pelangi Angka (urutkan bilangan), Pos Burung Surat (membaca), Eja Bintang (ejaan bahasa Inggris), Stasiun Cuaca (siklus air dan cuaca), Rasi Bintang (pola, kelipatan, KPK dan FPB), Rak Buku Melayang (mengelompokkan), Jembatan Balon (hitungan cerita), 2 peti, 3 duel, dan Gerbang Empat Ilmu (Matematika, Bahasa Indonesia, IPAS, Bahasa Inggris).
